@@ -16,6 +16,6 @@ The fork retains Breezy Weather's LGPL-3.0 license and upstream attribution. Rad
 
 ## Check the preview before pushing
 
-Run `bash scripts/check-radar-preview.sh` in Codex Cloud. It checks formatting, compiles the Freenet compatibility build, packages and verifies the signed Standard APK with the same script as GitHub Actions, and checks the Radar label in both packaged home toolbars.
+Run `bash scripts/check-radar-preview.sh` in Codex Cloud. It checks formatting and shell script syntax, validates the preview workflow YAML when PyYAML is available, and compiles Kotlin for Standard and Freenet. GitHub Actions uses the packaging script to build and verify the signed Standard APK, including the Radar label in both packaged home toolbars.
 
 Enable the tracked pre-push hook in each clone with `git config --local core.hooksPath .githooks`. A push to `radar/upstream-preview` runs the check from the clean checkout of the commit being pushed. Live tile delivery is checked separately because it depends on the provider and network.
