@@ -46,9 +46,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import breezyweather.domain.radar.model.RadarInfo
 import breezyweather.domain.radar.model.RadarUrl
 import org.breezyweather.R
@@ -107,6 +109,7 @@ internal fun RadarTile(
     }
 
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
 
     LaunchedEffect(Unit) {
         sliderIndex = 0f
@@ -201,12 +204,15 @@ internal fun RadarTile(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 state = mapState
             )
+            TextButton(onClick = { uriHandler.openUri("https://librewxr.net/#licensing") }) {
+                Text(stringResource(R.string.radar_data_attribution))
+            }
         }
         if (sliderValues.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .padding(dimensionResource(R.dimen.normal_margin))
-                    .padding(bottom = dimensionResource(R.dimen.large_margin))
+                    .padding(bottom = 48.dp)
                     .align(Alignment.BottomEnd)
                     .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.normal_margin))

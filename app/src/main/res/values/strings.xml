@@ -558,6 +558,7 @@
     <string name="message_please_wait_refresh">Please wait for refresh to complete</string>
     <!-- Weather map (radar) -->
     <string name="map_radar">Radar</string>
+    <string name="radar_data_attribution" translatable="false">LibreWXR · Radar-DPC (Italy) · NOAA RRQPE</string>
     <string name="map_satellite">Satellite</string>
     <string name="map_past">Past</string>
     <string name="map_nowcast">Nowcast</string>
