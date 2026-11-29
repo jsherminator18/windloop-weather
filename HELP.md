@@ -1,8 +1,8 @@
 # Help / Frequently Asked Questions
 
-**Weather Radar Preview** is a personal Breezy Weather fork. For installation and radar controls, see the [preview guide](docs/radar-preview.md). Report preview-specific problems in the [fork’s issue tracker](https://github.com/jsherminator18/breezy-weather-radar/issues). If you can reproduce a problem in the official app, follow [upstream’s contribution guidelines](https://github.com/breezy-weather/breezy-weather/blob/main/CONTRIBUTING.md).
+**Windloop Weather Beta** is a personal Breezy Weather fork. For installation and radar controls, see the [beta guide](docs/radar-preview.md). Report beta-specific problems in the [fork’s issue tracker](https://github.com/jsherminator18/breezy-weather-radar/issues). If you can reproduce a problem in the official app, follow [upstream’s contribution guidelines](https://github.com/breezy-weather/breezy-weather/blob/main/CONTRIBUTING.md).
 
-## Weather sources in the preview
+## Weather sources in the beta
 
 The fork does not include the official release’s built-in provider keys. A source marked **“not configured”** may require a key from that provider. Enter a weather or search provider key under **Settings → Weather sources**. For a location provider such as Baidu IP Location, use **Settings → Location**. Personal keys saved in the official app need to be entered again in the preview.
 

@@ -14,13 +14,13 @@ if [[ ! -s "$key" ]]; then
         umask 077
         "$JAVA_HOME/bin/keytool" -genkeypair -storetype PKCS12 -keystore "$key" \
             -storepass android -keypass android -alias radar-preview \
-            -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Weather Radar Preview'
+            -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Windloop Weather Beta'
     )
 fi
 
 apk_dir=app/build/outputs/apk/basic/release
 unsigned="$apk_dir/app-basic-universal-release-unsigned.apk"
-signed="$apk_dir/weather-radar-preview.apk"
+signed="$apk_dir/windloop-weather-beta.apk"
 build_tools="$ANDROID_HOME/build-tools/37.0.0"
 
 "$build_tools/apksigner" sign --ks "$key" --ks-pass pass:android --ks-key-alias radar-preview \
@@ -37,6 +37,10 @@ import subprocess
 import sys
 
 aapt, apk = sys.argv[1:]
+badging = subprocess.check_output([aapt, "dump", "badging", apk], text=True)
+if not re.search(r"^launchable-activity: .* label='Windloop Weather Beta'", badging, re.M):
+    raise SystemExit("The packaged APK launcher label is incorrect")
+
 resources = subprocess.check_output([aapt, "dump", "resources", apk], text=True)
 radar_id = re.search(r"resource (0x\w+) id/action_open_radar", resources)
 radar_title = re.search(r'resource (0x\w+) string/map_radar\n\s+\(\) "Radar"', resources)

@@ -1,11 +1,11 @@
-name: Weather Radar Preview APK
+name: Windloop Weather Beta APK
 
 on:
   push:
     branches:
-      - radar/upstream-preview
+      - radar-dev
     tags:
-      - radar-preview-*
+      - windloop-beta-*
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
   build:
     runs-on: ubuntu-26.04
     steps:
-      - name: Check out the radar preview
+      - name: Check out the beta
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -36,8 +36,8 @@ jobs:
       - name: Upload universal APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: weather-radar-preview
-          path: app/build/outputs/apk/basic/release/weather-radar-preview.apk
+          name: windloop-weather-beta
+          path: app/build/outputs/apk/basic/release/windloop-weather-beta.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -70,7 +70,7 @@ jobs:
           PY
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/radar-preview-')
+    if: startsWith(github.ref, 'refs/tags/windloop-beta-')
     needs: build
     runs-on: ubuntu-26.04
     permissions:
@@ -79,15 +79,15 @@ jobs:
       - name: Download verified APK
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: weather-radar-preview
+          name: windloop-weather-beta
 
-      - name: Publish public preview release
+      - name: Publish public beta release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          sha256sum weather-radar-preview.apk > weather-radar-preview.apk.sha256
-          gh release create "$RELEASE_TAG" weather-radar-preview.apk weather-radar-preview.apk.sha256 \
-            --verify-tag --prerelease --title "Weather Radar Preview ${RELEASE_TAG#radar-preview-}" \
-            --notes 'Download and open `weather-radar-preview.apk` on Android. This Standard preview installs alongside official Breezy Weather. Each build uses a separate test signing key. If Android rejects an update, uninstall the previous Weather Radar Preview first. Uninstalling clears the preview’s settings.'
+          sha256sum windloop-weather-beta.apk > windloop-weather-beta.apk.sha256
+          gh release create "$RELEASE_TAG" windloop-weather-beta.apk windloop-weather-beta.apk.sha256 \
+            --verify-tag --prerelease --title "Windloop Weather Beta ${RELEASE_TAG#windloop-beta-}" \
+            --notes 'Download and open `windloop-weather-beta.apk` on Android. This Standard beta installs alongside official Breezy Weather. Each build uses a separate test signing key. If Android rejects an update, uninstall the previous Windloop Weather Beta or Weather Radar Preview first. Uninstalling clears that app’s settings.'
