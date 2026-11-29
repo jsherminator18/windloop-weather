@@ -564,7 +564,7 @@ class SourceManager @Inject constructor(
             }
 
             else -> getWeatherSource("openmeteo")
-        }
+        }?.takeIf { it !is ConfigurableSource || it.isConfigured }
     }
 
     fun getBestSourceForFeatureOrDefault(

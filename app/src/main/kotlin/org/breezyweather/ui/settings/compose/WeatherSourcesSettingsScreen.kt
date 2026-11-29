@@ -191,7 +191,7 @@ fun WeatherSourcesSettingsScreen(
                 .forEach { preferenceSource ->
                     largeSeparatorItem()
                     item(key = "header_${preferenceSource.id}") {
-                        SectionHeader(title = preferenceSource.name)
+                        SectionHeader(title = preferenceSource.getName(context))
                     }
                     preferenceSource.getPreferences(context).forEachIndexed { index, preference ->
                         when (preference) {

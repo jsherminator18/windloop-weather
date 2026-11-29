@@ -1037,6 +1037,9 @@ class RefreshHelper @Inject constructor(
         locationSearchSource: String,
     ): Observable<List<LocationAddressInfo>> {
         val searchService = sourceManager.getLocationSearchSourceOrDefault(locationSearchSource)
+        if (searchService is ConfigurableSource && !searchService.isConfigured) {
+            return Observable.error(ApiKeyMissingException())
+        }
 
         // Debug source is not online
         if (searchService is HttpSource && !context.isOnline()) {

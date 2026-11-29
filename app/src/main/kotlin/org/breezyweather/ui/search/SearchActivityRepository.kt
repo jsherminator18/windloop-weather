@@ -26,6 +26,7 @@ import io.reactivex.rxjava3.observers.DisposableObserver
 import org.breezyweather.BuildConfig
 import org.breezyweather.common.rxjava.ObserverContainer
 import org.breezyweather.common.rxjava.SchedulerTransformer
+import org.breezyweather.common.source.ConfigurableSource
 import org.breezyweather.common.source.LocationSearchSource
 import org.breezyweather.domain.location.model.applyDefaultPreset
 import org.breezyweather.domain.settings.ConfigStore
@@ -108,7 +109,7 @@ class SearchActivityRepository @Inject internal constructor(
             "auto" -> location.applyDefaultPreset(mSourceManager)
             else -> {
                 val source = mSourceManager.getWeatherSource(defaultSource)
-                if (source == null) {
+                if (source == null || (source is ConfigurableSource && !source.isConfigured)) {
                     location.applyDefaultPreset(mSourceManager)
                 } else {
                     location.copy(
