@@ -142,6 +142,11 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         viewModel.updateLocationFromBackground(location)
     }
 
+    private val requestLocationForSources =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            viewModel.prepareCurrentLocationSources()
+        }
+
     private val openSearchActivity =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == RESULT_OK && it.data != null) {
@@ -910,6 +915,15 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
     }
 
     // management fragment callback.
+
+    override fun onAddCurrentLocationClicked() {
+        val permissions = viewModel.getLocatePermissionList(this).filter(::isEssentialLocationPermission)
+        if (permissions.isNotEmpty() && permissions.none { hasPermission(it) }) {
+            requestLocationForSources.launch(permissions.toTypedArray())
+        } else {
+            viewModel.prepareCurrentLocationSources()
+        }
+    }
 
     override fun onSearchBarClicked() {
         openSearchActivity.launch(

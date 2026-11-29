@@ -29,6 +29,7 @@ import breezyweather.domain.location.model.Location
 import com.google.maps.android.SphericalUtil
 import com.google.maps.android.model.LatLng
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runBlocking
@@ -168,6 +169,27 @@ class MainActivityViewModel @Inject constructor(
     fun openChooseWeatherSourcesDialog(location: Location) {
         _selectedLocation.value = location
         _dialogChooseWeatherSourcesOpen.value = true
+    }
+
+    fun prepareCurrentLocationSources() {
+        if (_locationListLoading.value || validLocationList.value.any { it.isCurrentPosition }) return
+        _locationListLoading.value = true
+        viewModelScope.launchIO {
+            try {
+                val context = getApplication<Application>()
+                val newLocation = Location(isCurrentPosition = true, needsGeocodeRefresh = true)
+                val errors = refreshHelper.updateCurrentCoordinates(context, background = false)
+                val location = if (errors.isEmpty()) {
+                    refreshHelper.getLocation(context, newLocation, persist = false).location
+                } else {
+                    newLocation
+                }
+                ensureActive()
+                openChooseWeatherSourcesDialog(location.applyDefaultPreset(sourceManager))
+            } finally {
+                _locationListLoading.value = false
+            }
+        }
     }
 
     fun closeChooseWeatherSourcesDialog() {

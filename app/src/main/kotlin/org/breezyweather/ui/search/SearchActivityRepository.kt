@@ -87,7 +87,7 @@ class SearchActivityRepository @Inject internal constructor(
         locationSearchSource: LocationSearchSource,
         context: Context,
     ): Location {
-        return if (locationSearchSource.knownAmbiguousCountryCodes?.any { cc ->
+        return if (!location.hasValidCountryCode || locationSearchSource.knownAmbiguousCountryCodes?.any { cc ->
                 location.countryCode.equals(cc, ignoreCase = true)
             } != false ||
             location.countryCode.equals("AN", ignoreCase = true)

@@ -98,7 +98,6 @@ import org.breezyweather.common.source.getName
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.PermissionHelper
 import org.breezyweather.common.utils.helpers.SnackbarHelper
-import org.breezyweather.domain.location.model.applyDefaultPreset
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.SourceManager
@@ -146,6 +145,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
 
     interface Callback {
         fun onSearchBarClicked()
+        fun onAddCurrentLocationClicked()
     }
 
     override fun onCreateView(
@@ -237,10 +237,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                             FloatingActionButton(
                                 containerColor = MaterialTheme.colorScheme.tertiary,
                                 onClick = {
-                                    viewModel.openChooseWeatherSourcesDialog(
-                                        Location(isCurrentPosition = true)
-                                            .applyDefaultPreset((requireActivity() as MainActivity).sourceManager)
-                                    )
+                                    callback?.onAddCurrentLocationClicked()
                                 }
                             ) {
                                 Icon(
@@ -403,10 +400,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                         }
                         OutlinedButton(
                             onClick = {
-                                viewModel.openChooseWeatherSourcesDialog(
-                                    Location(isCurrentPosition = true)
-                                        .applyDefaultPreset((requireActivity() as MainActivity).sourceManager)
-                                )
+                                callback?.onAddCurrentLocationClicked()
                             }
                         ) {
                             Icon(

@@ -192,6 +192,7 @@ class RefreshHelper @Inject constructor(
     suspend fun getLocation(
         context: Context,
         location: Location,
+        persist: Boolean = true,
     ): LocationResult {
         // Longitude and latitude incorrect? Let’s return earlier
         if (location.isCurrentPosition && !currentLocationStore.isUsable) {
@@ -367,7 +368,7 @@ class RefreshHelper @Inject constructor(
         }
 
         // STEP 5 - If there was any change, update in database
-        if (needsSavingToDb) {
+        if (persist && needsSavingToDb) {
             locationRepository.update(locationWithTimeZone)
         }
 
@@ -465,7 +466,7 @@ class RefreshHelper @Inject constructor(
         location: Location,
         context: Context,
     ): Location {
-        return if (AddressSource.ambiguousCountryCodes.any { cc ->
+        return if (!location.hasValidCountryCode || AddressSource.ambiguousCountryCodes.any { cc ->
                 location.countryCode.equals(cc, ignoreCase = true)
             }
         ) {
@@ -476,7 +477,7 @@ class RefreshHelper @Inject constructor(
                     location,
                     context
                 ).let {
-                    if (!it.countryCode.equals(location.countryCode, ignoreCase = true)) {
+                    if (it.hasValidCountryCode && !it.countryCode.equals(location.countryCode, ignoreCase = true)) {
                         location.copy(
                             // Don't replace country as it doesn’t make sense when it’s a territory
                             // country = it.country,
