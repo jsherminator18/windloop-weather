@@ -9,10 +9,10 @@
         app:showAsAction="ifRoom" />
 
     <item android:id="@+id/action_open_radar"
-        android:title="@string/action_open_radar"
+        android:title="@string/map_radar"
+        android:contentDescription="@string/action_open_radar"
         android:orderInCategory="200"
-        android:icon="@drawable/ic_map"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="always" />
 
     <item android:id="@+id/action_open_in_other_app"
         android:title="@string/action_open_in_other_app"
