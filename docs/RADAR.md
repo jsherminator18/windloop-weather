@@ -1,13 +1,16 @@
-# Radar
+# Radar in Weather Radar Preview
 
-Breezy Weather offers no radar feature because there is no free radar API we can use that can compete with the other free websites listed below, and we don't intend to become a paid app, so it's best to just add to your homescreen a bookmark to one of the free websites below, that will be more feature-complete. Alternatively, if you are looking for a paid open source app, consider subscribing to OsmAnd Pro (also mentioned below).
+The **Radar** card on the main weather screen shows recent precipitation from LibreWXR, centered on the selected location. Press **Play radar** to animate the history or drag the slider to an individual time. Tap the map or **Open weather map** to expand it. You can also open the expanded map using the **Radar** toolbar shortcut.
 
-Below is a list of suggested alternatives (you can submit a pull request to add more).
+Use the homepage card settings to reorder or hide the card. The native map uses NEXRAD colors when LibreWXR offers that palette and stays oriented north. The expanded map’s source menu also offers Windy, Blitzortung, and WunderMap as in-app web maps.
 
-Update 2026-07-02: we have been made aware of new radar opportunities, and are currently reviewing integration in Breezy Weather. In the meantime, the data below is still valid.
+See the [preview guide](radar-preview.md) for installation and [data attribution](radar-preview.md#data-and-attribution). For upstream radar development, see [Breezy Weather pull request #2928](https://github.com/breezy-weather/breezy-weather/pull/2928).
 
+## Other radar and weather maps
 
-## Open source apps and Websites
+The following alternatives are listed in the upstream Breezy Weather documentation.
+
+### Open source apps and websites
 
 Websites below often offer closed source apps as well, but adding a bookmark to your home screen is usually more privacy-conscious.
 
@@ -114,7 +117,7 @@ Websites below often offer closed source apps as well, but adding a bookmark to 
 </table>
 
 
-## Features
+### Features
 
 | Name                                                                    | Precipitation | Temperature | Wind | Clouds | Pressure | Waves | Air quality | Other                                                                            |
 |-------------------------------------------------------------------------|---------------|-------------|------|--------|----------|-------|-------------|----------------------------------------------------------------------------------|
