@@ -46,6 +46,8 @@ Codex Cloud assembled the universal Basic Debug APK from the pinned upstream com
 
 A separate checkout provisioned from an empty tool directory also produced a verified APK. A repeat build with `--offline` confirmed that the Gradle dependency cache was populated. `spotlessCheck` passed. The upstream `:weather-unit:testDebugUnitTest` run had six failures out of 17 because the tests call Android's `android.icu.text.NumberFormat` in the JVM test environment. Device installation and launch are separate checks.
 
+Open the baseline workflow run while signed in to GitHub. Download the artifact ZIP, extract `app-basic-universal-debug.apk`, and open it on your phone. The run builds the pinned upstream commit in a clean worktree and keeps its APK artifact for 14 days. [Baseline workflow run](https://github.com/jsherminator18/breezy-weather-radar/actions/runs/46295287795#artifacts)
+
 ## How the existing workflows fit
 
 | Workflow | Build coverage |
