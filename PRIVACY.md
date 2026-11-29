@@ -1,12 +1,16 @@
-Breezy Weather doesn’t collect any personal data.
+# Weather Radar Preview privacy policy
+
+Weather Radar Preview is a personal fork of Breezy Weather. The preview has no account service. The app makes weather, location, and map requests to the providers you use.
 
 Optionally, it can access your approximate or precise location to find weather data for your position. This data is shared with weather sources. If you don’t want to share your location, you can deny permissions and choose a city manually.
 
-If you enable the “check for app updates” feature, the app will connect to GitHub every 24 hours at most to get the latest version of Breezy Weather. The version you currently have installed will not be shared with GitHub (it will be compared on device). [GitHub Privacy Policy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+Preview builds are downloaded from GitHub Actions. The preview’s automatic release checker is currently disabled. [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 
 The icon packs feature (which allows you to customize weather icons) requires to list packages installed on your device. It will ignore all packages that don’t match one of these packs: Breezy Weather icon pack, Geometric Weather icon pack, Chronus icon pack. No data is collected, it is only processed at the moment it is needed.
 
 Breezy Weather relies on third-party APIs to get various data such as your current location (if you decide to not use native GPS), location search or weather, please review their privacy policy (from Settings > Info icon > Privacy policy) and only use the ones you agree with.
+
+Displaying the Radar card or the expanded LibreWXR map requests tiles from LibreWXR and OpenFreeMap. The tile requests can reveal the area on screen and your IP address to these services. Selecting Windy, Blitzortung, or WunderMap opens their maps and shares the selected location with that provider. [LibreWXR](https://librewxr.net/) and [OpenFreeMap](https://openfreemap.org/).
 
 Breezy Weather can optionally share your location and weather data with other apps. Please review their privacy policy before you decide to grant them permission.
 

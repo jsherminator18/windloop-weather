@@ -1,4 +1,20 @@
-# Simple instructions
+# Install Weather Radar Preview
+
+1. Sign in to GitHub and open the latest successful [Weather Radar Preview APK run](https://github.com/jsherminator18/breezy-weather-radar/actions/workflows/radar-preview.yml).
+2. Under **Artifacts**, download and extract **weather-radar-preview**.
+3. Open `weather-radar-preview.apk` on your Android device. The Standard build appears as **Weather Radar Preview** and can run alongside the official app.
+
+Each GitHub Actions run uses a separate test signing key. If Android rejects an update from a different run, uninstall the previous **Weather Radar Preview** first. This clears the preview’s locations, API keys, and other settings. New preview builds are published through GitHub Actions.
+
+See the [preview guide](docs/radar-preview.md) for using the radar and building an APK yourself.
+
+---
+
+# Installing official Breezy Weather
+
+The following upstream instructions apply to official Breezy Weather releases.
+
+## Simple instructions
 
 Go to [Releases page](https://github.com/breezy-weather/breezy-weather/releases) and download the file with the following format `breezy-weather-vX.Y.Z_standard.apk`.
 
@@ -7,9 +23,9 @@ Install it and you’re done!
 After adding your first location, you will be asked if you want to be notified of app updates. We highly recommend you enable it.
 
 
-# Detailed instructions
+## Detailed instructions
 
-## Flavors
+### Flavors
 
 The recommended flavor of **Breezy Weather** is the standard version. It is fully open source and contains no proprietary components.
 
@@ -18,7 +34,7 @@ For specific needs, we also offer a flavor with only free-network sources (libre
 Both flavors are signed with the same signature, so you can easily try/switch between both.
 
 
-## Sources to get Breezy Weather from
+### Sources to get Breezy Weather from
 
 **Breezy Weather** releases are available from the following sources:
 - **[GitHub releases](https://github.com/breezy-weather/breezy-weather/releases)** is where releases built by GitHub are published under APK format. Any Android device can install APK files without needing any particular app. If you have a GitHub account, you can subscribe to be notified of updates, however it’s more convenient to use a store app to track updates. Due to technical limitations, this is also the only source to provide architecture-specific APKs, although the difference between them and the universal APK is of a negligible 2 MB, so it should not be a criteria of choice.
@@ -36,7 +52,7 @@ Both flavors are signed with the same signature, so you can easily try/switch be
 | Architecture-specific APKs | ✅               | ❌                             | ❌                      | ❌                          |
 
 
-### Other not supported well-known sources
+#### Other not supported well-known sources
 
 - Google Play Store:
   - Costs money
@@ -45,7 +61,7 @@ Both flavors are signed with the same signature, so you can easily try/switch be
 - Accrescent: waiting for it to become stable (no ETA announced by upstream)
 
 
-## Client configuration instructions
+### Client configuration instructions
 
 ### Obtainium
 
