@@ -11,3 +11,9 @@ The app uses its own Android package ID and can be installed beside Breezy Weath
 To build in Codex Cloud, run `bash scripts/package-radar-preview.sh` from the checkout root. The script uses the existing Android setup and writes a signed APK to `app/build/outputs/apk/basic/release/weather-radar-preview.apk`. The local test key stays in the Android tool directory for subsequent builds.
 
 The fork retains Breezy Weather's LGPL-3.0 license and upstream attribution. Radar imagery is provided by [LibreWXR](https://librewxr.net/#licensing) under CC BY 4.0. Italian radar imagery is credited to Radar-DPC and uses CC BY-SA 4.0. Satellite-derived observed precipitation is from NOAA Enterprise Rain Rate (RRQPE). The basemap is [OpenFreeMap](https://openfreemap.org/) with data from OpenStreetMap contributors.
+
+## Check the preview before pushing
+
+Run `bash scripts/check-radar-preview.sh` in Codex Cloud. It checks formatting, compiles the Freenet compatibility build, packages and verifies the signed Standard APK with the same script as GitHub Actions, and checks the Radar label in both packaged home toolbars.
+
+Enable the tracked pre-push hook in each clone with `git config --local core.hooksPath .githooks`. A push to `radar/upstream-preview` runs the check from the clean checkout of the commit being pushed. Live tile delivery is checked separately because it depends on the provider and network.

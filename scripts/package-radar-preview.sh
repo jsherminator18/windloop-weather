@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-bash scripts/codex-android.sh :app:assembleBasicRelease
+bash scripts/codex-android.sh "$@" :app:assembleBasicRelease
 
 toolchain=${BREEZY_ANDROID_DIR:-/workspace/.breezy-android}
 export JAVA_HOME="$toolchain/jdk-21"
