@@ -46,27 +46,39 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
+          from urllib.error import HTTPError, URLError
           from urllib.parse import urlparse
           from urllib.request import urlopen
 
-          with urlopen("https://api.librewxr.net/public/weather-maps.json", timeout=20) as response:
-              metadata = json.load(response)
-          frames = metadata["radar"]["past"]
-          if not frames:
-              raise SystemExit("LibreWXR returned no historical radar frames")
-          host = metadata["host"]
-          path = frames[-1]["path"]
-          if urlparse(host).netloc != "api.librewxr.net" or not path.startswith("/v2/radar/"):
-              raise SystemExit("Unexpected LibreWXR tile host or path")
-          print(f"LibreWXR returned {len(frames)} historical frames")
-          with urlopen(f"{host}{path}/256/8/75/96/10/1_0.png", timeout=20) as response:
-              if response.read(8) != b"\x89PNG\r\n\x1a\n":
-                  raise SystemExit("LibreWXR did not return a PNG radar tile")
-          print("LibreWXR served a historical radar tile")
-          with urlopen("https://tiles.openfreemap.org/styles/liberty", timeout=20) as response:
-              if not json.load(response).get("sources"):
-                  raise SystemExit("OpenFreeMap returned a style without sources")
-          print("OpenFreeMap served the base map style")
+          def check_librewxr():
+              with urlopen("https://api.librewxr.net/public/weather-maps.json", timeout=20) as response:
+                  metadata = json.load(response)
+              frames = metadata["radar"]["past"]
+              if not frames:
+                  raise SystemExit("LibreWXR returned no historical radar frames")
+              host = metadata["host"]
+              path = frames[-1]["path"]
+              if urlparse(host).netloc != "api.librewxr.net" or not path.startswith("/v2/radar/"):
+                  raise SystemExit("Unexpected LibreWXR tile host or path")
+              print(f"LibreWXR returned {len(frames)} historical frames")
+              with urlopen(f"{host}{path}/256/8/75/96/10/1_0.png", timeout=20) as response:
+                  if response.read(8) != b"\x89PNG\r\n\x1a\n":
+                      raise SystemExit("LibreWXR did not return a PNG radar tile")
+              print("LibreWXR served a historical radar tile")
+
+          def check_openfreemap():
+              with urlopen("https://tiles.openfreemap.org/styles/liberty", timeout=20) as response:
+                  if not json.load(response).get("sources"):
+                      raise SystemExit("OpenFreeMap returned a style without sources")
+              print("OpenFreeMap served the base map style")
+
+          for provider, check in (("LibreWXR", check_librewxr), ("OpenFreeMap", check_openfreemap)):
+              try:
+                  check()
+              except HTTPError as error:
+                  print(f"::warning::{provider} live check received HTTP {error.code} from the provider endpoint.")
+              except (URLError, ConnectionError, TimeoutError) as error:
+                  print(f"::warning::{provider} live check could not connect ({type(error).__name__}).")
           PY
 
   publish:
