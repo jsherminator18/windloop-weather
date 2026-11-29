@@ -1,0 +1,13 @@
+# Weather Radar Preview
+
+This personal Breezy Weather fork uses the full-screen radar from [upstream pull request #2928](https://github.com/breezy-weather/breezy-weather/pull/2928). The preview uses the Freenet variant, which includes the native LibreWXR map.
+
+1. Open the latest successful [Weather Radar Preview APK workflow run](https://github.com/jsherminator18/breezy-weather-radar/actions?query=branch%3Aradar%2Fupstream-preview) while signed in to GitHub.
+2. In **Artifacts**, download and extract **weather-radar-preview**. Open `weather-radar-preview.apk` on your phone.
+3. Add a location, then tap the map icon next to the location on the weather screen. The timeline slider in the upstream draft selects individual frames. The play button is a placeholder.
+
+The app uses its own Android package ID and can be installed beside Breezy Weather. GitHub uses a separate test signing key for each run. Android may require uninstalling an earlier **Weather Radar Preview** build before installing a newer one, which clears the preview's settings.
+
+To build in Codex Cloud, run `bash scripts/package-radar-preview.sh` from the checkout root. The script uses the existing Android setup and writes a signed APK to `app/build/outputs/apk/freenet/release/weather-radar-preview.apk`. The local test key stays in the Android tool directory for subsequent builds.
+
+The fork retains Breezy Weather's LGPL-3.0 license and upstream attribution. Radar imagery is provided by [LibreWXR](https://librewxr.net/#licensing) under CC BY 4.0. Italian radar imagery is credited to Radar-DPC and uses CC BY-SA 4.0. Satellite-derived observed precipitation is from NOAA Enterprise Rain Rate (RRQPE). The basemap is [OpenFreeMap](https://openfreemap.org/) with data from OpenStreetMap contributors.
