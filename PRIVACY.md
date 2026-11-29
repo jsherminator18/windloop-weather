@@ -4,7 +4,7 @@ Weather Radar Preview is a personal fork of Breezy Weather. The preview has no a
 
 Optionally, it can access your approximate or precise location to find weather data for your position. This data is shared with weather sources. If you don’t want to share your location, you can deny permissions and choose a city manually.
 
-Preview builds are downloaded from GitHub Actions. The preview’s automatic release checker is currently disabled. [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+Preview releases are downloaded from GitHub Releases. The preview’s automatic release checker is currently disabled. [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 
 The icon packs feature (which allows you to customize weather icons) requires to list packages installed on your device. It will ignore all packages that don’t match one of these packs: Breezy Weather icon pack, Geometric Weather icon pack, Chronus icon pack. No data is collected, it is only processed at the moment it is needed.
 
