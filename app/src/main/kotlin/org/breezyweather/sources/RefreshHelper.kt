@@ -507,12 +507,18 @@ class RefreshHelper @Inject constructor(
         //      K-P: foreground location.
         val locationSource = SettingsManager.getInstance(context).locationSource
         val service = sourceManager.getLocationSourceOrDefault(locationSource)
-        val permissions: MutableList<String> = service.permissions.toMutableList()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || permissions.isEmpty()) {
-            // device has no background location permission or locate by IP.
-            return permissions
+        val permissions = service.permissions.toMutableList()
+        if (permissions.isEmpty()) return permissions
+
+        // Approximate and precise location both satisfy the foreground location requirement.
+        if (context.hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ||
+            context.hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+        ) {
+            permissions.remove(Manifest.permission.ACCESS_COARSE_LOCATION)
+            permissions.remove(Manifest.permission.ACCESS_FINE_LOCATION)
         }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
             permissions.add(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         }
         return permissions
