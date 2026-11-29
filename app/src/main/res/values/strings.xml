@@ -514,6 +514,10 @@
     <string name="action_allow">Allow</string>
     <string name="action_grant_permission">Tap to grant the permission.</string>
     <string name="action_open_radar">Open weather map</string>
+    <string name="action_play_radar">Play radar</string>
+    <string name="action_pause_radar">Pause radar</string>
+    <string name="radar_color_scheme">Radar colors</string>
+    <string name="action_open_wundermap">WunderMap (opens in browser)</string>
     <string name="action_change_radar_source">Change radar source</string>
     <string name="message_radar_unavailable">Radar data is unavailable.</string>
     <!-- Radar screen -->

@@ -1,0 +1,99 @@
+/*
+ * This file is part of Breezy Weather.
+ *
+ * Breezy Weather is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published by the
+ * Free Software Foundation, version 3 of the License.
+ *
+ * Breezy Weather is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Breezy Weather. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package org.breezyweather.ui.radar.components
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import breezyweather.domain.location.model.Location
+import breezyweather.domain.radar.model.RadarInfo
+import breezyweather.domain.radar.model.RadarUrl
+import org.breezyweather.ui.radar.INITIAL_ZOOM_LEVEL
+import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.layers.RasterLayer
+import org.maplibre.compose.map.MapUiOptions
+import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.sources.rememberRasterTileSource
+import org.maplibre.compose.style.BaseStyle
+import org.maplibre.spatialk.geojson.Position
+
+private const val DEFAULT_RADAR_PALETTE = "6"
+
+internal fun RadarInfo.preferredRadarPalette(): String? {
+    val palettes = colorSchemes.orEmpty()
+    return palettes.firstOrNull { it.name.equals("NEXRAD Level III", ignoreCase = true) }?.replacePath
+        ?: palettes.firstOrNull {
+            it.replacePath != "255" &&
+                !it.name.contains("grayscale", ignoreCase = true) &&
+                !it.name.contains("black", ignoreCase = true)
+        }?.replacePath
+        ?: palettes.firstOrNull()?.replacePath
+}
+
+internal fun RadarUrl.withRadarPalette(palette: String?): String = url.replace(
+    "\$color",
+    palette ?: DEFAULT_RADAR_PALETTE
+)
+
+private val northUp = MapInteractions {
+    camera {
+        rotate { enabled = false }
+        pitch { enabled = false }
+    }
+}
+
+@Composable
+internal fun RadarMap(
+    location: Location?,
+    tileUrl: String?,
+    isLightTheme: Boolean,
+    modifier: Modifier = Modifier,
+    opacity: Float = 0.8f,
+    interactive: Boolean = true,
+) {
+    val style = if (isLightTheme) "liberty" else "dark"
+    val center = Position(latitude = location?.latitude ?: 0.0, longitude = location?.longitude ?: 0.0)
+    val zoom = if (interactive) INITIAL_ZOOM_LEVEL.toDouble() else 7.5
+    key(style) {
+        val mapState = rememberMapState(
+            baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/$style"),
+            initialCameraPosition = CameraPosition(center = center, zoom = zoom)
+        ) {
+            if (tileUrl != null) {
+                RasterLayer(
+                    id = "radar",
+                    source = rememberRasterTileSource(tiles = listOf(tileUrl), tileSize = 256),
+                    opacity = const(opacity)
+                )
+            }
+        }
+        LaunchedEffect(center, zoom) {
+            mapState.animateCamera(CameraUpdate(center = center, zoom = zoom))
+        }
+        MaplibreMap(
+            modifier = modifier,
+            state = mapState,
+            interactions = if (interactive) northUp else MapInteractions.None,
+            uiOptions = if (interactive) MapUiOptions.Standard else MapUiOptions.None
+        )
+    }
+}

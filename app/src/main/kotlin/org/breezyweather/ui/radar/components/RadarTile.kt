@@ -17,27 +17,17 @@
 package org.breezyweather.ui.radar.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,237 +40,67 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import breezyweather.domain.radar.model.RadarInfo
-import breezyweather.domain.radar.model.RadarUrl
 import org.breezyweather.R
 import org.breezyweather.common.extensions.formatPercent
-import org.breezyweather.common.extensions.getFormattedTime
-import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
-import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
-import org.breezyweather.ui.radar.INITIAL_ZOOM_LEVEL
 import org.breezyweather.ui.radar.RadarUiState
 import org.breezyweather.ui.settings.preference.composables.ListPreferenceViewWithCard
 import org.breezyweather.unit.ratio.Ratio.Companion.fraction
-import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.layers.RasterLayer
-import org.maplibre.compose.map.MaplibreMap
-import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.sources.rememberRasterTileSource
-import org.maplibre.compose.style.BaseStyle
-import org.maplibre.spatialk.geojson.Position
-import java.util.Date
-import kotlin.math.roundToInt
 
 @Composable
 internal fun RadarTile(
     radarUiState: RadarUiState,
     dialogSettingsOpenState: Boolean,
     closeSettings: () -> Unit,
+    isLightTheme: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var radarInfo by remember { mutableStateOf<Map<String, RadarInfo>>(emptyMap()) }
-    var selectedType by remember { mutableStateOf<String?>(null) }
-    var selectedColorScheme by remember { mutableStateOf<String?>(null) }
-
-    var sliderIndex by remember { mutableFloatStateOf(0f) }
-    var sliderValues by remember { mutableStateOf<List<RadarUrl>>(emptyList()) }
-
-    var opacity by remember { mutableFloatStateOf(0.8f) }
-
-    val mapState = rememberMapState(
-        // TODO: Configurable
-        baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/liberty"),
-        initialCameraPosition = CameraPosition(center = Position(latitude = 0.0, longitude = 0.0), zoom = 1.0)
-    ) {
-        if (sliderValues.isNotEmpty()) {
-            RasterLayer(
-                id = "radar",
-                source = rememberRasterTileSource(
-                    tiles = listOf(sliderValues[sliderIndex.roundToInt()].url),
-                    tileSize = 256
-                ),
-                opacity = const(opacity)
-            )
-        }
+    val radarInfo = radarUiState.wrapper?.info.orEmpty()
+    var selectedType by remember(radarInfo) { mutableStateOf(radarInfo.keys.firstOrNull()) }
+    val selectedInfo = radarInfo[selectedType]
+    val timeline = rememberRadarTimeline(selectedInfo?.url.orEmpty())
+    val colorSchemes = selectedInfo?.colorSchemes.orEmpty()
+    var selectedColorScheme by remember(selectedInfo) {
+        mutableStateOf(selectedInfo?.preferredRadarPalette())
     }
-
+    var opacity by remember { mutableFloatStateOf(0.8f) }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
 
-    LaunchedEffect(Unit) {
-        sliderIndex = 0f
-        radarUiState.wrapper?.info?.let { info ->
-            radarInfo = info
-            selectedType = info.keys.firstOrNull() // TODO: Should look into saved config, and fallback to first
-            if (selectedType != null) {
-                // TODO: Should look into saved config, and fallback to first
-                selectedColorScheme = if (!radarInfo[selectedType]!!.colorSchemes.isNullOrEmpty()) {
-                    radarInfo[selectedType]!!.colorSchemes!!.first().replacePath
-                } else {
-                    null
-                }
-                sliderValues = if (selectedColorScheme != null) {
-                    radarInfo[selectedType]!!.url
-                        .map { url ->
-                            url.copy(url = url.url.replace("\$color", selectedColorScheme!!))
-                        }
-                } else {
-                    radarInfo[selectedType]!!.url
-                }
-                // Position to most recent image
-                sliderIndex = info[selectedType]!!.url
-                    .indexOfLast { it.time < Date() }
-                    .takeIf { it != -1 }?.toFloat()
-                    ?: 0f
-            } else {
-                sliderValues = emptyList()
-                sliderIndex = 0f
-            }
-        }
-    }
-
-    LaunchedEffect(radarUiState.location) {
-        // re-setting the status bar color once the location is fetched
-        if (radarUiState.location != null) {
-            mapState.animateCamera(
-                update = CameraUpdate(
-                    center = Position(
-                        latitude = radarUiState.location.latitude,
-                        longitude = radarUiState.location.longitude
-                    ),
-                    zoom = INITIAL_ZOOM_LEVEL.toDouble()
-                )
-            )
-        }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-    ) {
-        Column {
-            if (radarInfo.size > 1 && selectedType != null) {
-                ButtonGroup(
-                    modifier = Modifier.padding(
-                        start = dimensionResource(R.dimen.normal_margin),
-                        end = dimensionResource(R.dimen.normal_margin),
-                        bottom = dimensionResource(R.dimen.normal_margin)
-                    ),
-                    overflowIndicator = { menuState ->
-                        ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-                    },
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-                ) {
-                    radarInfo.keys.forEach { key ->
-                        toggleableItem(
-                            checked = selectedType == key,
-                            onCheckedChange = {
-                                selectedType = key
-                                sliderValues = if (selectedColorScheme != null) {
-                                    radarInfo[selectedType]!!.url
-                                        .map { url ->
-                                            url.copy(url = url.url.replace("\$color", selectedColorScheme!!))
-                                        }
-                                } else {
-                                    radarInfo[selectedType]!!.url
-                                }
-                                // Position to most recent image
-                                sliderIndex = radarInfo[selectedType]!!.url
-                                    .indexOfLast { url -> url.time < Date() }
-                                    .takeIf { index -> index != -1 }?.toFloat()
-                                    ?: 0f
-                            },
-                            label = radarInfo[key]!!.name
-                        )
-                    }
-                }
-            }
-            MaplibreMap(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                state = mapState
-            )
-            TextButton(onClick = { uriHandler.openUri("https://librewxr.net/#licensing") }) {
-                Text(stringResource(R.string.radar_data_attribution))
-            }
-        }
-        if (sliderValues.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .padding(dimensionResource(R.dimen.normal_margin))
-                    .padding(bottom = 48.dp)
-                    .align(Alignment.BottomEnd)
-                    .height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.normal_margin))
+    Column(modifier = modifier.fillMaxSize()) {
+        if (radarInfo.size > 1 && selectedType != null) {
+            ButtonGroup(
+                modifier = Modifier.padding(
+                    start = dimensionResource(R.dimen.normal_margin),
+                    end = dimensionResource(R.dimen.normal_margin),
+                    bottom = dimensionResource(R.dimen.normal_margin)
+                ),
+                overflowIndicator = { menuState ->
+                    ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+                },
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
             ) {
-                Material3ExpressiveCardListItem(
-                    isFirst = true,
-                    isLast = true,
-                    modifier = Modifier.fillMaxHeight()
-                        .align(Alignment.CenterVertically)
-                ) {
-                    IconButton(
-                        modifier = Modifier.fillMaxHeight(),
-                        onClick = {
-                            // TODO: Add Play/Pause feature
-                        }
-                    ) {
-                        Icon(
-                            Icons.Default.PlayArrow, // TODO: Icons.Default.Pause
-                            contentDescription = "", // TODO: stringResource(R.string.action_play),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-
-                Material3ExpressiveCardListItem(
-                    isFirst = true,
-                    isLast = true
-                ) {
-                    Column(
-                        modifier = Modifier.padding(dimensionResource(R.dimen.normal_margin))
-                    ) {
-                        Slider(
-                            value = sliderIndex,
-                            onValueChange = { newValue ->
-                                sliderIndex = newValue
-                            },
-                            enabled = sliderValues.size > 1,
-                            steps = (sliderValues.size - 2).coerceAtLeast(0),
-                            valueRange = 0f..(sliderValues.lastIndex.coerceAtLeast(1)).toFloat()
-                        )
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(
-                                dimensionResource(R.dimen.normal_margin)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            if (!sliderValues[sliderIndex.roundToInt()].label.isNullOrEmpty()) {
-                                Text(
-                                    modifier = Modifier.weight(1f),
-                                    text = sliderValues[sliderIndex.roundToInt()].label!!,
-                                    textAlign = TextAlign.Left
-                                )
-                            }
-                            Text(
-                                text = sliderValues[sliderIndex.roundToInt()].time
-                                    .getFormattedTime(radarUiState.location, context, context.is12Hour),
-                                textAlign = if (sliderValues[sliderIndex.roundToInt()].label.isNullOrEmpty()) {
-                                    TextAlign.Center
-                                } else {
-                                    TextAlign.Right
-                                }
-                            )
-                        }
-                    }
+                radarInfo.forEach { (key, info) ->
+                    toggleableItem(
+                        checked = selectedType == key,
+                        onCheckedChange = { selectedType = key },
+                        label = info.name
+                    )
                 }
             }
         }
+        RadarMap(
+            location = radarUiState.location,
+            tileUrl = timeline.frame?.withRadarPalette(selectedColorScheme),
+            opacity = opacity,
+            isLightTheme = isLightTheme,
+            modifier = Modifier.fillMaxWidth().weight(1f)
+        )
+        TextButton(onClick = { uriHandler.openUri("https://librewxr.net/#licensing") }) {
+            Text(stringResource(R.string.radar_data_attribution))
+        }
+        RadarTimeline(timeline, radarUiState.location)
     }
     if (dialogSettingsOpenState) {
         AlertDialogNoPadding(
@@ -296,31 +116,23 @@ internal fun RadarTile(
             },
             text = {
                 Column {
-                    if (!radarInfo[selectedType]?.colorSchemes.isNullOrEmpty()) {
+                    if (colorSchemes.isNotEmpty() && selectedColorScheme != null) {
                         Column(
                             modifier = Modifier.padding(dimensionResource(R.dimen.normal_margin))
                         ) {
                             ListPreferenceViewWithCard(
-                                title = "Color scheme", // TODO: stringRessource()
+                                title = stringResource(R.string.radar_color_scheme),
                                 summary = { _, value ->
-                                    radarInfo[selectedType]!!.colorSchemes!!
-                                        .firstOrNull { cs -> cs.replacePath == value }?.name
-                                        ?: "Unknown"
+                                    colorSchemes.firstOrNull { it.replacePath == value }?.name.orEmpty()
                                 },
                                 selectedKey = selectedColorScheme!!,
-                                valueArray = radarInfo[selectedType]!!.colorSchemes!!
-                                    .map { value -> value.replacePath }.toTypedArray(),
-                                nameArray = radarInfo[selectedType]!!.colorSchemes!!
-                                    .map { value -> value.name }.toTypedArray(),
+                                valueArray = colorSchemes.map { value -> value.replacePath }.toTypedArray(),
+                                nameArray = colorSchemes.map { value -> value.name }.toTypedArray(),
                                 withState = false,
                                 isFirst = true,
                                 isLast = true,
                                 onValueChanged = { newValue ->
                                     selectedColorScheme = newValue
-                                    sliderValues = radarInfo[selectedType]!!.url
-                                        .map { url ->
-                                            url.copy(url = url.url.replace("\$color", newValue))
-                                        }
                                 }
                             )
                         }
