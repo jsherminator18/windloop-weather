@@ -514,6 +514,7 @@
     <string name="action_allow">Allow</string>
     <string name="action_grant_permission">Tap to grant the permission.</string>
     <string name="action_open_radar">Open weather map</string>
+    <string name="radar_buffering">Buffering radar frames…</string>
     <string name="action_play_radar">Play radar</string>
     <string name="action_pause_radar">Pause radar</string>
     <string name="radar_color_scheme">Radar colors</string>

@@ -90,16 +90,16 @@ internal fun RadarMap(
     val zoom = if (interactive) INITIAL_ZOOM_LEVEL.toDouble() else 7.5
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val requested = timeline.frame?.withRadarPalette(palette)
+    val playbackUrls = remember(timeline, palette) {
+        timeline.playbackFrames.map { it.withRadarPalette(palette) }.distinct()
+    }
     key(style) {
         var displayed by remember(timeline, palette) { mutableStateOf(requested) }
         var loaded by remember(timeline, palette) { mutableStateOf(emptySet<String>()) }
         val buffered = buildList {
+            if (timeline.playing) addAll(playbackUrls)
             add(displayed)
             add(requested)
-            if (timeline.playing) {
-                add(timeline.upcomingFrame(1)?.withRadarPalette(palette))
-                add(timeline.upcomingFrame(2)?.withRadarPalette(palette))
-            }
         }.filterNotNull().distinct()
         val mapState = rememberMapState(
             baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/$style"),
@@ -138,11 +138,18 @@ internal fun RadarMap(
         LaunchedEffect(timeline, timeline.playing, palette, lifecycle) {
             if (timeline.playing) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                    while (timeline.playing) {
-                        delay(timeline.playbackDelayMillis)
-                        val next = timeline.upcomingFrame(1)?.withRadarPalette(palette) ?: break
-                        snapshotFlow { next in loaded }.first { it }
-                        timeline.advance()
+                    try {
+                        while (timeline.playing) {
+                            if (!loaded.containsAll(playbackUrls)) {
+                                timeline.buffering = true
+                                snapshotFlow { loaded.containsAll(playbackUrls) }.first { it }
+                                timeline.buffering = false
+                            }
+                            delay(timeline.playbackDelayMillis)
+                            if (loaded.containsAll(playbackUrls)) timeline.advance()
+                        }
+                    } finally {
+                        timeline.buffering = false
                     }
                 }
             }

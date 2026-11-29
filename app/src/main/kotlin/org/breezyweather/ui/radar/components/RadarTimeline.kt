@@ -52,11 +52,9 @@ internal class RadarTimelineState(urls: List<RadarUrl>) {
     val frame get() = frames.getOrNull(index)
     val playbackDelayMillis get() = if (index == latestPast) 1200L else 650L
 
-    fun upcomingFrame(offset: Int): RadarUrl? = if (canPlay) {
-        frames[(index.coerceAtMost(latestPast) + offset) % (latestPast + 1)]
-    } else {
-        null
-    }
+    val playbackFrames = frames.take(latestPast + 1)
+    var buffering by mutableStateOf(false)
+        internal set
 
     var index by mutableIntStateOf(latestPast.coerceAtLeast(0))
         private set
@@ -111,7 +109,9 @@ internal fun RadarTimeline(
                 valueRange = 0f..timeline.lastIndex.coerceAtLeast(1).toFloat()
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(frame.label.orEmpty())
+                Text(
+                    if (timeline.buffering) stringResource(R.string.radar_buffering) else frame.label.orEmpty()
+                )
                 Text(frame.time.getFormattedTime(location, context, context.is12Hour))
             }
         }
