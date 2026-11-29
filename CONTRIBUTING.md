@@ -1,8 +1,8 @@
 # Contributions
 
-## Weather Radar Preview fork
+## Windloop Weather Beta fork
 
-Use the [fork’s issue tracker](https://github.com/jsherminator18/breezy-weather-radar/issues) for radar and preview-specific reports. Include the preview build or commit, the provider involved, and the steps to reproduce. For changes to the preview, start from [`radar/upstream-preview`](https://github.com/jsherminator18/breezy-weather-radar/tree/radar/upstream-preview) and run the [local checks](docs/radar-preview.md#build-and-check-the-preview).
+Use the [fork’s issue tracker](https://github.com/jsherminator18/breezy-weather-radar/issues) for radar and beta-specific reports. Include the beta build or commit, the provider involved, and the steps to reproduce. For changes to the beta, start from [`radar-dev`](https://github.com/jsherminator18/breezy-weather-radar/tree/radar-dev) and run the [local checks](docs/radar-preview.md#build-and-check-the-beta).
 
 The guidelines below come from Breezy Weather and apply to contributions intended for upstream. Check the [current upstream guide](https://github.com/breezy-weather/breezy-weather/blob/main/CONTRIBUTING.md) before submitting there.
 

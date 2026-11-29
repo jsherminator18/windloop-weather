@@ -1,10 +1,10 @@
-# Radar in Weather Radar Preview
+# Radar in Windloop Weather Beta
 
 The **Radar** card on the main weather screen shows recent precipitation from LibreWXR, centered on the selected location. Press **Play radar** to animate the history or drag the slider to an individual time. Tap the map or **Open weather map** to expand it. You can also open the expanded map using the **Radar** toolbar shortcut.
 
 Use the homepage card settings to reorder or hide the card. The native map uses NEXRAD colors when LibreWXR offers that palette and stays oriented north. The expanded map’s source menu also offers Windy, Blitzortung, and WunderMap as in-app web maps.
 
-See the [preview guide](radar-preview.md) for installation and [data attribution](radar-preview.md#data-and-attribution). For upstream radar development, see [Breezy Weather pull request #2928](https://github.com/breezy-weather/breezy-weather/pull/2928).
+See the [beta guide](radar-preview.md) for installation and [data attribution](radar-preview.md#data-and-attribution). For upstream radar development, see [Breezy Weather pull request #2928](https://github.com/breezy-weather/breezy-weather/pull/2928).
 
 ## Other radar and weather maps
 
