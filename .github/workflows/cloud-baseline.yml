@@ -6,6 +6,7 @@ on:
       - cloud/baseline-setup
     paths:
       - .github/workflows/cloud-baseline.yml
+      - scripts/codex-android.sh
 
 permissions:
   contents: read
@@ -14,30 +15,30 @@ jobs:
   build-unmodified:
     runs-on: ubuntu-26.04
     steps:
-      - name: Check out the upstream baseline
+      - name: Check out the build setup
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 118b5d82be000c847c5c124bbeabef39e4644c1b
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version-file: .github/.java-version
-          distribution: temurin
+      - name: Set toolchain and cache paths
+        run: |
+          echo "BREEZY_ANDROID_DIR=$RUNNER_TEMP/breezy-android" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/breezy-android/gradle" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-read-only: false
 
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
-
-      - name: Build and verify the APK
+      - name: Build and verify the upstream APK
         run: |
-          ./gradlew --console=plain :app:assembleBasicDebug
+          git worktree add --detach "$RUNNER_TEMP/breezy-upstream" 118b5d82be000c847c5c124bbeabef39e4644c1b
+          cd "$RUNNER_TEMP/breezy-upstream"
+          test -z "$(git status --porcelain)"
+          bash "$GITHUB_WORKSPACE/scripts/codex-android.sh"
           apk=app/build/outputs/apk/basic/debug/app-basic-universal-debug.apk
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$apk"
+          JAVA_HOME="$BREEZY_ANDROID_DIR/jdk-21" "$BREEZY_ANDROID_DIR/sdk/build-tools/37.0.0/apksigner" verify --verbose "$apk"
           sha256sum "$apk"
           test -z "$(git status --porcelain)"
 
@@ -45,6 +46,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: breezy-weather-baseline-118b5d82b
-          path: app/build/outputs/apk/basic/debug/app-basic-universal-debug.apk
+          path: ${{ runner.temp }}/breezy-upstream/app/build/outputs/apk/basic/debug/app-basic-universal-debug.apk
           if-no-files-found: error
           retention-days: 14

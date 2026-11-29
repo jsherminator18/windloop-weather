@@ -31,8 +31,9 @@ if [[ ! -x "$JAVA_HOME/bin/javac" ]]; then
     mkdir "$staging/jdk"
     tar -xzf "$staging/temurin.tar.gz" --strip-components=1 -C "$staging/jdk"
     # Use the operating system's trust store for the managed HTTPS proxy.
-    test -r /etc/ssl/certs/java/cacerts
-    ln -sfn /etc/ssl/certs/java/cacerts "$staging/jdk/lib/security/cacerts"
+    if [[ -r /etc/ssl/certs/java/cacerts ]]; then
+        ln -sfn /etc/ssl/certs/java/cacerts "$staging/jdk/lib/security/cacerts"
+    fi
     mv -T "$staging/jdk" "$JAVA_HOME"
 fi
 
