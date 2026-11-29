@@ -15,6 +15,8 @@ fi
 breezy_tools=${BREEZY_ANDROID_DIR:-/workspace/.breezy-android}
 export JAVA_HOME="$breezy_tools/jdk-21"
 export ANDROID_HOME="$breezy_tools/sdk"
+# Use this SDK even when the runner predefines a different legacy SDK path.
+unset ANDROID_SDK_ROOT
 export ANDROID_USER_HOME="$breezy_tools/android-user"
 export GRADLE_USER_HOME="$breezy_tools/gradle"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
