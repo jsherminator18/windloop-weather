@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -56,11 +55,11 @@ import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.source.RadarTileSource
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.ui.main.MainActivity
+import org.breezyweather.ui.radar.components.RadarAttribution
 import org.breezyweather.ui.radar.components.RadarMap
 import org.breezyweather.ui.radar.components.RadarTimeline
 import org.breezyweather.ui.radar.components.preferredRadarPalette
 import org.breezyweather.ui.radar.components.rememberRadarTimeline
-import org.breezyweather.ui.radar.components.withRadarPalette
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
@@ -108,7 +107,6 @@ private fun RadarCard(
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val uriHandler = LocalUriHandler.current
     val openLabel = stringResource(R.string.action_open_radar)
     var loading by remember(source) { mutableStateOf(true) }
     var radar by remember(source) { mutableStateOf<RadarInfo?>(null) }
@@ -116,7 +114,6 @@ private fun RadarCard(
         radar?.url.orEmpty().filter { it.time.time <= System.currentTimeMillis() }
     }
     val timeline = rememberRadarTimeline(history)
-    val tileUrl = timeline.frame?.withRadarPalette(radar?.preferredRadarPalette())
 
     LaunchedEffect(source, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -143,10 +140,11 @@ private fun RadarCard(
                     .clickable(onClickLabel = openLabel, onClick = openRadar),
                 contentAlignment = Alignment.Center
             ) {
-                if (tileUrl != null) {
+                if (timeline.frame != null) {
                     RadarMap(
                         location = location,
-                        tileUrl = tileUrl,
+                        timeline = timeline,
+                        palette = radar?.preferredRadarPalette(),
                         isLightTheme = isLightTheme,
                         modifier = Modifier.matchParentSize(),
                         interactive = false
@@ -157,11 +155,9 @@ private fun RadarCard(
                     Text(stringResource(R.string.message_radar_unavailable), modifier = Modifier.padding(16.dp))
                 }
             }
-            if (tileUrl != null) {
+            if (timeline.frame != null) {
                 RadarTimeline(timeline, location)
-                TextButton(onClick = { uriHandler.openUri("https://librewxr.net/#licensing") }) {
-                    Text(stringResource(R.string.radar_data_attribution), style = MaterialTheme.typography.labelSmall)
-                }
+                RadarAttribution()
             }
         }
     }

@@ -36,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -65,7 +64,6 @@ internal fun RadarTile(
     }
     var opacity by remember { mutableFloatStateOf(0.8f) }
     val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
 
     Column(modifier = modifier.fillMaxSize()) {
         if (radarInfo.size > 1 && selectedType != null) {
@@ -92,15 +90,14 @@ internal fun RadarTile(
         }
         RadarMap(
             location = radarUiState.location,
-            tileUrl = timeline.frame?.withRadarPalette(selectedColorScheme),
+            timeline = timeline,
+            palette = selectedColorScheme,
             opacity = opacity,
             isLightTheme = isLightTheme,
             modifier = Modifier.fillMaxWidth().weight(1f)
         )
-        TextButton(onClick = { uriHandler.openUri("https://librewxr.net/#licensing") }) {
-            Text(stringResource(R.string.radar_data_attribution))
-        }
         RadarTimeline(timeline, radarUiState.location)
+        RadarAttribution()
     }
     if (dialogSettingsOpenState) {
         AlertDialogNoPadding(

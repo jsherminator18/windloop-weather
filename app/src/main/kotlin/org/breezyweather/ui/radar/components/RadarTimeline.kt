@@ -26,7 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,12 +37,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.radar.model.RadarUrl
-import kotlinx.coroutines.delay
 import org.breezyweather.R
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
@@ -55,6 +50,13 @@ internal class RadarTimelineState(urls: List<RadarUrl>) {
     val canPlay = latestPast > 0
     val lastIndex = frames.lastIndex
     val frame get() = frames.getOrNull(index)
+    val playbackDelayMillis get() = if (index == latestPast) 1200L else 650L
+
+    fun upcomingFrame(offset: Int): RadarUrl? = if (canPlay) {
+        frames[(index.coerceAtMost(latestPast) + offset) % (latestPast + 1)]
+    } else {
+        null
+    }
 
     var index by mutableIntStateOf(latestPast.coerceAtLeast(0))
         private set
@@ -63,7 +65,6 @@ internal class RadarTimelineState(urls: List<RadarUrl>) {
 
     fun togglePlayback() {
         if (!canPlay) return
-        if (!playing && index >= latestPast) index = 0
         playing = !playing
     }
 
@@ -72,25 +73,14 @@ internal class RadarTimelineState(urls: List<RadarUrl>) {
         index = position.roundToInt().coerceIn(frames.indices)
     }
 
-    suspend fun advance() {
-        delay(if (index == latestPast) 1200L else 650L)
-        index = if (index >= latestPast) 0 else index + 1
+    fun advance() {
+        if (playing) index = if (index >= latestPast) 0 else index + 1
     }
 }
 
 @Composable
-internal fun rememberRadarTimeline(urls: List<RadarUrl>): RadarTimelineState {
-    val timeline = remember(urls) { RadarTimelineState(urls) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(timeline, timeline.playing, lifecycle) {
-        if (timeline.playing) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                while (timeline.playing) timeline.advance()
-            }
-        }
-    }
-    return timeline
-}
+internal fun rememberRadarTimeline(urls: List<RadarUrl>): RadarTimelineState =
+    remember(urls) { RadarTimelineState(urls) }
 
 @Composable
 internal fun RadarTimeline(
