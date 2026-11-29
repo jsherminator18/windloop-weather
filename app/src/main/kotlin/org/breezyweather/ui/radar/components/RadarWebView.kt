@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import org.breezyweather.ui.radar.RadarUiState
@@ -44,7 +45,6 @@ internal fun RadarWebView(
  * https://issuetracker.google.com/issues/329866164
  * TODO: Make some privacy/security improvements
  * TODO: Add warning if running an old webview version
- * FIXME: Doesn't load tiles
  */
 @Composable
 fun SimpleWebView(
@@ -53,28 +53,29 @@ fun SimpleWebView(
     blockedUrls: Array<String>,
     modifier: Modifier = Modifier,
 ) {
-    AndroidView(
-        modifier = modifier.fillMaxSize(),
-        factory = { context ->
-            WebView(context).apply {
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                webViewClient = RadarWebViewClient(allowedDomains, blockedUrls)
-                settings.apply {
-                    javaScriptEnabled = true
-                    allowFileAccess = false
-                    allowContentAccess = false
+    key(initialUrl, allowedDomains, blockedUrls) {
+        AndroidView(
+            modifier = modifier.fillMaxSize(),
+            factory = { context ->
+                WebView(context).apply {
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                    webViewClient = RadarWebViewClient(allowedDomains, blockedUrls)
+                    settings.apply {
+                        javaScriptEnabled = true
+                        domStorageEnabled = true
+                        allowFileAccess = false
+                        allowContentAccess = false
+                    }
+                    loadUrl(initialUrl)
                 }
-                loadUrl(initialUrl)
+            },
+            onRelease = { webView ->
+                webView.stopLoading()
+                webView.destroy()
             }
-        },
-        update = { wv ->
-            if (wv.url != initialUrl) {
-                wv.webViewClient = RadarWebViewClient(allowedDomains, blockedUrls)
-                wv.loadUrl(initialUrl)
-            }
-        }
-    )
+        )
+    }
 }

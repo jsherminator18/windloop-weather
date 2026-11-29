@@ -46,7 +46,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import org.breezyweather.BuildConfig
 import org.breezyweather.R
 import org.breezyweather.common.extensions.setSystemBarStyle
 import org.breezyweather.domain.settings.SettingsManager
@@ -129,15 +128,6 @@ internal fun RadarScreen(
                                             settings.radarSource = it.id
                                             selectedSource = it.id
                                             expanded = false
-                                        }
-                                    )
-                                }
-                                if (BuildConfig.FLAVOR == "basic") {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.action_open_wundermap)) },
-                                        onClick = {
-                                            expanded = false
-                                            uriHandler.openUri("https://www.wunderground.com/wundermap")
                                         }
                                     )
                                 }

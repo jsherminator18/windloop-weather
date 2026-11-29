@@ -1,12 +1,12 @@
 # Weather Radar Preview
 
-This personal Breezy Weather fork uses the full-screen radar from [upstream pull request #2928](https://github.com/breezy-weather/breezy-weather/pull/2928). The preview uses the Standard variant, which includes the native LibreWXR map plus the draft's Windy and Blitzortung sources.
+This personal Breezy Weather fork uses the full-screen radar from [upstream pull request #2928](https://github.com/breezy-weather/breezy-weather/pull/2928). The preview uses the Standard variant, which includes the native LibreWXR map plus the Windy, Blitzortung, and WunderMap WebViews.
 
 1. Open the latest successful [Weather Radar Preview APK workflow run](https://github.com/jsherminator18/breezy-weather-radar/actions?query=branch%3Aradar%2Fupstream-preview) while signed in to GitHub.
 2. In **Artifacts**, download and extract **weather-radar-preview**. Open `weather-radar-preview.apk` on your phone.
 3. Add or select a location, then scroll to the **Radar** card on the weather screen. Press **Play radar** to loop recent precipitation or drag the timeline to pick a frame. Tap the map or **Open weather map** to expand it. The top bar also has a **Radar** shortcut. Use the existing card settings to change its order or hide it.
 
-LibreWXR uses NEXRAD colors when the provider offers that palette and keeps north at the top while you zoom. Standard also offers **WunderMap (opens in browser)** in the expanded map's source menu. That entry opens the public Weather Underground map in your browser.
+LibreWXR uses NEXRAD colors when the provider offers that palette and keeps north at the top while you zoom. In Standard, choose **WunderMap** in the expanded map's source menu to view Weather Underground's map within the app. The external-open button also lets you open the same map in your browser.
 
 The app uses its own Android package ID and can be installed beside Breezy Weather. GitHub uses a separate test signing key for each run. Android may require uninstalling an earlier **Weather Radar Preview** build before installing a newer one, which clears the preview's settings.
 

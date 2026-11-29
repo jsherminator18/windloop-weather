@@ -126,6 +126,7 @@ import org.breezyweather.sources.smhi.SmhiService
 import org.breezyweather.sources.veduris.VedurIsService
 import org.breezyweather.sources.windy.WindyService
 import org.breezyweather.sources.wmosevereweather.WmoSevereWeatherService
+import org.breezyweather.sources.wundermap.WunderMapService
 import java.text.Collator
 import javax.inject.Inject
 
@@ -214,6 +215,7 @@ class SourceManager @Inject constructor(
     vedurIsService: VedurIsService,
     windyService: WindyService,
     wmoSevereWeatherService: WmoSevereWeatherService,
+    wunderMapService: WunderMapService,
 ) {
     // Location sources
     private val locationSourceList = persistentListOf(
@@ -321,7 +323,8 @@ class SourceManager @Inject constructor(
     private val radarSourceList = persistentListOf(
         blitzortungService,
         libreWxrService,
-        windyService
+        windyService,
+        wunderMapService
     )
 
     private val timeZoneSource = breezyTimeZoneService
