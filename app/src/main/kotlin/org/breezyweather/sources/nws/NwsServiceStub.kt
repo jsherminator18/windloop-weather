@@ -21,7 +21,6 @@ import breezyweather.domain.location.model.Location
 import breezyweather.domain.source.SourceContinent
 import breezyweather.domain.source.SourceFeature
 import org.breezyweather.BreezyWeather
-import org.breezyweather.BuildConfig
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.getCountryName
 import org.breezyweather.common.source.HttpSource
@@ -58,9 +57,8 @@ abstract class NwsServiceStub(context: Context) :
         location: Location,
         feature: SourceFeature,
     ): Boolean {
-        // This source needs to know how to contact the app maintainers
-        // Make sure the app was compiled with the matching property in gradle.properties if failing here
-        if (BuildConfig.REPORT_ISSUE.isEmpty() || BreezyWeather.instance.userAgent.isEmpty()) return false
+        // NWS requires an identifying User-Agent; contact information is optional.
+        if (BreezyWeather.instance.userAgent.isBlank()) return false
 
         return setOf(
             "US",
