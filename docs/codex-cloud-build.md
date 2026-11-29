@@ -40,6 +40,12 @@ sha256sum "$apk"
 
 The checksum identifies a specific file. Builds from separately provisioned environments can use different debug signing keys and can produce different checksums.
 
+## Baseline verification
+
+Codex Cloud assembled the universal Basic Debug APK from the pinned upstream commit with the fork defaults. The APK is signed with an Android debug certificate, contains all four supported architectures, and passes Android's signature and alignment checks. The package is `org.breezyweather.debug`, version `6.2.3-r6380`. Android shows the default fork app label, **No Name Weather**.
+
+A separate checkout provisioned from an empty tool directory also produced a verified APK. A repeat build with `--offline` confirmed that the Gradle dependency cache was populated. `spotlessCheck` passed. The upstream `:weather-unit:testDebugUnitTest` run had six failures out of 17 because the tests call Android's `android.icu.text.NumberFormat` in the JVM test environment. Device installation and launch are separate checks.
+
 ## How the existing workflows fit
 
 | Workflow | Build coverage |
