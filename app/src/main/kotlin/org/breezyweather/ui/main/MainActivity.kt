@@ -897,8 +897,11 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
     }
 
     override fun onRadarIconClicked() {
-        viewModel.currentLocation.value?.location?.let {
-            IntentHelper.startRadarActivity(this@MainActivity, it.formattedId)
+        val location = viewModel.currentLocation.value?.location
+        if (location == null) {
+            onSearchBarClicked()
+        } else {
+            IntentHelper.startRadarActivity(this, location.formattedId)
         }
     }
 

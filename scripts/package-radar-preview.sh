@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-bash scripts/codex-android.sh :app:assembleFreenetRelease
+bash scripts/codex-android.sh :app:assembleBasicRelease
 
 toolchain=${BREEZY_ANDROID_DIR:-/workspace/.breezy-android}
 export JAVA_HOME="$toolchain/jdk-21"
@@ -18,8 +18,8 @@ if [[ ! -s "$key" ]]; then
     )
 fi
 
-apk_dir=app/build/outputs/apk/freenet/release
-unsigned="$apk_dir/app-freenet-universal-release-unsigned.apk"
+apk_dir=app/build/outputs/apk/basic/release
+unsigned="$apk_dir/app-basic-universal-release-unsigned.apk"
 signed="$apk_dir/weather-radar-preview.apk"
 build_tools="$ANDROID_HOME/build-tools/37.0.0"
 

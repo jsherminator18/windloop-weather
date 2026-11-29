@@ -8,7 +8,7 @@ The icon packs feature (which allows you to customize weather icons) requires to
 
 Breezy Weather relies on third-party APIs to get various data such as your current location (if you decide to not use native GPS), location search or weather, please review their privacy policy (from Settings > Info icon > Privacy policy) and only use the ones you agree with.
 
-Opening the radar map requests tiles from LibreWXR and OpenFreeMap. The tile requests can reveal the area on screen and your IP address to these services. [LibreWXR](https://librewxr.net/) and [OpenFreeMap](https://openfreemap.org/).
+Opening the radar map requests tiles from LibreWXR and OpenFreeMap. The tile requests can reveal the area on screen and your IP address to these services. Selecting Windy or Blitzortung opens their maps and shares the selected location with that provider. [LibreWXR](https://librewxr.net/) and [OpenFreeMap](https://openfreemap.org/).
 
 Breezy Weather can optionally share your location and weather data with other apps. Please review their privacy policy before you decide to grant them permission.
 

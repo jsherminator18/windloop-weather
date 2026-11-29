@@ -204,7 +204,6 @@ class HomeFragment : MainModuleFragment() {
             true
         }
         binding.toolbar.menu.findItem(R.id.action_edit).isVisible = false
-        binding.toolbar.menu.findItem(R.id.action_open_radar).isVisible = false
         binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = false
         // Needed to get the icon to show the correct color depending on dark mode
         binding.toolbar.overflowIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_more_vert)
@@ -280,12 +279,10 @@ class HomeFragment : MainModuleFragment() {
                 viewModel.currentLocation.collect {
                     if (it?.location != null) {
                         binding.toolbar.menu.findItem(R.id.action_edit).isVisible = true
-                        binding.toolbar.menu.findItem(R.id.action_open_radar).isVisible = true
                         binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = true
                         binding.emptyText.visibility = if (it.location.weather != null) View.GONE else View.VISIBLE
                     } else {
                         binding.toolbar.menu.findItem(R.id.action_edit).isVisible = false
-                        binding.toolbar.menu.findItem(R.id.action_open_radar).isVisible = false
                         binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = false
                         binding.emptyText.visibility = View.GONE
                     }
