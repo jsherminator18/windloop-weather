@@ -24,7 +24,7 @@ configure<ApplicationExtension> {
 
     defaultConfig {
         applicationId = "io.github.jsherminator18.weatherradarpreview"
-        versionCode = 60203
+        versionCode = 60204
         versionName = "6.2.3"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")

@@ -44,6 +44,7 @@ import org.breezyweather.ui.main.adapters.main.holder.PollenViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.PrecipitationNowcastViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.PrecipitationViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.PressureViewHolder
+import org.breezyweather.ui.main.adapters.main.holder.RadarViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.SunViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.UvViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.VisibilityViewHolder
@@ -101,8 +102,11 @@ class MainAdapter(
         mHeaderCurrentTemperatureTextHeight = -1
         mListAnimationEnabled = listAnimationEnabled
         mItemAnimationEnabled = itemAnimationEnabled
+        val cardDisplayList = SettingsManager.getInstance(activity).cardDisplayList
+        if (location != null && location.weather == null && CardDisplay.CARD_RADAR in cardDisplayList) {
+            mViewTypeList.add(ViewType.RADAR)
+        }
         location?.weather?.let { weather ->
-            val cardDisplayList = SettingsManager.getInstance(activity).cardDisplayList
             mViewTypeList.add(ViewType.HEADER)
             if (location.weather?.alertList?.any { it.endDate == null || it.endDate!!.time > Date().time } == true) {
                 mViewTypeList.add(ViewType.ALERT)
@@ -177,11 +181,6 @@ class MainAdapter(
         }
     }
 
-    fun setNullWeather() {
-        mViewHasAnimatedList.clear()
-        mViewTypeList.clear()
-    }
-
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder = when (viewType) {
         ViewType.HEADER -> HeaderViewHolder(parent)
         ViewType.ALERT -> AlertViewHolder(parent)
@@ -199,6 +198,7 @@ class MainAdapter(
         ViewType.SUN -> SunViewHolder(parent)
         ViewType.MOON -> MoonViewHolder(parent)
         ViewType.CLOCK -> ClockViewHolder(parent)
+        ViewType.RADAR -> RadarViewHolder(parent)
         ViewType.FOOTER -> FooterViewHolder(ComposeView(parent.context))
         else -> FooterViewHolder(ComposeView(parent.context))
     }
@@ -342,6 +342,7 @@ class MainAdapter(
 
     companion object {
         private fun getViewType(cardDisplay: CardDisplay): Int = when (cardDisplay) {
+            CardDisplay.CARD_RADAR -> ViewType.RADAR
             CardDisplay.CARD_NOWCAST -> ViewType.PRECIPITATION_NOWCAST
             CardDisplay.CARD_DAILY_FORECAST -> ViewType.DAILY
             CardDisplay.CARD_HOURLY_FORECAST -> ViewType.HOURLY
@@ -359,6 +360,7 @@ class MainAdapter(
         }
 
         private fun getCardDisplay(viewType: Int): CardDisplay? = when (viewType) {
+            ViewType.RADAR -> CardDisplay.CARD_RADAR
             ViewType.PRECIPITATION_NOWCAST -> CardDisplay.CARD_NOWCAST
             ViewType.DAILY -> CardDisplay.CARD_DAILY_FORECAST
             ViewType.HOURLY -> CardDisplay.CARD_HOURLY_FORECAST

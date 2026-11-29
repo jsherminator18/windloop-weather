@@ -58,7 +58,7 @@ class SettingsManager private constructor(
             return instance!!
         }
 
-        const val DEFAULT_CARD_DISPLAY = "nowcast" +
+        const val DEFAULT_CARD_DISPLAY = "nowcast&radar" +
             "&daily_forecast" +
             "&hourly_forecast" +
             "&precipitation" +

@@ -49,6 +49,7 @@ import org.breezyweather.common.extensions.isMotionReduced
 import org.breezyweather.common.extensions.isTabletDevice
 import org.breezyweather.common.extensions.setSystemBarStyle
 import org.breezyweather.common.options.appearance.BackgroundAnimationMode
+import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.databinding.FragmentHomeBinding
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
@@ -280,11 +281,9 @@ class HomeFragment : MainModuleFragment() {
                     if (it?.location != null) {
                         binding.toolbar.menu.findItem(R.id.action_edit).isVisible = true
                         binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = true
-                        binding.emptyText.visibility = if (it.location.weather != null) View.GONE else View.VISIBLE
                     } else {
                         binding.toolbar.menu.findItem(R.id.action_edit).isVisible = false
                         binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = false
-                        binding.emptyText.visibility = View.GONE
                     }
                     if (it?.location != lastCurrentLocation) {
                         updateViews(it?.location)
@@ -353,13 +352,15 @@ class HomeFragment : MainModuleFragment() {
 
         binding.switchLayout.reset()
 
-        if (location?.weather == null) {
-            adapter!!.setNullWeather()
-            adapter!!.notifyDataSetChanged()
-            return
+        val hasRadar = CardDisplay.CARD_RADAR in SettingsManager.getInstance(requireContext()).cardDisplayList
+        binding.emptyText.visibility = if (location != null && location.weather == null && !hasRadar) {
+            View.VISIBLE
+        } else {
+            View.GONE
         }
-
-        binding.recyclerView.setOnTouchListener(null)
+        if (location != null && (location.weather != null || hasRadar)) {
+            binding.recyclerView.setOnTouchListener(null)
+        }
 
         val listAnimationEnabled = SettingsManager
             .getInstance(requireContext())
@@ -377,6 +378,10 @@ class HomeFragment : MainModuleFragment() {
             itemAnimationEnabled
         )
         adapter!!.notifyDataSetChanged()
+
+        if (adapter!!.itemCount == 0) {
+            return
+        }
 
         scrollListener!!.postReset(binding.recyclerView)
 

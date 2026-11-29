@@ -4,7 +4,9 @@ This personal Breezy Weather fork uses the full-screen radar from [upstream pull
 
 1. Open the latest successful [Weather Radar Preview APK workflow run](https://github.com/jsherminator18/breezy-weather-radar/actions?query=branch%3Aradar%2Fupstream-preview) while signed in to GitHub.
 2. In **Artifacts**, download and extract **weather-radar-preview**. Open `weather-radar-preview.apk` on your phone.
-3. Add or select a location, then tap **Radar** in the top bar of the weather screen. The timeline slider in the upstream draft selects individual frames. The play button is a placeholder.
+3. Add or select a location, then scroll to the **Radar** card on the weather screen. Press **Play radar** to loop recent precipitation or drag the timeline to pick a frame. Tap the map or **Open weather map** to expand it. The top bar also has a **Radar** shortcut. Use the existing card settings to change its order or hide it.
+
+LibreWXR uses NEXRAD colors when the provider offers that palette and keeps north at the top while you zoom. Standard also offers **WunderMap (opens in browser)** in the expanded map's source menu. That entry opens the public Weather Underground map in your browser.
 
 The app uses its own Android package ID and can be installed beside Breezy Weather. GitHub uses a separate test signing key for each run. Android may require uninstalling an earlier **Weather Radar Preview** build before installing a newer one, which clears the preview's settings.
 

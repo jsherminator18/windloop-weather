@@ -17,6 +17,7 @@
 package org.breezyweather.sources.librewxr
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.ui.text.input.KeyboardType
 import breezyweather.domain.radar.RadarWrapper
 import breezyweather.domain.radar.model.RadarColorScheme
@@ -24,7 +25,10 @@ import breezyweather.domain.radar.model.RadarInfo
 import breezyweather.domain.radar.model.RadarUrl
 import breezyweather.domain.source.SourceContinent
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.breezyweather.R
 import org.breezyweather.common.preference.EditTextPreference
@@ -51,92 +55,104 @@ class LibreWxrService @Inject constructor(
     override val continent = SourceContinent.WORLDWIDE
     override val privacyPolicyUrl = "https://librewxr.net/terms"
 
-    private val mApi: LibreWxrApi
-        get() {
-            return client
-                .baseUrl(instance!!)
-                .build()
-                .create(LibreWxrApi::class.java)
-        }
+    private data class CachedRadar(val endpoint: String, val expiresAt: Long, val radar: RadarWrapper)
+
+    private val metadataMutex = Mutex()
+    private var cachedRadar: CachedRadar? = null
 
     override suspend fun getRadarInfo(context: Context): RadarWrapper? {
         return withContext(Dispatchers.IO) {
-            runCatching {
-                val weatherMaps = mApi.getWeatherMaps()
-
-                if (!weatherMaps.host.isNullOrEmpty()) {
-                    RadarWrapper(
-                        info = buildMap {
-                            weatherMaps.radar?.let { radar ->
-                                put(
-                                    "radar",
-                                    RadarInfo(
-                                        name = context.getString(R.string.map_radar),
-                                        colorSchemes = radar.colorSchemes
-                                            ?.filter { it.name != null && it.id != null }
-                                            ?.map { colorScheme ->
-                                                RadarColorScheme(
-                                                    name = colorScheme.name!!,
-                                                    replacePath = colorScheme.id.toString()
-                                                )
-                                            },
-                                        url = buildList {
-                                            radar.past?.forEach {
-                                                if (it.time != null && it.path != null) {
-                                                    add(
-                                                        RadarUrl(
-                                                            Date(it.time.times(1000L)),
-                                                            "${weatherMaps.host}${it.path}/256/{z}/{x}/{y}/\$color/1_0.png",
-                                                            context.getString(R.string.map_past)
-                                                        )
-                                                    )
-                                                }
-                                            }
-                                            radar.nowcast?.forEach {
-                                                if (it.time != null && it.path != null) {
-                                                    add(
-                                                        RadarUrl(
-                                                            Date(it.time.times(1000L)),
-                                                            "${weatherMaps.host}${it.path}/256/{z}/{x}/{y}/\$color/1_0.png",
-                                                            context.getString(R.string.map_nowcast)
-                                                        )
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    )
-                                )
-                            }
-                            weatherMaps.satellite?.let { satellite ->
-                                put(
-                                    "satellite",
-                                    RadarInfo(
-                                        name = context.getString(R.string.map_satellite),
-                                        url = buildList {
-                                            satellite.infrared?.forEach {
-                                                if (it.time != null && it.path != null) {
-                                                    add(
-                                                        RadarUrl(
-                                                            Date(it.time.times(1000L)),
-                                                            "${weatherMaps.host}${it.path}/256/{z}/{x}/{y}/0/0_0.png",
-                                                            context.getString(R.string.map_past)
-                                                        )
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    )
-                                )
-                            }
-                        }
-                    )
-                } else {
-                    null
+            metadataMutex.withLock {
+                val endpoint = instance ?: return@withLock null
+                cachedRadar?.let {
+                    if (it.endpoint == endpoint && it.expiresAt > SystemClock.elapsedRealtime()) {
+                        return@withLock it.radar
+                    }
                 }
-            }.getOrElse {
-                // TODO
+                val radar = fetchRadarInfo(context, endpoint)
+                if (radar != null && radar.info.values.any { it.url.isNotEmpty() }) {
+                    cachedRadar = CachedRadar(endpoint, SystemClock.elapsedRealtime() + METADATA_CACHE_MS, radar)
+                }
+                radar
+            }
+        }
+    }
+
+    private suspend fun fetchRadarInfo(context: Context, endpoint: String): RadarWrapper? {
+        return runCatching {
+            val weatherMaps = client.baseUrl(endpoint).build().create(LibreWxrApi::class.java).getWeatherMaps()
+            if (!weatherMaps.host.isNullOrEmpty()) {
+                RadarWrapper(
+                    info = buildMap {
+                        weatherMaps.radar?.let { radar ->
+                            put(
+                                "radar",
+                                RadarInfo(
+                                    name = context.getString(R.string.map_radar),
+                                    colorSchemes = radar.colorSchemes
+                                        ?.filter { it.name != null && it.id != null }
+                                        ?.map { colorScheme ->
+                                            RadarColorScheme(
+                                                name = colorScheme.name!!,
+                                                replacePath = colorScheme.id.toString()
+                                            )
+                                        },
+                                    url = buildList {
+                                        radar.past?.forEach {
+                                            if (it.time != null && it.path != null) {
+                                                add(
+                                                    RadarUrl(
+                                                        Date(it.time.times(1000L)),
+                                                        "${weatherMaps.host}${it.path}/256/{z}/{x}/{y}/\$color/1_0.png",
+                                                        context.getString(R.string.map_past)
+                                                    )
+                                                )
+                                            }
+                                        }
+                                        radar.nowcast?.forEach {
+                                            if (it.time != null && it.path != null) {
+                                                add(
+                                                    RadarUrl(
+                                                        Date(it.time.times(1000L)),
+                                                        "${weatherMaps.host}${it.path}/256/{z}/{x}/{y}/\$color/1_0.png",
+                                                        context.getString(R.string.map_nowcast)
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    }
+                                )
+                            )
+                        }
+                        weatherMaps.satellite?.let { satellite ->
+                            put(
+                                "satellite",
+                                RadarInfo(
+                                    name = context.getString(R.string.map_satellite),
+                                    url = buildList {
+                                        satellite.infrared?.forEach {
+                                            if (it.time != null && it.path != null) {
+                                                add(
+                                                    RadarUrl(
+                                                        Date(it.time.times(1000L)),
+                                                        "${weatherMaps.host}${it.path}/256/{z}/{x}/{y}/0/0_0.png",
+                                                        context.getString(R.string.map_past)
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    }
+                                )
+                            )
+                        }
+                    }
+                )
+            } else {
                 null
             }
+        }.getOrElse {
+            if (it is CancellationException) throw it
+            null
         }
     }
 
@@ -174,6 +190,7 @@ class LibreWxrService @Inject constructor(
     }
 
     companion object {
+        private const val METADATA_CACHE_MS = 120_000L
         private const val LIBREWXR_BASE_URL = "https://api.librewxr.net/"
     }
 }

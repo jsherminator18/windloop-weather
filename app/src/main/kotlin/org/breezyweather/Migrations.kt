@@ -26,6 +26,7 @@ import kotlinx.coroutines.runBlocking
 import org.breezyweather.background.forecast.TodayForecastNotificationJob
 import org.breezyweather.background.forecast.TomorrowForecastNotificationJob
 import org.breezyweather.background.weather.WeatherUpdateJob
+import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.common.options.appearance.DailyTrendDisplay
 import org.breezyweather.common.options.appearance.HourlyTrendDisplay
 import org.breezyweather.domain.settings.SettingsManager
@@ -50,6 +51,14 @@ object Migrations {
         val oldVersion = lastVersionCode
         if (oldVersion < BuildConfig.VERSION_CODE) {
             if (oldVersion > 0) { // Not fresh install
+                if (oldVersion < 60204) {
+                    val settings = SettingsManager.getInstance(context)
+                    val cards = settings.cardDisplayList.toMutableList()
+                    if (CardDisplay.CARD_RADAR !in cards) {
+                        cards.add(cards.indexOf(CardDisplay.CARD_NOWCAST) + 1, CardDisplay.CARD_RADAR)
+                        settings.cardDisplayList = cards
+                    }
+                }
                 if (oldVersion < 50000) {
                     // V5.0.0 adds many new charts
                     // Adding it to people who customized their hourly trends tabs so they don't miss
