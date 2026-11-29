@@ -1,10 +1,10 @@
 # Install Weather Radar Preview
 
-1. Sign in to GitHub and open the latest successful [Weather Radar Preview APK run](https://github.com/jsherminator18/breezy-weather-radar/actions/workflows/radar-preview.yml).
-2. Under **Artifacts**, download and extract **weather-radar-preview**.
-3. Open `weather-radar-preview.apk` on your Android device. The Standard build appears as **Weather Radar Preview** and can run alongside the official app.
+1. Open the newest prerelease on the fork’s [GitHub Releases page](https://github.com/jsherminator18/breezy-weather-radar/releases).
+2. Under **Assets**, download `weather-radar-preview.apk`.
+3. Open the APK on your Android device. The Standard build appears as **Weather Radar Preview** and can run alongside the official app.
 
-Each GitHub Actions run uses a separate test signing key. If Android rejects an update from a different run, uninstall the previous **Weather Radar Preview** first. This clears the preview’s locations, API keys, and other settings. New preview builds are published through GitHub Actions.
+Each preview release uses a separate test signing key. If Android rejects an update, uninstall the previous **Weather Radar Preview** first. This clears the preview’s locations, API keys, and other settings. Check the Releases page for updates.
 
 See the [preview guide](docs/radar-preview.md) for using the radar and building an APK yourself.
 
