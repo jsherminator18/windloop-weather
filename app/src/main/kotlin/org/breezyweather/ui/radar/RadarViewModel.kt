@@ -25,6 +25,8 @@ import breezyweather.data.location.LocationRepository
 import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -101,26 +103,35 @@ class RadarViewModel @Inject constructor(
     }
 
     suspend fun loadRadarInfos(context: Context) {
+        val location = _uiState.value.location ?: return
         val radarSource = sourceManager.getRadarSourceOrDefault(SettingsManager.getInstance(context).radarSource)
+        _uiState.value = _uiState.value.copy(
+            isLoading = true,
+            wrapper = null,
+            webViewUrl = null,
+            allowedDomains = null,
+            blockedUrls = null
+        )
 
-        if (radarSource is RadarTileSource) {
-            _uiState.value = _uiState.value.copy(
-                webViewUrl = null,
-                allowedDomains = null,
-                blockedUrls = null,
-                wrapper = radarSource.getRadarInfo(context)
-            )
-        } else if (radarSource is RadarWebViewSource) {
-            _uiState.value = _uiState.value.copy(
-                webViewUrl = radarSource.getWebViewUrl(
-                    context,
-                    longitude = _uiState.value.location!!.longitude,
-                    latitude = _uiState.value.location!!.latitude
-                ),
-                allowedDomains = radarSource.allowedDomains,
-                blockedUrls = radarSource.blockedUrls,
-                wrapper = null
-            )
+        when (radarSource) {
+            is RadarTileSource -> {
+                val wrapper = radarSource.getRadarInfo(context)?.let { result ->
+                    result.copy(info = result.info.filterValues { it.url.isNotEmpty() })
+                        .takeIf { it.info.isNotEmpty() }
+                }
+                currentCoroutineContext().ensureActive()
+                _uiState.value = _uiState.value.copy(isLoading = false, wrapper = wrapper)
+            }
+            is RadarWebViewSource -> {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    webViewUrl = radarSource.getWebViewUrl(context, location.longitude, location.latitude)
+                        .takeIf { it.isNotBlank() },
+                    allowedDomains = radarSource.allowedDomains,
+                    blockedUrls = radarSource.blockedUrls
+                )
+            }
+            else -> _uiState.value = _uiState.value.copy(isLoading = false)
         }
     }
 }

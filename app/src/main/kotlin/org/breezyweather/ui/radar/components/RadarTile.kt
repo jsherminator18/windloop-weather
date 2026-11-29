@@ -249,8 +249,9 @@ internal fun RadarTile(
                             onValueChange = { newValue ->
                                 sliderIndex = newValue
                             },
-                            steps = sliderValues.size - 2,
-                            valueRange = 0f..(sliderValues.size - 1).toFloat()
+                            enabled = sliderValues.size > 1,
+                            steps = (sliderValues.size - 2).coerceAtLeast(0),
+                            valueRange = 0f..(sliderValues.lastIndex.coerceAtLeast(1)).toFloat()
                         )
 
                         Row(

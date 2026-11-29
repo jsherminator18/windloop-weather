@@ -17,30 +17,35 @@
 package org.breezyweather.ui.radar
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.launch
 import org.breezyweather.R
 import org.breezyweather.common.extensions.setSystemBarStyle
 import org.breezyweather.domain.settings.SettingsManager
@@ -70,13 +75,17 @@ internal fun RadarScreen(
     val activity = LocalActivity.current
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
+    val settings = remember(context) { SettingsManager.getInstance(context) }
+    var selectedSource by remember(settings) { mutableStateOf(settings.radarSource) }
+    var retryCount by remember { mutableIntStateOf(0) }
 
     val isLightTheme = ThemeManager.isLightTheme(context, radarUiState.location)
 
-    LaunchedEffect(radarUiState.location) {
-        // re-setting the status bar color once the location is fetched
-        if (radarUiState.location != null && activity != null) {
-            activity.window.setSystemBarStyle(isLightTheme)
+    LaunchedEffect(activity, isLightTheme) {
+        activity?.window?.setSystemBarStyle(isLightTheme)
+    }
+    LaunchedEffect(radarUiState.location, selectedSource, retryCount) {
+        if (radarUiState.location != null) {
             radarViewModel.loadRadarInfos(context)
         }
     }
@@ -101,7 +110,7 @@ internal fun RadarScreen(
                             ) {
                                 Icon(
                                     painterResource(R.drawable.ic_factory),
-                                    contentDescription = stringResource(R.string.action_change), // TODO: Change source
+                                    contentDescription = stringResource(R.string.action_change_radar_source),
                                     tint = MaterialTheme.colorScheme.onSurface
                                 )
                             }
@@ -116,10 +125,8 @@ internal fun RadarScreen(
                                             Text(it.name)
                                         },
                                         onClick = {
-                                            SettingsManager.getInstance(context).radarSource = it.id
-                                            radarViewModel.viewModelScope.launch {
-                                                radarViewModel.loadRadarInfos(context)
-                                            }
+                                            settings.radarSource = it.id
+                                            selectedSource = it.id
                                             expanded = false
                                         }
                                     )
@@ -170,6 +177,22 @@ internal fun RadarScreen(
                     radarUiState = radarUiState,
                     modifier = Modifier.padding(it)
                 )
+            } else {
+                Box(modifier = Modifier.padding(it).fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (radarUiState.isLoading) {
+                        CircularProgressIndicator()
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(stringResource(R.string.message_radar_unavailable))
+                            TextButton(onClick = { retryCount++ }) {
+                                Text(stringResource(R.string.action_refresh))
+                            }
+                        }
+                    }
+                }
             }
         }
     }
