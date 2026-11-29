@@ -19,7 +19,10 @@ package org.breezyweather.sources.windy
 import android.content.Context
 import javax.inject.Inject
 
-class WindyService @Inject constructor() : WindyServiceStub {
+class WindyService @Inject constructor() : WindyServiceStub() {
 
-    fun getWebViewUrl(context: Context, longitude: Double, latitude: Double): String = ""
+    override val allowedDomains = emptyArray<String>()
+    override val blockedUrls = emptyArray<String>()
+
+    override fun getWebViewUrl(context: Context, longitude: Double, latitude: Double): String = ""
 }

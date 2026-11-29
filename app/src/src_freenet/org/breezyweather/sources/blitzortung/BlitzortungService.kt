@@ -19,7 +19,10 @@ package org.breezyweather.sources.blitzortung
 import android.content.Context
 import javax.inject.Inject
 
-class BlitzortungService @Inject constructor() : BlitzortungServiceStub {
+class BlitzortungService @Inject constructor() : BlitzortungServiceStub() {
 
-    fun getWebViewUrl(context: Context, longitude: Double, latitude: Double): String = ""
+    override val allowedDomains = emptyArray<String>()
+    override val blockedUrls = emptyArray<String>()
+
+    override fun getWebViewUrl(context: Context, longitude: Double, latitude: Double): String = ""
 }
