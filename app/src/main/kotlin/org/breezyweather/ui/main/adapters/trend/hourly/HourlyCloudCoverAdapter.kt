@@ -103,7 +103,10 @@ class HourlyCloudCoverAdapter(
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
                 onItemClicked(
-                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_CLOUD_COVER
+                    activity,
+                    location,
+                    hourlyForecast.getOrNull(bindingAdapterPosition),
+                    DetailScreen.TAG_CLOUD_COVER
                 )
             }
         }

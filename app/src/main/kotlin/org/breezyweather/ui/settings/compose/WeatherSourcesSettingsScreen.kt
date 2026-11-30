@@ -115,7 +115,10 @@ fun WeatherSourcesSettingsScreen(
         topBar = {
             FitStatusBarTopAppBar(
                 title = if (overrideLocation != null) {
-                    stringResource(R.string.settings_weather_sources_for_location, overrideLocation.getPlace(context, true))
+                    stringResource(
+                        R.string.settings_weather_sources_for_location,
+                        overrideLocation.getPlace(context, true)
+                    )
                 } else {
                     stringResource(R.string.settings_weather_sources)
                 },
@@ -381,7 +384,9 @@ private fun weatherSourceGroups(
         buildList {
             if (globalDefault != null) {
                 val label = context.getString(R.string.settings_weather_source_use_global)
-                val effective = location?.let { sourceManager.resolveWeatherSource(it, feature, globalDefault, forecast) }
+                val effective = location?.let {
+                    sourceManager.resolveWeatherSource(it, feature, globalDefault, forecast)
+                }
                 val detail = if (globalDefault.isEmpty()) {
                     context.getString(R.string.settings_weather_source_none)
                 } else if (effective == "") {

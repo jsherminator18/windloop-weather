@@ -174,7 +174,9 @@ class MainActivityViewModel @Inject constructor(
     fun addCurrentLocation() {
         if (validLocationList.value.any { it.isCurrentPosition } ||
             !_locationListLoading.compareAndSet(expect = false, update = true)
-        ) return
+        ) {
+            return
+        }
         viewModelScope.launchIO {
             try {
                 val context = getApplication<Application>()
@@ -656,9 +658,11 @@ class MainActivityViewModel @Inject constructor(
     fun locationExists(location: Location): Boolean {
         return validLocationList.value.any { item ->
             item.formattedId == location.formattedId ||
-                (!item.isCurrentPosition && !location.isCurrentPosition &&
-                    item.longitude == location.longitude && item.latitude == location.latitude &&
-                    (item.forecastSource == "debug") == (location.forecastSource == "debug"))
+                (
+                    !item.isCurrentPosition && !location.isCurrentPosition &&
+                        item.longitude == location.longitude && item.latitude == location.latitude &&
+                        (item.forecastSource == "debug") == (location.forecastSource == "debug")
+                    )
         }
     }
 

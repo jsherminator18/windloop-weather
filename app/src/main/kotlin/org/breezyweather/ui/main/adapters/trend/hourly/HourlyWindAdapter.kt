@@ -109,7 +109,10 @@ class HourlyWindAdapter(
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
                 onItemClicked(
-                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_WIND
+                    activity,
+                    location,
+                    hourlyForecast.getOrNull(bindingAdapterPosition),
+                    DetailScreen.TAG_WIND
                 )
             }
         }

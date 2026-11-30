@@ -19,7 +19,9 @@ plugins {
 
 val windloopChannel = providers.environmentVariable("WINDLOOP_CHANNEL").orElse("beta").get()
 require(windloopChannel in setOf("stable", "beta")) { "Unknown Windloop release channel" }
-val windloopVersionCode = providers.environmentVariable("WINDLOOP_VERSION_CODE").orNull?.let {
+val windloopVersionCode = providers.environmentVariable("WINDLOOP_VERSION_CODE").orNull?.takeIf {
+    it.isNotEmpty()
+}?.let {
     requireNotNull(it.toIntOrNull()?.takeIf { code -> code in 60205..2100000000 }) { "Invalid Windloop version code" }
 }
 val windloopStable = windloopChannel == "stable"
@@ -124,7 +126,9 @@ configure<ApplicationExtension> {
                     }
             } else {
                 globalProperties.getProperty("app.source_code_link")?.takeIf { it.startsWith("https://") }
-                    ?.let { prop -> "\"${if (windloopStable) prop.replace("/tree/radar-dev", "/tree/main") else prop}\"" }
+                    ?.let { prop ->
+                        "\"${if (windloopStable) prop.replace("/tree/radar-dev", "/tree/main") else prop}\""
+                    }
                     ?: run {
                         logger.error(
                             "Missing app.source_code_link property! Please set this property in gradle.properties to a link where the source code of your app can be viewed"

@@ -338,7 +338,9 @@ class FooterViewHolder(
                                         )
                                         Text(
                                             text = linkedAttribution(
-                                                attributionLinks.keys.joinToString(stringResource(R.string.dot_separator)),
+                                                attributionLinks.keys.joinToString(
+                                                    stringResource(R.string.dot_separator)
+                                                ),
                                                 attributionLinks
                                             )
                                         )
@@ -351,7 +353,9 @@ class FooterViewHolder(
                             item(key = "device") {
                                 ListItem(
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                    headlineContent = { Text(deviceCards.joinToString(separator) { it.getName(context) }) },
+                                    headlineContent = {
+                                        Text(deviceCards.joinToString(separator) { it.getName(context) })
+                                    },
                                     supportingContent = { Text(stringResource(R.string.data_sources_on_device)) }
                                 )
                             }

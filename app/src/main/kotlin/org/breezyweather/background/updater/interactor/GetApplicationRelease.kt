@@ -50,7 +50,10 @@ class GetApplicationRelease @Inject constructor(
 
         if (arguments.windloopChannel.isNotEmpty()) {
             val release = service.latestWindloop(
-                arguments.org, arguments.repository, arguments.windloopChannel, arguments.versionCode
+                arguments.org,
+                arguments.repository,
+                arguments.windloopChannel,
+                arguments.versionCode
             )
             SettingsManager.getInstance(context).appUpdateCheckLastTimestamp = now
             return release?.let { Result.NewUpdate(it) } ?: Result.NoNewUpdate
