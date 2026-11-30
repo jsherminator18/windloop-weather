@@ -799,7 +799,13 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
             return
         }
 
-        if (isOrWillManagementFragmentVisible) {
+        val managementVisible = isOrWillManagementFragmentVisible
+        findHomeFragment()?.view?.importantForAccessibility = if (managementVisible) {
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        } else {
+            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
+        if (managementVisible) {
             findManagementFragment()?.setSystemBarStyle()
         } else {
             findHomeFragment()?.setSystemBarStyle()
@@ -830,6 +836,8 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         get() = binding.drawerLayout?.isVisible ?: false
 
     fun setManagementFragmentVisibility(visible: Boolean) {
+        if (!visible && viewModel.validLocationList.value.isEmpty()) return
+
         val drawerLayout = binding.drawerLayout
         if (drawerLayout != null) {
             drawerLayout.isUnfold = visible
@@ -841,24 +849,27 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
             return
         }
 
-        val transaction = supportFragmentManager
-            .beginTransaction()
-            .setCustomAnimations(
-                if (isRtl) R.anim.slide_in_right else R.anim.slide_in_left,
-                if (isRtl) R.anim.slide_out_left else R.anim.slide_out_right,
-                if (isRtl) R.anim.slide_in_left else R.anim.slide_in_right,
-                if (isRtl) R.anim.slide_out_right else R.anim.slide_out_left
-            )
+        val showAsDrawer = viewModel.validLocationList.value.isNotEmpty()
+        val transaction = supportFragmentManager.beginTransaction().apply {
+            if (showAsDrawer) {
+                setCustomAnimations(android.R.anim.fade_in, 0, 0, android.R.anim.fade_out)
+            } else {
+                setCustomAnimations(
+                    if (isRtl) R.anim.slide_in_right else R.anim.slide_in_left,
+                    if (isRtl) R.anim.slide_out_left else R.anim.slide_out_right,
+                    if (isRtl) R.anim.slide_in_left else R.anim.slide_in_right,
+                    if (isRtl) R.anim.slide_out_right else R.anim.slide_out_left
+                )
+            }
+        }
             .add(
                 R.id.fragment,
-                PushedManagementFragment.getInstance(),
+                PushedManagementFragment.getInstance(showAsDrawer),
                 TAG_FRAGMENT_MANAGEMENT
             )
             .addToBackStack(null)
 
-        findHomeFragment()?.let {
-            transaction.hide(it)
-        }
+        if (!showAsDrawer) findHomeFragment()?.let { transaction.hide(it) }
 
         transaction.commit()
     }

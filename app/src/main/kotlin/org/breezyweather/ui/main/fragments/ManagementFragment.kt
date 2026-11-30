@@ -23,15 +23,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,8 +43,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BugReport
@@ -55,6 +61,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -77,6 +84,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.os.bundleOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -123,8 +131,15 @@ import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 class PushedManagementFragment : ManagementFragment() {
 
     companion object {
-        fun getInstance() = PushedManagementFragment()
+        private const val ARG_SHOW_AS_DRAWER = "show_as_drawer"
+
+        fun getInstance(showAsDrawer: Boolean) = PushedManagementFragment().apply {
+            arguments = bundleOf(ARG_SHOW_AS_DRAWER to showAsDrawer)
+        }
     }
+
+    override val showAsDrawer: Boolean
+        get() = arguments?.getBoolean(ARG_SHOW_AS_DRAWER) == true
 
     override fun setSystemBarStyle() {
         requireActivity().window.setSystemBarStyle(!requireActivity().isDarkMode)
@@ -132,6 +147,8 @@ class PushedManagementFragment : ManagementFragment() {
 }
 
 open class ManagementFragment : MainModuleFragment(), TouchReactor {
+
+    protected open val showAsDrawer = false
 
     protected lateinit var viewModel: MainActivityViewModel
 
@@ -160,8 +177,40 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
         return ComposeView(requireContext()).apply {
             setContent {
                 BreezyWeatherTheme {
-                    ContentView()
+                    if (showAsDrawer) {
+                        DrawerContent()
+                    } else {
+                        ContentView()
+                    }
                 }
+            }
+        }
+    }
+
+    @Composable
+    private fun DrawerContent() {
+        val mainActivity = requireActivity() as MainActivity
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.40f))
+                    .clickable(
+                        interactionSource = null,
+                        indication = null,
+                        onClickLabel = stringResource(R.string.action_close),
+                        onClick = { mainActivity.setManagementFragmentVisibility(false) }
+                    )
+            )
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .widthIn(max = 400.dp)
+                    .fillMaxWidth(0.86f)
+                    .fillMaxHeight(),
+                shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
+            ) {
+                ContentView()
             }
         }
     }
@@ -171,6 +220,9 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
         ensureResourceProvider()
 
         val validLocationListState = viewModel.validLocationList.collectAsState()
+        val hasLocations = validLocationListState.value.isNotEmpty()
+        BackHandler(enabled = !hasLocations) { requireActivity().finish() }
+
         var notificationDismissed by remember {
             mutableStateOf(viewModel.statementManager.isPostNotificationDialogAlreadyShown)
         }
@@ -195,7 +247,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
             topBar = {
                 BWCenterAlignedTopAppBar(
                     title = stringResource(R.string.locations),
-                    onBackPressed = if (!((requireActivity() as MainActivity).isDrawerLayoutVisible)) {
+                    onBackPressed = if (hasLocations && !(requireActivity() as MainActivity).isDrawerLayoutVisible) {
                         { (requireActivity() as MainActivity).setManagementFragmentVisibility(false) }
                     } else {
                         null
@@ -379,19 +431,28 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                                     bottom = paddings.calculateBottomPadding() + dimensionResource(R.dimen.large_margin)
                                 )
                         ),
+                    horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
                         modifier = Modifier
+                            .widthIn(max = 360.dp)
                             .fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.large_margin))
                     ) {
                         Button(
+                            modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 callback?.onSearchBarClicked()
                             }
                         ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(ButtonDefaults.IconSize)
+                            )
+                            Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
                             Text(
                                 text = stringResource(R.string.action_add_new_location),
                                 style = MaterialTheme.typography.bodyLarge,
@@ -399,6 +460,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                             )
                         }
                         OutlinedButton(
+                            modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 callback?.onAddCurrentLocationClicked()
                             }
