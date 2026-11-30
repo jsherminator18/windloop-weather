@@ -77,7 +77,9 @@ import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.LogHelper
 import org.breezyweather.common.utils.helpers.ShortcutsHelper
 import org.breezyweather.domain.location.model.getPlace
+import org.breezyweather.domain.location.model.hasSameWeatherSources
 import org.breezyweather.domain.location.model.isDaylight
+import org.breezyweather.domain.location.model.withWeatherSources
 import org.breezyweather.domain.settings.CurrentLocationStore
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.settings.SourceConfigStore
@@ -185,7 +187,7 @@ class RefreshHelper @Inject constructor(
      * Performs the following task on a location if it is current location:
      * - Apply updated coordinates
      * - Reverse geocoding (if current location)
-     * On non-current location, just returns the location
+     * Resolves shared weather preferences against the resulting location
      *
      * TODO: Remove redundancy with default reverse geocoding calls
      */
@@ -194,10 +196,10 @@ class RefreshHelper @Inject constructor(
         location: Location,
         persist: Boolean = true,
     ): LocationResult {
-        // Longitude and latitude incorrect? Let’s return earlier
+        val settings = SettingsManager.getInstance(context)
         if (location.isCurrentPosition && !currentLocationStore.isUsable) {
-            // There was already an error earlier in the process, so no errors
-            return LocationResult(location, emptyList())
+            // Reuse the last saved position if available.
+            return LocationResult(resolveWeatherSources(location, settings), emptyList())
         }
 
         var needsCountryCodeRefresh = false
@@ -243,9 +245,18 @@ class RefreshHelper @Inject constructor(
 
         // STEP 2 - Add address info if needed
         val locationGeocoded = if (locationWithUpdatedCoordinates.needsGeocodeRefresh) {
-            val reverseGeocodingService = sourceManager.getReverseGeocodingSourceOrDefault(
-                location.reverseGeocodingSource ?: BuildConfig.DEFAULT_GEOCODING_SOURCE
-            )
+            val defaultGeocoder = sourceManager.getReverseGeocodingSourceOrDefault(BuildConfig.DEFAULT_GEOCODING_SOURCE)
+            val addressPreference = settings.getWeatherSource(SourceFeature.REVERSE_GEOCODING)
+            val regionalLocation = if (addressPreference.isNotEmpty() &&
+                locationWithUpdatedCoordinates.countryCode.isNullOrBlank()
+            ) {
+                getLocationWithDisambiguatedCountryCode(locationWithUpdatedCoordinates, context)
+            } else {
+                locationWithUpdatedCoordinates
+            }
+            val reverseGeocodingService = sourceManager.getReverseGeocodingSource(
+                sourceManager.resolveWeatherSource(regionalLocation, SourceFeature.REVERSE_GEOCODING, addressPreference)
+            ) ?: defaultGeocoder
             try {
                 // Getting the address for this
                 requestReverseGeocoding(reverseGeocodingService, locationWithUpdatedCoordinates, context).let {
@@ -291,7 +302,7 @@ class RefreshHelper @Inject constructor(
                         } != false ||
                             it.countryCode.equals("AN", ignoreCase = true)
                         needsSavingToDb = true
-                        it
+                        it.copy(reverseGeocodingSource = reverseGeocodingService.id)
                     }
                 }
             } catch (e: Throwable) {
@@ -318,11 +329,13 @@ class RefreshHelper @Inject constructor(
                             defaultReverseGeocodingSource,
                             locationWithUpdatedCoordinates,
                             context
-                        ).copy(
-                            // We failed to refresh, so retry reverse geocoding next time
-                            needsGeocodeRefresh = true
-                        ).also {
+                        ).let { offlineLocation ->
                             needsSavingToDb = true
+                            offlineLocation.copy(
+                                // Continue with the offline result if it identifies the region.
+                                needsGeocodeRefresh = !offlineLocation.hasValidCountryCode,
+                                reverseGeocodingSource = defaultReverseGeocodingSource.id
+                            )
                         }
                     } catch (_: Throwable) {
                         /*
@@ -369,11 +382,24 @@ class RefreshHelper @Inject constructor(
 
         // STEP 5 - If there was any change, update in database
         if (persist && needsSavingToDb) {
-            locationRepository.update(locationWithTimeZone)
+            locationRepository.update(locationWithTimeZone, preserveWeatherSources = true)
         }
 
-        return LocationResult(locationWithTimeZone, currentErrors)
+        return LocationResult(resolveWeatherSources(locationWithTimeZone, settings), currentErrors)
     }
+
+    private fun resolveWeatherSources(location: Location, settings: SettingsManager): Location {
+        val resolvedLocation = location.withWeatherSources(sourceManager, settings)
+        // Cached data belongs to the providers that produced it.
+        return if (location.hasSameWeatherSources(resolvedLocation)) {
+            resolvedLocation
+        } else {
+            resolvedLocation.copy(weather = null)
+        }
+    }
+
+    fun weatherSourcesChanged(context: Context, location: Location): Boolean =
+        !location.hasSameWeatherSources(location.withWeatherSources(sourceManager, SettingsManager.getInstance(context)))
 
     /**
      * @param context
@@ -587,7 +613,7 @@ class RefreshHelper @Inject constructor(
 
             // TODO: Debug source is not online, don't use this check in that case
             // Can't return from inside `async`
-            if (!context.isOnline()) {
+            if (featuresBySources.isNotEmpty() && !context.isOnline()) {
                 return WeatherResult(
                     location.weather,
                     listOf(
@@ -690,7 +716,8 @@ class RefreshHelper @Inject constructor(
                                                 if (service is LocationParametersSource &&
                                                     service.needsLocationParametersRefresh(
                                                         location,
-                                                        coordinatesChanged,
+                                                        coordinatesChanged ||
+                                                            (location.isCurrentPosition && location.weather == null),
                                                         featuresToUpdate
                                                     )
                                                 ) {
@@ -911,10 +938,7 @@ class RefreshHelper @Inject constructor(
                     }
                 )
             } else {
-                return WeatherResult(
-                    location.weather,
-                    listOf(RefreshError(RefreshErrorType.INVALID_LOCATION))
-                )
+                WeatherWrapper()
             }
 
             // COMPLETING DATA

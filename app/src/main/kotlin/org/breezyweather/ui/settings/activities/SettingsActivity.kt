@@ -30,8 +30,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import breezyweather.domain.location.model.Location
-import breezyweather.domain.source.SourceFeature
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import dagger.hilt.android.AndroidEntryPoint
@@ -306,8 +304,7 @@ class SettingsActivity : BreezyActivity() {
                 WeatherSourcesSettingsScreen(
                     context = this@SettingsActivity,
                     onNavigateBack = { onBack() },
-                    worldwideSources = sourceManager
-                        .getSupportedFeatureSources(SourceFeature.FORECAST, Location()),
+                    sourceManager = sourceManager,
                     configurableSources = sourceManager.getConfigurableSources()
                 )
             }

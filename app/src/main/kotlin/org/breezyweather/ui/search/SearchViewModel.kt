@@ -49,8 +49,8 @@ class SearchViewModel @Inject constructor(
     val dialogLocationSearchSourceOpenState = _dialogLocationSearchSourceOpenState.asStateFlow()
     private val _selectedLocation: MutableStateFlow<Location?> = MutableStateFlow(null)
     val selectedLocation = _selectedLocation.asStateFlow()
-    private val _dialogLocationSourcesOpenState: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    val dialogLocationSourcesOpenState = _dialogLocationSourcesOpenState.asStateFlow()
+    private val _dialogAddLocationOpenState: MutableStateFlow<Boolean> = MutableStateFlow(false)
+    val dialogAddLocationOpenState = _dialogAddLocationOpenState.asStateFlow()
     private val _isLoading: MutableStateFlow<Boolean> = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
     private val mRepository: SearchActivityRepository = repository
@@ -112,12 +112,10 @@ class SearchViewModel @Inject constructor(
     ) {
         viewModelScope.launchIO {
             _isLoading.value = true
-            _selectedLocation.value = mRepository.getLocationWithAppliedPreference(
-                mRepository.getLocationWithDisambiguatedCountryCode(location, locationSearchSource, getApplication()),
-                getApplication()
-            )
+            _selectedLocation.value =
+                mRepository.getLocationWithDisambiguatedCountryCode(location, locationSearchSource, getApplication())
             _isLoading.value = false
-            _dialogLocationSourcesOpenState.value = true
+            _dialogAddLocationOpenState.value = true
         }
     }
 
@@ -129,8 +127,8 @@ class SearchViewModel @Inject constructor(
         _dialogLocationSearchSourceOpenState.value = false
     }
 
-    fun closeDialogLocationSources() {
-        _dialogLocationSourcesOpenState.value = false
+    fun closeAddLocationDialog() {
+        _dialogAddLocationOpenState.value = false
     }
 
     override fun onCleared() {

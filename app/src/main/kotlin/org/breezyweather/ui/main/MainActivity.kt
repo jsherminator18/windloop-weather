@@ -144,7 +144,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
     private val requestLocationForSources =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            viewModel.prepareCurrentLocationSources()
+            viewModel.prepareCurrentLocation()
         }
 
     private val openSearchActivity =
@@ -157,12 +157,12 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
                     Location::class.java
                 )
                 if (location != null) {
-                    if (viewModel.locationExists(location)) {
-                        SnackbarHelper.showSnackbar(getString(R.string.location_message_already_exists))
-                    } else {
-                        viewModel.addLocation(location, null, this)
-                        SnackbarHelper.showSnackbar(getString(R.string.location_message_added))
+                    val message = when {
+                        viewModel.locationExists(location) -> R.string.location_message_already_exists
+                        viewModel.addLocation(location, null, this) -> R.string.location_message_added
+                        else -> R.string.location_save_failed
                     }
+                    SnackbarHelper.showSnackbar(getString(message))
                 }
             }
         }
@@ -262,6 +262,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
             findHomeFragment()?.updateViews()
 
             viewModel.refreshBackgroundViews(viewModel.validLocationList.value)
+            viewModel.checkToUpdate()
         }
     }
 
@@ -500,9 +501,6 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
                                     updateLocation(newLocation)
                                 }
                                 _dialogPerLocationSettingsOpen.value = false
-                            },
-                            locationExists = { loc: Location ->
-                                viewModel.locationExists(loc)
                             }
                         )
                     },
@@ -923,7 +921,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         if (permissions.isNotEmpty() && permissions.none { hasPermission(it) }) {
             requestLocationForSources.launch(permissions.toTypedArray())
         } else {
-            viewModel.prepareCurrentLocationSources()
+            viewModel.prepareCurrentLocation()
         }
     }
 

@@ -19,6 +19,7 @@ package org.breezyweather.domain.settings
 import android.content.Context
 import android.os.Build
 import org.breezyweather.BreezyWeather
+import breezyweather.domain.source.SourceFeature
 import org.breezyweather.BuildConfig
 import org.breezyweather.common.bus.EventBus
 import org.breezyweather.common.extensions.currentLocale
@@ -197,12 +198,18 @@ class SettingsManager private constructor(
         }
         get() = config.getString("location_service", null) ?: BuildConfig.DEFAULT_LOCATION_SOURCE
 
-    var defaultForecastSource: String
-        set(value) {
-            config.edit().putString("default_weather_source", value).apply()
-            notifySettingsChanged()
-        }
-        get() = config.getString("default_weather_source", null) ?: BuildConfig.DEFAULT_FORECAST_SOURCE
+    fun getWeatherSource(feature: SourceFeature): String {
+        val default = if (feature == SourceFeature.FORECAST) BuildConfig.DEFAULT_FORECAST_SOURCE else "auto"
+        return config.getString(weatherSourceKey(feature), null) ?: default
+    }
+
+    fun setWeatherSource(feature: SourceFeature, sourceId: String) {
+        config.edit().putString(weatherSourceKey(feature), sourceId).apply()
+        notifySettingsChanged()
+    }
+
+    private fun weatherSourceKey(feature: SourceFeature): String =
+        if (feature == SourceFeature.FORECAST) "default_weather_source" else "weather_source_${feature.name}"
 
     var radarSource: String
         set(value) {

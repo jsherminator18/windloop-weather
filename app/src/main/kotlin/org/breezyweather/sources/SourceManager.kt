@@ -472,48 +472,11 @@ class SourceManager @Inject constructor(
             .toImmutableList()
     }
 
-    fun getSupportedFeatureSources(
-        feature: SourceFeature? = null,
-        location: Location? = null,
-        // Optional id of the source that will always be taken, even if not matching the criteria
-        sourceException: String? = null,
-    ): ImmutableList<FeatureSource> = getFeatureSources()
-        .filter {
-            it.id != "naturalearth" && (
-                it.id == sourceException ||
-                    (
-                        it !is RemovedSource && (
-                            feature == null ||
-                                (
-                                    it.supportedFeatures.containsKey(feature) &&
-                                        (
-                                            location == null ||
-                                                (location.isCurrentPosition && !location.isUsable) ||
-                                                it.isFeatureSupportedForLocation(location, feature)
-                                            )
-                                    )
-                            )
-                        )
-                )
+    fun getSupportedFeatureSources(feature: SourceFeature): ImmutableList<FeatureSource> =
+        getFeatureSources().filter {
+            it.id != "naturalearth" && it.id != "debug" &&
+                it !is RemovedSource && feature in it.supportedFeatures
         }.toImmutableList()
-
-    /**
-     * Best source is determined using the priority given by sources, excluding unconfigured and restricted sources
-     */
-    fun getBestSourceForFeature(
-        location: Location,
-        feature: SourceFeature,
-    ): FeatureSource? {
-        return getSupportedFeatureSources(feature, location)
-            .filter {
-                it !is RemovedSource &&
-                    it.isFeatureSupportedForLocation(location, feature) &&
-                    it.getFeaturePriorityForLocation(location, feature) > PRIORITY_NONE &&
-                    (it !is ConfigurableSource || (it.isConfigured && !it.isRestricted)) &&
-                    (BuildConfig.FLAVOR != "freenet" || it !is NonFreeNetSource)
-            }
-            .maxByOrNull { it.getFeaturePriorityForLocation(location, feature) }
-    }
 
     /**
      * For air quality, default source is Open-Meteo (except India due to different times from the preselected IMD forecast)
@@ -526,7 +489,7 @@ class SourceManager @Inject constructor(
      * - In China: no normals source, due to firewall
      * For other cases, default source is Open-Meteo
      */
-    fun getDefaultSourceForFeature(
+    private fun getDefaultSourceForFeature(
         location: Location,
         feature: SourceFeature,
     ): FeatureSource? {
@@ -567,18 +530,34 @@ class SourceManager @Inject constructor(
         }?.takeIf { it !is ConfigurableSource || it.isConfigured }
     }
 
-    fun getBestSourceForFeatureOrDefault(
+    fun isWeatherSourceConfigured(source: FeatureSource): Boolean =
+        (source !is ConfigurableSource || source.isConfigured) &&
+            (BuildConfig.FLAVOR != "freenet" || source !is NonFreeNetSource)
+
+    fun resolveWeatherSource(
         location: Location,
         feature: SourceFeature,
-    ): FeatureSource? {
-        return if (feature != SourceFeature.REVERSE_GEOCODING ||
-            location.isCurrentPosition ||
-            location.needsGeocodeRefresh
-        ) {
-            getBestSourceForFeature(location, feature)
-                ?: getDefaultSourceForFeature(location, feature)
-        } else {
-            null
+        selectedSourceId: String,
+        preferredAutomaticSourceId: String? = null,
+    ): String {
+        if (selectedSourceId.isEmpty()) return ""
+
+        val availableSources = getSupportedFeatureSources(feature).filter {
+            isWeatherSourceConfigured(it) && it.isFeatureSupportedForLocation(location, feature)
         }
+        availableSources.firstOrNull { it.id == selectedSourceId }?.let { return it.id }
+
+        val unrestrictedSources = availableSources.filter { it !is ConfigurableSource || !it.isRestricted }
+        val suggestedSource = availableSources.firstOrNull { it.id == preferredAutomaticSourceId }
+            ?: unrestrictedSources
+                .filter { it.getFeaturePriorityForLocation(location, feature) > PRIORITY_NONE }
+                .maxByOrNull { it.getFeaturePriorityForLocation(location, feature) }
+            ?: getDefaultSourceForFeature(location, feature)?.let { defaultSource ->
+                availableSources.firstOrNull { it.id == defaultSource.id }
+            }
+            ?: unrestrictedSources.firstOrNull()
+            ?: availableSources.firstOrNull()
+
+        return suggestedSource?.id.orEmpty()
     }
 }

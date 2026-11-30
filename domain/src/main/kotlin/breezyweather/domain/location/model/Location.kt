@@ -65,10 +65,13 @@ data class Location(
      * etc
      */
     val parameters: Map<String, Map<String, String>> = emptyMap(),
+
+    // Keep existing database, widget and shortcut IDs stable when global providers change.
+    val storedFormattedId: String? = null,
 ) : Parcelable {
 
     val formattedId: String
-        get() = if (isCurrentPosition) {
+        get() = storedFormattedId ?: if (isCurrentPosition) {
             CURRENT_POSITION_ID
         } else {
             String.format(Locale.US, "%f", latitude) +
@@ -113,6 +116,7 @@ data class Location(
         parcel.writeString(reverseGeocodingSource)
         parcel.writeByte(if (isCurrentPosition) 1 else 0)
         parcel.writeByte(if (needsGeocodeRefresh) 1 else 0)
+        parcel.writeString(storedFormattedId)
     }
 
     override fun describeContents() = 0
@@ -144,7 +148,8 @@ data class Location(
         normalsSource = parcel.readString(),
         reverseGeocodingSource = parcel.readString(),
         isCurrentPosition = parcel.readByte() != 0.toByte(),
-        needsGeocodeRefresh = parcel.readByte() != 0.toByte()
+        needsGeocodeRefresh = parcel.readByte() != 0.toByte(),
+        storedFormattedId = parcel.readString()
     )
 
     override fun equals(other: Any?): Boolean {
@@ -187,7 +192,7 @@ data class Location(
             return false
         }
 
-        if (normalsSource != other.normalsSource) {
+        if (normalsSource != other.normalsSource || reverseGeocodingSource != other.reverseGeocodingSource) {
             return false
         }
 

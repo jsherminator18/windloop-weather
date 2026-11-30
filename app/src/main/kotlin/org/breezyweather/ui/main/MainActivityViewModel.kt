@@ -42,7 +42,6 @@ import org.breezyweather.common.extensions.hasPermission
 import org.breezyweather.common.extensions.launchIO
 import org.breezyweather.common.source.RefreshError
 import org.breezyweather.common.utils.helpers.SnackbarHelper
-import org.breezyweather.domain.location.model.applyDefaultPreset
 import org.breezyweather.domain.location.model.isCloseTo
 import org.breezyweather.domain.settings.CurrentLocationStore
 import org.breezyweather.domain.settings.SettingsManager
@@ -80,8 +79,8 @@ class MainActivityViewModel @Inject constructor(
     private val _validLocationList = MutableStateFlow<List<Location>>(emptyList())
     val validLocationList = _validLocationList.asStateFlow()
 
-    private val _dialogChooseWeatherSourcesOpen = MutableStateFlow(false)
-    val dialogChooseWeatherSourcesOpen = _dialogChooseWeatherSourcesOpen.asStateFlow()
+    private val _dialogAddLocationOpen = MutableStateFlow(false)
+    val dialogAddLocationOpen = _dialogAddLocationOpen.asStateFlow()
 
     private val _dialogChooseDebugLocationOpen = MutableStateFlow(false)
     val dialogChooseDebugLocationOpen = _dialogChooseDebugLocationOpen.asStateFlow()
@@ -90,7 +89,7 @@ class MainActivityViewModel @Inject constructor(
     val dialogRefreshErrorDetails = _dialogRefreshErrorDetails.asStateFlow()
 
     /**
-     * Selected location for the “Select sources” dialog in the location list
+     * Location waiting for confirmation
      */
     private val _selectedLocation: MutableStateFlow<Location?> = MutableStateFlow(null)
     val selectedLocation = _selectedLocation.asStateFlow()
@@ -163,15 +162,12 @@ class MainActivityViewModel @Inject constructor(
         postUpdate(validLocationList.value, arrayOf(location.formattedId))
     }
 
-    /**
-     * @param location: If null, will create a location of type currentPosition
-     */
-    fun openChooseWeatherSourcesDialog(location: Location) {
+    private fun openAddLocationDialog(location: Location) {
         _selectedLocation.value = location
-        _dialogChooseWeatherSourcesOpen.value = true
+        _dialogAddLocationOpen.value = true
     }
 
-    fun prepareCurrentLocationSources() {
+    fun prepareCurrentLocation() {
         if (_locationListLoading.value || validLocationList.value.any { it.isCurrentPosition }) return
         _locationListLoading.value = true
         viewModelScope.launchIO {
@@ -185,15 +181,15 @@ class MainActivityViewModel @Inject constructor(
                     newLocation
                 }
                 ensureActive()
-                openChooseWeatherSourcesDialog(location.applyDefaultPreset(sourceManager))
+                openAddLocationDialog(location)
             } finally {
                 _locationListLoading.value = false
             }
         }
     }
 
-    fun closeChooseWeatherSourcesDialog() {
-        _dialogChooseWeatherSourcesOpen.value = false
+    fun closeAddLocationDialog() {
+        _dialogAddLocationOpen.value = false
         _selectedLocation.value = null
     }
 
@@ -363,10 +359,12 @@ class MainActivityViewModel @Inject constructor(
         // is loading, do nothing.
     }
 
-    private fun currentLocationIsValid() =
-        currentLocation.value?.location?.weather?.isValid(
-            SettingsManager.getInstance(getApplication()).updateInterval.validity
-        ) ?: false
+    private fun currentLocationIsValid(): Boolean {
+        val location = currentLocation.value?.location ?: return false
+        val application = getApplication<Application>()
+        return !refreshHelper.weatherSourcesChanged(application, location) &&
+            location.weather?.isValid(SettingsManager.getInstance(application).updateInterval.validity) == true
+    }
 
     // update.
     fun updateWithUpdatingChecking(
@@ -381,7 +379,8 @@ class MainActivityViewModel @Inject constructor(
             return
         }
 
-        if (SettingsManager.getInstance(getApplication()).weatherManualUpdateLastLocationId ==
+        if (triggeredByUser &&
+            SettingsManager.getInstance(getApplication()).weatherManualUpdateLastLocationId ==
             locationToCheck.formattedId &&
             SettingsManager.getInstance(getApplication()).weatherManualUpdateLastTimestamp +
             DELAY_BEFORE_NEXT_MANUAL_REFRESH >
@@ -541,7 +540,7 @@ class MainActivityViewModel @Inject constructor(
         context: Context? = null, // Needed for timezone
     ): Boolean {
         // do not add an existing location.
-        if (validLocationList.value.firstOrNull { it.formattedId == location.formattedId } != null) {
+        if (locationExists(location)) {
             return false
         }
 
@@ -560,13 +559,14 @@ class MainActivityViewModel @Inject constructor(
         val valid = validLocationList.value.toMutableList()
         valid.add(index ?: valid.size, locationWithValidTimeZone)
 
-        updateInnerData(valid)
-        writeLocationList(locationList = valid)
-        postUpdate(valid, emptyArray())
-
+        // Store the location before selecting it, since selection can start its first refresh.
+        val saved = runBlocking { locationRepository.addAll(valid) }.isNotEmpty()
+        if (saved) {
+            updateInnerData(valid)
+            postUpdate(valid, emptyArray())
+        }
         _locationListLoading.value = false
-
-        return true
+        return saved
     }
 
     /**
@@ -590,13 +590,8 @@ class MainActivityViewModel @Inject constructor(
                         context
                     )
                     if (locationWithInfo.hasValidCountryCode) {
-                        openChooseWeatherSourcesDialog(
-                            locationWithInfo
-                                .copy(
-                                    // Allows the user to select a one-time address lookup source
-                                    needsGeocodeRefresh = true
-                                )
-                                .applyDefaultPreset(sourceManager)
+                        openAddLocationDialog(
+                            locationWithInfo.copy(needsGeocodeRefresh = true)
                         )
                     }
                 } catch (_: Exception) {
@@ -635,11 +630,12 @@ class MainActivityViewModel @Inject constructor(
     }
 
     fun locationExists(location: Location): Boolean {
-        return validLocationList.value.firstOrNull { item ->
-            item.longitude == location.longitude &&
-                item.latitude == location.latitude &&
-                item.forecastSource == location.forecastSource
-        } != null
+        return validLocationList.value.any { item ->
+            item.formattedId == location.formattedId ||
+                (!item.isCurrentPosition && !location.isCurrentPosition &&
+                    item.longitude == location.longitude && item.latitude == location.latitude &&
+                    (item.forecastSource == "debug") == (location.forecastSource == "debug"))
+        }
     }
 
     fun deleteLocation(position: Int): Location {

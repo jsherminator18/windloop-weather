@@ -140,6 +140,7 @@
     <string name="wind_strength_12">Hurricane-force</string>
     <!-- UV -->
     <string name="uv_index">UV index</string>
+    <string name="uv_index_unavailable">Unavailable</string>
     <!-- 10 characters max version of uv_index to be used in the main screen block. May be less in cyrillic/asian alphabets due to large letters -->
     <string name="uv_index_short">UV index</string>
     <string name="uv_index_0_2">Low</string>
@@ -434,6 +435,7 @@
     <!-- Ex: Location results by Open-Meteo -->
     <string name="location_results_by">Location results by %s</string>
     <string name="location_message_added">Location added</string>
+    <string name="location_save_failed">Could not save the location.</string>
     <string name="location_message_updated">Location updated</string>
     <string name="location_message_already_exists">Location list already contains this location with this forecast source.</string>
     <string name="location_message_deleted">Location deleted</string>
@@ -716,8 +718,11 @@
     <string name="settings_per_location_summary">Additional customizations for this location</string>
     <string name="settings_per_location_theme">Theme</string>
     <string name="settings_weather_sources">Weather sources</string>
-    <string name="settings_weather_sources_summary">Default weather source for new locations, custom API keys, other source settings</string>
+    <string name="settings_weather_sources_summary">Preferred providers for all locations, API keys, and source settings</string>
     <string name="settings_weather_sources_section_general" translatable="false">@string/settings_section_general</string>
+    <string name="settings_weather_sources_preferences">Preferred providers</string>
+    <string name="settings_weather_sources_preferences_explanation">Automatic uses the recommended provider for each location, then another available provider. If a preferred provider is unavailable in a location, Windloop uses Automatic there. Disable applies everywhere.</string>
+    <string name="settings_weather_sources_shared_summary">Manage providers for all locations</string>
     <string name="settings_weather_sources_default_source">Default source for new locations</string>
     <string name="settings_weather_source_non_freenet">%s (non-free network service)</string>
     <string name="settings_weather_source_unavailable">%s (unavailable)</string>

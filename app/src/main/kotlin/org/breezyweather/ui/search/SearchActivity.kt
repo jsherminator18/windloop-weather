@@ -81,9 +81,9 @@ import org.breezyweather.common.source.getName
 import org.breezyweather.common.source.withUnconfiguredSourcesLast
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.sources.SourceManager
+import org.breezyweather.ui.common.composables.AddLocationConfirmation
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
-import org.breezyweather.ui.common.composables.SecondarySourcesPreference
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.Material3SearchBarInputField
@@ -117,7 +117,7 @@ class SearchActivity : BreezyActivity() {
         val context = LocalContext.current
         val dialogLinkOpenState = remember { mutableStateOf(false) }
         val dialogLocationSearchSourceOpenState = viewModel.dialogLocationSearchSourceOpenState.collectAsState()
-        val dialogLocationSourcesOpenState = viewModel.dialogLocationSourcesOpenState.collectAsState()
+        val dialogAddLocationOpenState = viewModel.dialogAddLocationOpenState.collectAsState()
         val selectedLocation = viewModel.selectedLocation.collectAsState()
         val isLoading = viewModel.isLoading.collectAsState()
         var text by rememberSaveable { mutableStateOf("") }
@@ -210,17 +210,13 @@ class SearchActivity : BreezyActivity() {
                                 )
                             }
                         }
-                        if (dialogLocationSourcesOpenState.value && selectedLocation.value != null) {
-                            SecondarySourcesPreference(
-                                sourceManager = sourceManager,
-                                location = selectedLocation.value!!,
-                                onClose = { location: Location? ->
-                                    if (location != null) {
-                                        finishSelf(location)
-                                    }
-                                    viewModel.closeDialogLocationSources()
+                        if (dialogAddLocationOpenState.value) {
+                            selectedLocation.value?.let { location ->
+                                AddLocationConfirmation(location) { confirmed ->
+                                    viewModel.closeAddLocationDialog()
+                                    if (confirmed) finishSelf(location)
                                 }
-                            )
+                            }
                         }
                     } else {
                         Column(

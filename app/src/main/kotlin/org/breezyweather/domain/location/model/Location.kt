@@ -24,6 +24,7 @@ import com.google.maps.android.SphericalUtil
 import com.google.maps.android.model.LatLng
 import org.breezyweather.R
 import org.breezyweather.domain.weather.model.getRiseProgress
+import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.SourceManager
 
 fun Location.getPlace(context: Context, showCurrentPositionInPriority: Boolean = false): String {
@@ -51,26 +52,35 @@ val Location.isDaylight: Boolean
         return 0 < sunRiseProgress && sunRiseProgress < 1
     }
 
-fun Location.applyDefaultPreset(sourceManager: SourceManager): Location {
-    val forecastSource = sourceManager.getBestSourceForFeatureOrDefault(this, SourceFeature.FORECAST)!!.id
+fun Location.withWeatherSources(sourceManager: SourceManager, settings: SettingsManager): Location {
+    if (forecastSource == "debug") return this
 
+    fun selectSource(feature: SourceFeature, preferredSourceId: String? = null): String =
+        sourceManager.resolveWeatherSource(this, feature, settings.getWeatherSource(feature), preferredSourceId)
+
+    val forecast = selectSource(SourceFeature.FORECAST)
+    // NWS current conditions lack UV. Prefer Open-Meteo when current conditions are automatic.
+    val current = selectSource(SourceFeature.CURRENT, if (forecast == "nws") "openmeteo" else null)
     return copy(
-        forecastSource = forecastSource,
-        currentSource = sourceManager.getBestSourceForFeature(this, SourceFeature.CURRENT)?.id
-            ?: sourceManager.getDefaultSourceForFeature(this, SourceFeature.CURRENT)?.id?.let {
-                // If current source is the default (Open-Meteo), let it be null to fallback to forecast,
-                // instead of using Open-Meteo "forecast" as current, which would make it inconsistent
-                if (it != forecastSource) null else it
-            },
-        airQualitySource = sourceManager.getBestSourceForFeatureOrDefault(this, SourceFeature.AIR_QUALITY)?.id,
-        pollenSource = sourceManager.getBestSourceForFeatureOrDefault(this, SourceFeature.POLLEN)?.id,
-        minutelySource = sourceManager.getBestSourceForFeatureOrDefault(this, SourceFeature.MINUTELY)?.id,
-        alertSource = sourceManager.getBestSourceForFeatureOrDefault(this, SourceFeature.ALERT)?.id,
-        normalsSource = sourceManager.getBestSourceForFeatureOrDefault(this, SourceFeature.NORMALS)?.id,
-        reverseGeocodingSource = sourceManager
-            .getBestSourceForFeatureOrDefault(this, SourceFeature.REVERSE_GEOCODING)?.id
+        storedFormattedId = formattedId,
+        forecastSource = forecast,
+        currentSource = current,
+        airQualitySource = selectSource(SourceFeature.AIR_QUALITY),
+        pollenSource = selectSource(SourceFeature.POLLEN),
+        minutelySource = selectSource(SourceFeature.MINUTELY),
+        alertSource = selectSource(SourceFeature.ALERT),
+        normalsSource = selectSource(SourceFeature.NORMALS)
     )
 }
+
+fun Location.hasSameWeatherSources(other: Location): Boolean =
+    forecastSource == other.forecastSource &&
+        currentSource.orEmpty() == other.currentSource.orEmpty() &&
+        airQualitySource.orEmpty() == other.airQualitySource.orEmpty() &&
+        pollenSource.orEmpty() == other.pollenSource.orEmpty() &&
+        minutelySource.orEmpty() == other.minutelySource.orEmpty() &&
+        alertSource.orEmpty() == other.alertSource.orEmpty() &&
+        normalsSource.orEmpty() == other.normalsSource.orEmpty()
 
 fun Location.isCloseTo(location: Location): Boolean {
     return cityId == location.cityId ||

@@ -109,10 +109,10 @@ import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.SourceManager
+import org.breezyweather.ui.common.composables.AddLocationConfirmation
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.common.composables.AnimatedVisibilitySlideVertically
 import org.breezyweather.ui.common.composables.NotificationCard
-import org.breezyweather.ui.common.composables.SecondarySourcesPreference
 import org.breezyweather.ui.common.decorations.Material3ListItemDecoration
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.ui.common.widgets.Material3Scaffold
@@ -230,7 +230,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
             mutableStateOf(viewModel.statementManager.isAppUpdateCheckDialogAlreadyShown)
         }
 
-        val dialogChooseWeatherSourcesOpenState = viewModel.dialogChooseWeatherSourcesOpen.collectAsState()
+        val dialogAddLocationOpenState = viewModel.dialogAddLocationOpen.collectAsState()
         val selectedLocationState = viewModel.selectedLocation.collectAsState()
 
         val dialogChooseDebugLocationOpenState = viewModel.dialogChooseDebugLocationOpen.collectAsState()
@@ -503,40 +503,19 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
             }
         }
 
-        if (dialogChooseWeatherSourcesOpenState.value) {
-            selectedLocationState.value?.let {
-                SecondarySourcesPreference(
-                    sourceManager = (requireActivity() as MainActivity).sourceManager,
-                    location = it,
-                    onClose = { newLocation: Location? ->
-                        viewModel.closeChooseWeatherSourcesDialog()
-
-                        if (newLocation != null) {
-                            if (viewModel.locationExists(it)) { // Updating
-                                // If main source was changed, we need to check first that it doesn't create
-                                // a duplicate
-                                if (it.forecastSource != newLocation.forecastSource &&
-                                    viewModel.locationExists(newLocation)
-                                ) {
-                                    SnackbarHelper.showSnackbar(getString(R.string.location_message_already_exists))
-                                } else {
-                                    viewModel.updateLocation(newLocation, it)
-                                    SnackbarHelper.showSnackbar(getString(R.string.location_message_updated))
-                                }
-                            } else { // Adding new location
-                                if (viewModel.locationExists(newLocation)) {
-                                    SnackbarHelper.showSnackbar(getString(R.string.location_message_already_exists))
-                                } else {
-                                    viewModel.addLocation(newLocation, null, requireContext())
-                                    SnackbarHelper.showSnackbar(getString(R.string.location_message_added))
-                                }
-                            }
+        if (dialogAddLocationOpenState.value) {
+            selectedLocationState.value?.let { location ->
+                AddLocationConfirmation(location) { confirmed ->
+                    viewModel.closeAddLocationDialog()
+                    if (confirmed) {
+                        val message = when {
+                            viewModel.locationExists(location) -> R.string.location_message_already_exists
+                            viewModel.addLocation(location, null, requireContext()) -> R.string.location_message_added
+                            else -> R.string.location_save_failed
                         }
-                    },
-                    locationExists = { loc: Location ->
-                        viewModel.locationExists(loc)
+                        SnackbarHelper.showSnackbar(getString(message))
                     }
-                )
+                }
             }
         }
 

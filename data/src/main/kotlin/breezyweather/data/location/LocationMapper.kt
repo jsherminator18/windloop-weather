@@ -51,6 +51,7 @@ object LocationMapper {
         needsGeocodeRefresh: Boolean,
         backgroundWeatherKind: String?, // TODO: Deprecated
         backgroundDayNightType: String?, // TODO: Deprecated
+        formattedId: String,
     ): Location = Location(
         cityId = cityId,
         latitude = latitude,
@@ -78,6 +79,7 @@ object LocationMapper {
         normalsSource = normalsSource,
         reverseGeocodingSource = reverseGeocodingSource,
         isCurrentPosition = isCurrentPosition,
-        needsGeocodeRefresh = needsGeocodeRefresh
+        needsGeocodeRefresh = needsGeocodeRefresh,
+        storedFormattedId = formattedId
     )
 }

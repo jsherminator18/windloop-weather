@@ -199,6 +199,7 @@ class WeatherUpdateJob @AssistedInject constructor(
                 .filterIndexed { i, location ->
                     // Only refresh secondary locations once a day as we only need daily info
                     i == 0 ||
+                        refreshHelper.weatherSourcesChanged(context, location) ||
                         location.weather?.base?.refreshTime == null ||
                         location.weather!!.base.refreshTime!!.getIsoFormattedDate(location) <
                         Date().getFormattedDate("yyyy-MM-dd")

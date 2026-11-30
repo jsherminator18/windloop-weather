@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import breezyweather.domain.source.SourceFeature
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.breezyweather.BreezyWeather
@@ -41,13 +42,11 @@ import org.breezyweather.common.extensions.plus
 import org.breezyweather.common.preference.EditTextPreference
 import org.breezyweather.common.preference.ListPreference
 import org.breezyweather.common.source.ConfigurableSource
-import org.breezyweather.common.source.FeatureSource
 import org.breezyweather.common.source.LocationSource
-import org.breezyweather.common.source.NonFreeNetSource
-import org.breezyweather.common.source.RemovedSource
 import org.breezyweather.common.source.getName
-import org.breezyweather.common.source.withUnconfiguredSourcesLast
 import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.domain.source.resourceName
+import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.composables.SourceView
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
@@ -64,16 +63,26 @@ import org.breezyweather.ui.settings.preference.composables.SectionHeader
 import org.breezyweather.ui.settings.preference.editTextPreferenceItem
 import org.breezyweather.ui.settings.preference.largeSeparatorItem
 import org.breezyweather.ui.settings.preference.listPreferenceItem
-import org.breezyweather.ui.settings.preference.sectionFooterItem
 import org.breezyweather.ui.settings.preference.sectionHeaderItem
 import org.breezyweather.ui.settings.preference.smallSeparatorItem
 import java.text.Collator
+
+private val weatherFeatures = listOf(
+    SourceFeature.FORECAST,
+    SourceFeature.CURRENT,
+    SourceFeature.AIR_QUALITY,
+    SourceFeature.POLLEN,
+    SourceFeature.MINUTELY,
+    SourceFeature.ALERT,
+    SourceFeature.NORMALS,
+    SourceFeature.REVERSE_GEOCODING
+)
 
 @Composable
 fun WeatherSourcesSettingsScreen(
     context: Context,
     onNavigateBack: () -> Unit,
-    worldwideSources: ImmutableList<FeatureSource>,
+    sourceManager: SourceManager,
     configurableSources: ImmutableList<ConfigurableSource>,
     modifier: Modifier = Modifier,
 ) {
@@ -146,39 +155,50 @@ fun WeatherSourcesSettingsScreen(
                 largeSeparatorItem()
             }
 
-            sectionHeaderItem(R.string.settings_weather_sources_section_general)
-            listPreferenceItem(R.string.settings_weather_sources_default_source) { id ->
-                val worldwideSourcesAssociated = worldwideSources.associate { it.id to it.name }
-                val defaultWeatherSource = SettingsManager.getInstance(context).defaultForecastSource
-                SourceView(
-                    title = stringResource(id),
-                    selectedKey = if (worldwideSourcesAssociated.contains(defaultWeatherSource)) {
-                        defaultWeatherSource
-                    } else {
-                        "auto"
-                    },
-                    sourceList = buildList {
-                        add(Triple("auto", stringResource(R.string.settings_automatic), true))
-                        addAll(
-                            worldwideSources.withUnconfiguredSourcesLast().map {
-                                Triple(
-                                    it.id,
-                                    it.getName(context),
-                                    it !is RemovedSource &&
-                                        (it !is ConfigurableSource || it.isConfigured) &&
-                                        (BuildConfig.FLAVOR != "freenet" || it !is NonFreeNetSource)
+            sectionHeaderItem(R.string.settings_weather_sources_preferences)
+            weatherFeatures.forEachIndexed { index, feature ->
+                listPreferenceItem(feature.resourceName) { id ->
+                    val settings = SettingsManager.getInstance(context)
+                    val selectedSource = settings.getWeatherSource(feature)
+                    val sources = sourceManager.getSupportedFeatureSources(feature)
+                        .sortedWith(compareBy({ !sourceManager.isWeatherSourceConfigured(it) }, { it.name }))
+                    SourceView(
+                        title = stringResource(id),
+                        selectedKey = selectedSource,
+                        sourceList = buildList {
+                            add(Triple("auto", stringResource(R.string.settings_automatic), true))
+                            add(Triple("", stringResource(R.string.settings_weather_source_none), true))
+                            addAll(sources.map {
+                                Triple(it.id, it.getName(context), sourceManager.isWeatherSourceConfigured(it))
+                            })
+                            if (selectedSource.isNotEmpty() && selectedSource != "auto" &&
+                                sources.none { it.id == selectedSource }
+                            ) {
+                                add(
+                                    Triple(
+                                        selectedSource,
+                                        stringResource(R.string.settings_weather_source_unavailable, selectedSource),
+                                        false
+                                    )
                                 )
                             }
-                        )
-                    }.toImmutableList(),
-                    card = true,
-                    isFirst = true,
-                    isLast = true
-                ) { defaultSource ->
-                    SettingsManager.getInstance(context).defaultForecastSource = defaultSource
+                        }.toImmutableList(),
+                        card = true,
+                        isFirst = index == 0,
+                        isLast = index == weatherFeatures.lastIndex
+                    ) { sourceId ->
+                        settings.setWeatherSource(feature, sourceId)
+                    }
                 }
             }
-            sectionFooterItem(R.string.settings_weather_sources_section_general)
+            item(key = "weather_source_preferences_explanation") {
+                Text(
+                    text = stringResource(R.string.settings_weather_sources_preferences_explanation),
+                    modifier = Modifier.padding(dimensionResource(R.dimen.normal_margin)),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
 
             configurableSources
                 .filter {
