@@ -358,7 +358,7 @@ class SettingsManager private constructor(
             config.edit().putBoolean("trend_horizontal_line_switch", value).apply()
             notifySettingsChanged()
         }
-        get() = config.getBoolean("trend_horizontal_line_switch", true)
+        get() = config.getBoolean("trend_horizontal_line_switch", false)
 
     var backgroundAnimationMode: BackgroundAnimationMode
         set(value) {

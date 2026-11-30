@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
@@ -178,6 +179,7 @@ fun ListPreferenceView(
     withState: Boolean = true,
     dismissButton: @Composable (() -> Unit)? = null,
     trailingContent: @Composable ((String) -> Unit)? = null, // value -> trailing content
+    dividerBeforeKey: String? = null,
     onValueChanged: (String) -> Unit,
 ) {
     val listSelectedState = remember { mutableStateOf(selectedKey) }
@@ -286,6 +288,14 @@ fun ListPreferenceView(
                                 )
                             }
                         } else {
+                            if (i > 0 && it.first == dividerBeforeKey) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(
+                                        horizontal = dimensionResource(R.dimen.normal_margin),
+                                        vertical = dimensionResource(R.dimen.small_margin)
+                                    )
+                                )
+                            }
                             RadioButton(
                                 enabled = enableArray?.getOrNull(i) ?: true,
                                 selected = if (withState) {
@@ -338,6 +348,7 @@ fun ListPreferenceWithGroupsView(
     card: Boolean = false,
     dismissButton: @Composable (() -> Unit)? = null,
     trailingContent: @Composable ((String) -> Unit)? = null, // value -> trailing content
+    dividerBeforeKey: String? = null,
     onValueChanged: (String) -> Unit,
 ) {
     val keyList = mutableListOf<String>()
@@ -374,6 +385,7 @@ fun ListPreferenceWithGroupsView(
         withState = withState,
         dismissButton = dismissButton,
         trailingContent = trailingContent,
+        dividerBeforeKey = dividerBeforeKey,
         onValueChanged = onValueChanged
     )
 }

@@ -211,6 +211,7 @@ fun WeatherSourcesSettingsScreen(
                             title = stringResource(id),
                             selectedKey = selectedSource,
                             values = groups,
+                            dividerBeforeKey = "",
                             summary = { _, key ->
                                 groups.values.firstNotNullOfOrNull { group ->
                                     group.firstOrNull { it.id == key }?.displayName
@@ -383,6 +384,8 @@ private fun weatherSourceGroups(
                 val effective = location?.let { sourceManager.resolveWeatherSource(it, feature, globalDefault, forecast) }
                 val detail = if (globalDefault.isEmpty()) {
                     context.getString(R.string.settings_weather_source_none)
+                } else if (effective == "") {
+                    context.getString(R.string.settings_weather_source_no_provider)
                 } else {
                     compatible.firstOrNull { it.id == effective }?.getName(context)
                 }
@@ -394,7 +397,7 @@ private fun weatherSourceGroups(
         }.toImmutableList()
     )
     put(
-        context.getString(R.string.settings_weather_source_other_options),
+        null,
         buildList {
             add(SelectableSource("", context.getString(R.string.settings_weather_source_none), true, null))
             if (selectedSource.isNotEmpty() &&
