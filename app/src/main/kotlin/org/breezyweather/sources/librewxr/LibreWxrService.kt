@@ -115,7 +115,8 @@ class LibreWxrService @Inject constructor(
                                                     RadarUrl(
                                                         Date(it.time.times(1000L)),
                                                         "${weatherMaps.host}${it.path}/256/{z}/{x}/{y}/\$color/1_0.png",
-                                                        context.getString(R.string.map_nowcast)
+                                                        label = context.getString(R.string.map_nowcast),
+                                                        isNowcast = true
                                                     )
                                                 )
                                             }

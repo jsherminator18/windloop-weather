@@ -215,6 +215,7 @@ class HomeFragment : MainModuleFragment() {
         }
 
         binding.refreshLayout.setOnRefreshListener {
+            adapter?.refreshRadar()
             viewModel.updateWithUpdatingChecking(
                 triggeredByUser = true,
                 checkPermissions = true

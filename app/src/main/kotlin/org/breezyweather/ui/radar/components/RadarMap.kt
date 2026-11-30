@@ -102,8 +102,9 @@ internal fun RadarMap(
     val context = LocalContext.current.applicationContext
     val tileProvider = remember(context) { LibreWxrTileProvider.getInstance(context) }
     val requested = timeline.frame?.withRadarPalette(palette)
-    val playbackUrls = remember(timeline, palette) {
-        timeline.playbackFrames.map { it.withRadarPalette(palette) }.distinct()
+    val playbackFrames = timeline.playbackFrames
+    val playbackUrls = remember(playbackFrames, palette) {
+        playbackFrames.map { it.withRadarPalette(palette) }.distinct()
     }
     key(style) {
         var displayed by remember(timeline, palette) { mutableStateOf(requested) }
@@ -180,7 +181,7 @@ internal fun RadarMap(
         // During playback, render each installed layer as its viewport tiles arrive.
         // A manual seek still keeps the last frame visible until the selected frame has loaded.
         val requestedLayerInstalled = requested?.let { mapState.style.layers[radarLayerId(it)] } != null
-        val canShowRequested = requested in loaded || (playbackStarted && requestedLayerInstalled)
+        val canShowRequested = requested == null || requested in loaded || (playbackStarted && requestedLayerInstalled)
         LaunchedEffect(requested, canShowRequested) {
             if (canShowRequested) displayed = requested
         }

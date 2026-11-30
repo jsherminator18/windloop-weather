@@ -22,4 +22,5 @@ data class RadarUrl(
     val time: Date,
     val url: String,
     val label: String? = null,
+    val isNowcast: Boolean = false,
 )

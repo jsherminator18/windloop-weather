@@ -28,6 +28,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,48 +40,110 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.radar.model.RadarUrl
+import kotlinx.coroutines.delay
 import org.breezyweather.R
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
-internal class RadarTimelineState(urls: List<RadarUrl>) {
-    private val frames = urls.distinctBy { it.time }.sortedBy { it.time }
-    private val latestPast = frames.indexOfLast { it.time.time <= System.currentTimeMillis() }
-    val canPlay = latestPast > 0
-    val lastIndex = frames.lastIndex
-    val frame get() = frames.getOrNull(index)
-    val playbackDelayMillis get() = if (index == latestPast) 1200L else 650L
+internal class RadarTimelineState(
+    urls: List<RadarUrl>,
+    nowMillis: Long = System.currentTimeMillis(),
+) {
+    private var frames by mutableStateOf(emptyList<RadarUrl>())
+    private var history by mutableStateOf(emptyList<Int>())
+    private var selectedFrame: RadarUrl? = null
+    private var pausedIndex = 0
 
-    val playbackFrames = frames.take(latestPast + 1)
+    val canPlay get() = history.size > 1
+    val lastIndex get() = frames.lastIndex
+    val frame get() = frames.getOrNull(index)
+    val playbackDelayMillis get() = if (index == history.lastOrNull()) 1200L else 650L
+    val playbackFrames get() = history.map { frames[it] }
+
     var buffering by mutableStateOf(false)
         internal set
 
-    var index by mutableIntStateOf(latestPast.coerceAtLeast(0))
+    var index by mutableIntStateOf(0)
         private set
     var playing by mutableStateOf(false)
         private set
 
+    init {
+        updateFrames(urls, nowMillis)
+    }
+
+    fun updateFrames(urls: List<RadarUrl>, nowMillis: Long) {
+        // An expired forecast is not an observation. Keep only the provider's observed frames in the past.
+        val available = urls
+            .filter { if (it.isNowcast) it.time.time > nowMillis else it.time.time <= nowMillis }
+            .distinctBy { it.time }
+            .sortedBy { it.time }
+        if (frames == available) return
+
+        val previousPlaybackFrame = frame
+        frames = available
+        history = frames.indices.filter { !frames[it].isNowcast }
+        val defaultIndex = frames.indexOfFirst { it.isNowcast }.takeIf { it >= 0 } ?: history.lastOrNull() ?: 0
+        pausedIndex = selectedFrame?.let { selected ->
+            val matchingFrames = if (selected.isNowcast && selected.time.time <= nowMillis) {
+                history
+            } else {
+                frames.indices.filter { frames[it].isNowcast == selected.isNowcast }
+            }
+            matchingFrames.minByOrNull { abs(frames[it].time.time - selected.time.time) }
+        } ?: defaultIndex
+
+        if (!canPlay) playing = false
+        index = if (playing) {
+            history.firstOrNull { frames[it].time == previousPlaybackFrame?.time } ?: history.first()
+        } else {
+            pausedIndex
+        }
+    }
+
     fun togglePlayback() {
         if (!canPlay) return
         playing = !playing
+        index = if (playing) index.takeIf { it in history } ?: history.first() else pausedIndex
     }
 
     fun seek(position: Float) {
+        if (frames.isEmpty()) return
         playing = false
         index = position.roundToInt().coerceIn(frames.indices)
+        pausedIndex = index
+        selectedFrame = frames[index]
     }
 
     fun advance() {
-        if (playing) index = if (index >= latestPast) 0 else index + 1
+        if (playing) index = history.firstOrNull { it > index } ?: history.first()
     }
 }
 
 @Composable
-internal fun rememberRadarTimeline(urls: List<RadarUrl>): RadarTimelineState =
-    remember(urls) { RadarTimelineState(urls) }
+internal fun rememberRadarTimeline(urls: List<RadarUrl>, vararg keys: Any?): RadarTimelineState {
+    val timeline = remember(*keys) { RadarTimelineState(urls) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(timeline, urls, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var now = System.currentTimeMillis()
+            while (true) {
+                timeline.updateFrames(urls, now)
+                val next = urls.asSequence().map { it.time.time }.filter { it > now }.minOrNull() ?: break
+                delay(next - now)
+                now = System.currentTimeMillis()
+            }
+        }
+    }
+    return timeline
+}
 
 @Composable
 internal fun RadarTimeline(

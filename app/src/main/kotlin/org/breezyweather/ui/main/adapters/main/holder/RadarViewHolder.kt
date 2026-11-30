@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -73,7 +74,10 @@ import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 
-class RadarViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
+class RadarViewHolder(
+    parent: ViewGroup,
+    private val radarRefreshCount: IntState,
+) : AbstractMainCardViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_radar_card, parent, false)
 ) {
     private val content = itemView.findViewById<ComposeView>(R.id.radar_card_content).apply {
@@ -96,7 +100,7 @@ class RadarViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
             BreezyWeatherTheme(cardContext.isDarkMode) {
                 CompositionLocalProvider(LocalContentColor provides cardContentColor) {
                     key(location.formattedId, location.latitude, location.longitude) {
-                        RadarCard(location, source, isLightTheme) {
+                        RadarCard(location, source, isLightTheme, radarRefreshCount.intValue) {
                             IntentHelper.startRadarActivity(activity, location)
                         }
                     }
@@ -116,6 +120,7 @@ private fun RadarCard(
     location: Location,
     source: RadarTileSource?,
     isLightTheme: Boolean,
+    refreshCount: Int,
     openRadar: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -123,15 +128,14 @@ private fun RadarCard(
     val openLabel = stringResource(R.string.action_open_radar)
     var loading by remember(source) { mutableStateOf(true) }
     var radar by remember(source) { mutableStateOf<RadarInfo?>(null) }
-    val history = remember(radar) {
-        radar?.url.orEmpty().filter { it.time.time <= System.currentTimeMillis() }
-    }
-    val timeline = rememberRadarTimeline(history)
+    val timeline = rememberRadarTimeline(radar?.url.orEmpty(), location.formattedId, source?.id, refreshCount)
 
-    LaunchedEffect(source, lifecycle) {
+    LaunchedEffect(source, lifecycle, refreshCount) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             loading = true
-            radar = source?.getRadarInfo(context)?.info?.get("radar")
+            source?.getRadarInfo(context)?.info?.get("radar")?.takeIf { it.url.isNotEmpty() }?.let {
+                radar = it
+            }
             loading = false
         }
     }

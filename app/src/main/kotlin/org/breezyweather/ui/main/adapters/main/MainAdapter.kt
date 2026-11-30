@@ -21,6 +21,7 @@ import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -79,6 +80,7 @@ class MainAdapter(
     private var mItemAnimationEnabled = false
     private var selectedDailyTab: String? = null
     private var selectedHourlyTab: String? = null
+    private val radarRefreshCount = mutableIntStateOf(0)
 
     init {
         update(activity, host, weatherView, location, provider, listAnimationEnabled, itemAnimationEnabled)
@@ -176,9 +178,17 @@ class MainAdapter(
         }
     }
 
+    fun refreshRadar() {
+        radarRefreshCount.intValue++
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder =
-        createWeatherHolder(parent, viewType)
-            ?: FooterViewHolder(ComposeView(parent.context)) { mViewTypeList.mapNotNull(::getCardDisplay) }
+        if (viewType == ViewType.RADAR) {
+            RadarViewHolder(parent, radarRefreshCount)
+        } else {
+            createWeatherHolder(parent, viewType)
+                ?: FooterViewHolder(ComposeView(parent.context)) { mViewTypeList.mapNotNull(::getCardDisplay) }
+        }
 
     override fun onBindViewHolder(holder: AbstractMainViewHolder, position: Int) {
         mLocation?.let {
@@ -360,7 +370,6 @@ class MainAdapter(
                 ViewType.SUN -> SunViewHolder(parent)
                 ViewType.MOON -> MoonViewHolder(parent)
                 ViewType.CLOCK -> ClockViewHolder(parent)
-                ViewType.RADAR -> RadarViewHolder(parent)
                 else -> null
             }
 

@@ -55,9 +55,10 @@ internal fun RadarTile(
     modifier: Modifier = Modifier,
 ) {
     val radarInfo = radarUiState.wrapper?.info.orEmpty()
-    var selectedType by remember(radarInfo) { mutableStateOf(radarInfo.keys.firstOrNull()) }
+    var preferredType by remember { mutableStateOf<String?>(null) }
+    val selectedType = preferredType?.takeIf { it in radarInfo } ?: radarInfo.keys.firstOrNull()
     val selectedInfo = radarInfo[selectedType]
-    val timeline = rememberRadarTimeline(selectedInfo?.url.orEmpty())
+    val timeline = rememberRadarTimeline(selectedInfo?.url.orEmpty(), radarUiState.location?.formattedId, selectedType)
     val colorSchemes = selectedInfo?.colorSchemes.orEmpty()
     var selectedColorScheme by remember(selectedInfo) {
         mutableStateOf(selectedInfo?.preferredRadarPalette())
@@ -82,7 +83,7 @@ internal fun RadarTile(
                 radarInfo.forEach { (key, info) ->
                     toggleableItem(
                         checked = selectedType == key,
-                        onCheckedChange = { selectedType = key },
+                        onCheckedChange = { preferredType = key },
                         label = info.name
                     )
                 }
