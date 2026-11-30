@@ -901,15 +901,6 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         }
     }
 
-    override fun onRadarIconClicked() {
-        val location = viewModel.currentLocation.value?.location
-        if (location == null) {
-            onSearchBarClicked()
-        } else {
-            IntentHelper.startRadarActivity(this, location.formattedId)
-        }
-    }
-
     override fun onManageIconClicked() {
         setManagementFragmentVisibility(!isOrWillManagementFragmentVisible)
     }

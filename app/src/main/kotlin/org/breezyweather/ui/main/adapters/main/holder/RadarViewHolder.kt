@@ -55,7 +55,6 @@ import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.source.RadarTileSource
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.ui.main.MainActivity
-import org.breezyweather.ui.radar.components.RadarAttribution
 import org.breezyweather.ui.radar.components.RadarMap
 import org.breezyweather.ui.radar.components.RadarTimeline
 import org.breezyweather.ui.radar.components.preferredRadarPalette
@@ -157,7 +156,6 @@ private fun RadarCard(
             }
             if (timeline.frame != null) {
                 RadarTimeline(timeline, location)
-                RadarAttribution()
             }
         }
     }

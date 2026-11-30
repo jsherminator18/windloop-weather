@@ -17,7 +17,6 @@
 package org.breezyweather.sources.wundermap
 
 import android.content.Context
-import org.breezyweather.ui.radar.INITIAL_ZOOM_LEVEL
 import javax.inject.Inject
 
 class WunderMapService @Inject constructor() : WunderMapServiceStub() {
@@ -33,5 +32,5 @@ class WunderMapService @Inject constructor() : WunderMapServiceStub() {
     override val blockedUrls = emptyArray<String>()
 
     override fun getWebViewUrl(context: Context, longitude: Double, latitude: Double): String =
-        "https://www.wunderground.com/wundermap?lat=$latitude&lon=$longitude&zoom=$INITIAL_ZOOM_LEVEL&radar=1&wxstn=0"
+        "https://www.wunderground.com/wundermap?radar=true&storm-tracks=true&lat=$latitude&lon=$longitude&zoom=6&wxstn=0"
 }

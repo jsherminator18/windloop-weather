@@ -14,7 +14,7 @@ In Codex Cloud, use a checkout of the [`radar-dev` branch](https://github.com/js
 - `bash scripts/check-radar-preview.sh` checks formatting and shell script syntax, parses the workflow YAML when PyYAML is available, and compiles Kotlin for Standard and Freenet.
 - `bash scripts/package-radar-preview.sh` builds and verifies a signed Standard APK at `app/build/outputs/apk/basic/release/windloop-weather-beta.apk`. The local test key stays in the Android tool directory for subsequent builds.
 
-Enable the tracked pre-push hook in each clone with `git config --local core.hooksPath .githooks`. It checks a clean checkout of the beta commit being pushed. GitHub Actions packages and signs the beta and checks the Radar shortcut in both packaged toolbar layouts. The workflow checks live tile delivery separately because it depends on external services. [Beta workflow](https://github.com/jsherminator18/breezy-weather-radar/actions/workflows/radar-preview.yml)
+Enable the tracked pre-push hook in each clone with `git config --local core.hooksPath .githooks`. It checks a clean checkout of the beta commit being pushed. GitHub Actions packages and signs the beta and verifies that the APK includes the Radar tile labels and both toolbar layouts. The workflow checks live tile delivery separately because it depends on external services. [Beta workflow](https://github.com/jsherminator18/breezy-weather-radar/actions/workflows/radar-preview.yml)
 
 ## Publish a public beta
 

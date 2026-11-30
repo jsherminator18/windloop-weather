@@ -97,7 +97,6 @@ internal fun RadarTile(
             modifier = Modifier.fillMaxWidth().weight(1f)
         )
         RadarTimeline(timeline, radarUiState.location)
-        RadarAttribution()
     }
     if (dialogSettingsOpenState) {
         AlertDialogNoPadding(

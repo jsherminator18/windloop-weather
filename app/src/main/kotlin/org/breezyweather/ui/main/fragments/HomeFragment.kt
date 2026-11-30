@@ -83,7 +83,6 @@ class HomeFragment : MainModuleFragment() {
 
     interface Callback {
         fun onEditIconClicked()
-        fun onRadarIconClicked()
         fun onManageIconClicked()
         fun onOpenInOtherAppIconClicked()
     }
@@ -199,7 +198,6 @@ class HomeFragment : MainModuleFragment() {
         binding.toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.action_edit -> callback?.onEditIconClicked()
-                R.id.action_open_radar -> callback?.onRadarIconClicked()
                 R.id.action_open_in_other_app -> callback?.onOpenInOtherAppIconClicked()
             }
             true

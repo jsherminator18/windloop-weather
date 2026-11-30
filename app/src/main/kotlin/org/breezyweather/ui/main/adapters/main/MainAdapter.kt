@@ -105,6 +105,7 @@ class MainAdapter(
         val cardDisplayList = SettingsManager.getInstance(activity).cardDisplayList
         if (location != null && location.weather == null && CardDisplay.CARD_RADAR in cardDisplayList) {
             mViewTypeList.add(ViewType.RADAR)
+            mViewTypeList.add(ViewType.FOOTER)
         }
         location?.weather?.let { weather ->
             mViewTypeList.add(ViewType.HEADER)

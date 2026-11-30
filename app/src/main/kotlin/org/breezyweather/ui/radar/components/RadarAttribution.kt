@@ -16,17 +16,14 @@
 
 package org.breezyweather.ui.radar.components
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
-import androidx.compose.ui.unit.dp
 import org.breezyweather.R
 
 @Composable
@@ -45,8 +42,7 @@ internal fun RadarAttribution() {
     }
     Text(
         text = credits,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }

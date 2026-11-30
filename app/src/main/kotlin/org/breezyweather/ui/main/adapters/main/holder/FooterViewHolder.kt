@@ -49,7 +49,6 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
@@ -58,11 +57,14 @@ import breezyweather.domain.location.model.Location
 import breezyweather.domain.source.SourceFeature
 import org.breezyweather.R
 import org.breezyweather.common.extensions.splitKeeping
+import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.common.source.HttpSource
+import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.source.resourceName
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.main.MainActivity
+import org.breezyweather.ui.radar.components.RadarAttribution
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
@@ -155,9 +157,9 @@ class FooterViewHolder(
                         WeatherViewController.getWeatherKind(location),
                         WeatherViewController.isDaylight(location)
                     )
-                ),
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold
+                ).copy(alpha = 0.8f),
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center
             )
         }
 
@@ -285,6 +287,15 @@ class FooterViewHolder(
                                     } else {
                                         null
                                     }
+                                )
+                            }
+                        }
+                        if (CardDisplay.CARD_RADAR in SettingsManager.getInstance(context).cardDisplayList) {
+                            item {
+                                ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                    headlineContent = { Text(stringResource(R.string.map_radar)) },
+                                    supportingContent = { RadarAttribution() }
                                 )
                             }
                         }
