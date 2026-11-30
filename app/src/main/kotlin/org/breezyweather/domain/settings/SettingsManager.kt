@@ -19,6 +19,7 @@ package org.breezyweather.domain.settings
 import android.content.Context
 import android.os.Build
 import org.breezyweather.BreezyWeather
+import breezyweather.domain.source.SourceFeature
 import org.breezyweather.BuildConfig
 import org.breezyweather.common.bus.EventBus
 import org.breezyweather.common.extensions.currentLocale
@@ -58,7 +59,7 @@ class SettingsManager private constructor(
             return instance!!
         }
 
-        const val DEFAULT_CARD_DISPLAY = "nowcast" +
+        const val DEFAULT_CARD_DISPLAY = "nowcast&radar" +
             "&daily_forecast" +
             "&hourly_forecast" +
             "&precipitation" +
@@ -71,23 +72,8 @@ class SettingsManager private constructor(
             "&pressure" +
             "&sun" +
             "&moon"
-        const val DEFAULT_DAILY_TREND_DISPLAY = "temperature" +
-            "&air_quality" +
-            "&wind" +
-            "&uv_index" +
-            "&precipitation" +
-            "&sunshine" +
-            "&feels_like"
-        const val DEFAULT_HOURLY_TREND_DISPLAY = "temperature" +
-            "&air_quality" +
-            "&wind" +
-            "&uv_index" +
-            "&precipitation" +
-            "&feels_like" +
-            "&humidity" +
-            "&pressure" +
-            "&cloud_cover" +
-            "&visibility"
+        const val DEFAULT_DAILY_TREND_DISPLAY = "temperature"
+        const val DEFAULT_HOURLY_TREND_DISPLAY = "temperature"
 
         const val DEFAULT_TODAY_FORECAST_TIME = "07:00"
         const val DEFAULT_TOMORROW_FORECAST_TIME = "21:00"
@@ -197,12 +183,56 @@ class SettingsManager private constructor(
         }
         get() = config.getString("location_service", null) ?: BuildConfig.DEFAULT_LOCATION_SOURCE
 
-    var defaultForecastSource: String
+    fun getWeatherSource(feature: SourceFeature): String {
+        val default = if (feature == SourceFeature.FORECAST) BuildConfig.DEFAULT_FORECAST_SOURCE else "auto"
+        return config.getString(weatherSourceKey(feature), null) ?: default
+    }
+
+    fun setWeatherSource(feature: SourceFeature, sourceId: String) {
+        config.edit().putString(weatherSourceKey(feature), sourceId).apply()
+        notifySettingsChanged()
+    }
+
+    // Keep preferences separate from the provider IDs that describe cached weather.
+    fun getWeatherSourceOverride(locationId: String, feature: SourceFeature): String? =
+        config.getString(weatherSourceOverrideKey(locationId, feature), null)
+
+    @Synchronized
+    fun setWeatherSourceOverride(locationId: String, feature: SourceFeature, sourceId: String?) {
+        if (getWeatherSourceOverride(locationId, feature) == sourceId) return
+        config.edit().apply {
+            putString(weatherSourceOverrideKey(locationId, feature), sourceId)
+            if (feature == SourceFeature.REVERSE_GEOCODING) {
+                putBoolean(addressRefreshKey(locationId), true)
+            }
+        }.apply()
+        notifySettingsChanged()
+    }
+
+    fun needsLocationAddressRefresh(locationId: String): Boolean =
+        config.getBoolean(addressRefreshKey(locationId), false)
+
+    @Synchronized
+    fun completeLocationAddressRefresh(locationId: String, addressOverride: String?) {
+        if (getWeatherSourceOverride(locationId, SourceFeature.REVERSE_GEOCODING) == addressOverride) {
+            config.edit().remove(addressRefreshKey(locationId)).apply()
+        }
+    }
+
+    private fun addressRefreshKey(locationId: String): String = "location_address_refresh:$locationId"
+
+    private fun weatherSourceOverrideKey(locationId: String, feature: SourceFeature): String =
+        "location_weather_source_${feature.name}:$locationId"
+
+    private fun weatherSourceKey(feature: SourceFeature): String =
+        if (feature == SourceFeature.FORECAST) "default_weather_source" else "weather_source_${feature.name}"
+
+    var radarSource: String
         set(value) {
-            config.edit().putString("default_weather_source", value).apply()
+            config.edit().putString("radar_source", value).apply()
             notifySettingsChanged()
         }
-        get() = config.getString("default_weather_source", null) ?: BuildConfig.DEFAULT_FORECAST_SOURCE
+        get() = config.getString("radar_source", null) ?: BuildConfig.DEFAULT_RADAR_SOURCE
 
     // unit.
     var temperatureUnit: TemperatureUnit?
@@ -328,7 +358,7 @@ class SettingsManager private constructor(
             config.edit().putBoolean("trend_horizontal_line_switch", value).apply()
             notifySettingsChanged()
         }
-        get() = config.getBoolean("trend_horizontal_line_switch", true)
+        get() = config.getBoolean("trend_horizontal_line_switch", false)
 
     var backgroundAnimationMode: BackgroundAnimationMode
         set(value) {
@@ -344,7 +374,7 @@ class SettingsManager private constructor(
             config.edit().putBoolean("gravity_sensor_switch", value).apply()
             notifySettingsChanged()
         }
-        get() = config.getBoolean("gravity_sensor_switch", true)
+        get() = config.getBoolean("gravity_sensor_switch", false)
 
     var isCardsFadeInEnabled: Boolean
         set(value) {

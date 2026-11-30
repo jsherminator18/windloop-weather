@@ -31,6 +31,7 @@ import org.breezyweather.ui.about.AboutActivity
 import org.breezyweather.ui.alert.AlertActivity
 import org.breezyweather.ui.details.DetailsActivity
 import org.breezyweather.ui.main.MainActivity
+import org.breezyweather.ui.radar.RadarActivity
 import org.breezyweather.ui.search.SearchActivity
 import org.breezyweather.ui.settings.activities.CardDisplayManageActivity
 import org.breezyweather.ui.settings.activities.DailyTrendDisplayManageActivity
@@ -102,10 +103,12 @@ object IntentHelper {
         formattedId: String?,
         index: Int? = null,
         chart: DetailScreen? = null,
+        showDayOverview: Boolean = false,
     ) {
         activity.startActivity(
             Intent(activity, DetailsActivity::class.java).apply {
                 putExtra(DetailsActivity.KEY_FORMATTED_LOCATION_ID, formattedId)
+                if (showDayOverview) putExtra(DetailsActivity.KEY_SHOW_DAY_OVERVIEW, true)
                 if (index != null) {
                     putExtra(DetailsActivity.KEY_CURRENT_DAILY_INDEX, index)
                 }
@@ -127,12 +130,23 @@ object IntentHelper {
         )
     }
 
+    fun startRadarActivity(activity: Activity, location: Location) {
+        activity.startActivity(
+            Intent(activity, RadarActivity::class.java).apply {
+                putExtra(RadarActivity.KEY_LOCATION, location)
+            }
+        )
+    }
+
     fun buildSearchActivityIntent(activity: Activity): Intent {
         return Intent(activity, SearchActivity::class.java)
     }
 
-    fun startSettingsActivity(activity: Activity) {
-        activity.startActivity(Intent(activity, SettingsActivity::class.java))
+    fun startSettingsActivity(activity: Activity, locationId: String? = null) {
+        activity.startActivity(
+            Intent(activity, SettingsActivity::class.java)
+                .putExtra(SettingsActivity.KEY_WEATHER_SOURCES_LOCATION_ID, locationId)
+        )
     }
 
     fun startCardDisplayManageActivity(activity: Activity) {
@@ -169,13 +183,18 @@ object IntentHelper {
         )
     }
 
-    fun startWeatherProviderSettingsActivity(activity: Activity) {
+    fun startWeatherProviderSettingsActivity(activity: Activity, locationId: String? = null) {
         activity.startActivity(
             Intent(activity, SettingsActivity::class.java).apply {
                 putExtra(
                     SettingsActivity.KEY_SETTINGS_ACTIVITY_START_DESTINATION,
-                    SettingsScreenRouter.WeatherProviders.route
+                    if (locationId == null) {
+                        SettingsScreenRouter.WeatherProviders.route
+                    } else {
+                        SettingsScreenRouter.LocationWeatherProviders.route
+                    }
                 )
+                putExtra(SettingsActivity.KEY_WEATHER_SOURCES_LOCATION_ID, locationId)
             }
         )
     }

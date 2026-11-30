@@ -23,6 +23,7 @@ import android.view.View
 import androidx.annotation.CallSuper
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Daily
 import org.breezyweather.common.utils.helpers.AsyncHelper
 import org.breezyweather.ui.main.utils.MainModuleUtils
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
@@ -30,6 +31,8 @@ import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 abstract class AbstractMainViewHolder(
     view: View,
 ) : RecyclerView.ViewHolder(view) {
+    // Set by the selected-day adapter before binding. Home tiles use their usual live data.
+    internal var forecastDay: Daily? = null
     protected lateinit var context: Context
     protected var provider: ResourceProvider? = null
     protected var itemAnimationEnabled = false

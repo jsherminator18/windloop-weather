@@ -23,18 +23,21 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import breezyweather.data.location.LocationRepository
 import breezyweather.domain.location.model.Location
-import breezyweather.domain.source.SourceFeature
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import org.breezyweather.common.activities.BreezyActivity
@@ -69,9 +72,12 @@ class SettingsActivity : BreezyActivity() {
 
     @Inject lateinit var refreshHelper: RefreshHelper
 
+    @Inject lateinit var locationRepository: LocationRepository
+
     companion object {
         const val KEY_SETTINGS_ACTIVITY_START_DESTINATION =
             "SETTINGS_ACTIVITY_START_DESTINATION"
+        const val KEY_WEATHER_SOURCES_LOCATION_ID = "WEATHER_SOURCES_LOCATION_ID"
     }
 
     private val updateIntervalState = mutableStateOf(
@@ -302,15 +308,35 @@ class SettingsActivity : BreezyActivity() {
                     locationSources = sourceManager.getLocationSources()
                 )
             }
-            composable(SettingsScreenRouter.WeatherProviders.route) {
-                WeatherSourcesSettingsScreen(
-                    context = this@SettingsActivity,
-                    onNavigateBack = { onBack() },
-                    worldwideSources = sourceManager
-                        .getSupportedFeatureSources(SourceFeature.FORECAST, Location()),
-                    configurableSources = sourceManager.getConfigurableSources()
-                )
-            }
+            listOf(SettingsScreenRouter.WeatherProviders, SettingsScreenRouter.LocationWeatherProviders)
+                .forEach { destination ->
+                    composable(destination.route) {
+                        val editOverrides = destination == SettingsScreenRouter.LocationWeatherProviders
+                        val locationId = intent.getStringExtra(KEY_WEATHER_SOURCES_LOCATION_ID)
+                        val recommendationLocation by produceState<Location?>(null, locationId) {
+                            val requestedLocation = locationId?.let {
+                                locationRepository.getLocation(it, withParameters = false)
+                            }
+                            value = if (editOverrides) {
+                                requestedLocation
+                            } else {
+                                requestedLocation ?: locationRepository.getFirstLocation(withParameters = false)
+                            }
+                        }
+                        WeatherSourcesSettingsScreen(
+                            context = this@SettingsActivity,
+                            onNavigateBack = { onBack() },
+                            sourceManager = sourceManager,
+                            configurableSources = if (editOverrides) {
+                                persistentListOf()
+                            } else {
+                                sourceManager.getConfigurableSources()
+                            },
+                            recommendationLocation = recommendationLocation,
+                            editOverrides = editOverrides
+                        )
+                    }
+                }
             composable(SettingsScreenRouter.Debug.route) {
                 DebugSettingsScreen(
                     context = this@SettingsActivity,

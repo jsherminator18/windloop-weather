@@ -1,10 +1,10 @@
-# Windloop Weather Beta privacy policy
+# Windloop Weather privacy policy
 
-Windloop Weather Beta is a personal fork of Breezy Weather. The beta has no account service. The app makes weather, location, and map requests to the providers you use.
+Windloop Weather is a personal fork of Breezy Weather. The stable and beta apps have no account service. The app makes weather, location, and map requests to the providers you use.
 
 Optionally, it can access your approximate or precise location to find weather data for your position. This data is shared with weather sources. If you don’t want to share your location, you can deny permissions and choose a city manually.
 
-Beta releases are downloaded from GitHub Releases. The beta’s automatic release checker is currently disabled. [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+When you enable app update checks, Windloop contacts GitHub to check for new releases in your installed channel. This request does not include your saved locations or weather settings. [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 
 The icon packs feature (which allows you to customize weather icons) requires to list packages installed on your device. It will ignore all packages that don’t match one of these packs: Breezy Weather icon pack, Geometric Weather icon pack, Chronus icon pack. No data is collected, it is only processed at the moment it is needed.
 

@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
+import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.ui.common.widgets.slidingItem.SlidingItemTouchCallback
 import org.breezyweather.ui.main.MainActivityViewModel
@@ -93,7 +94,7 @@ class LocationItemTouchCallback(
                 if (mViewModel.loading.value) {
                     SnackbarHelper.showSnackbar(mActivity.getString(R.string.message_please_wait_refresh))
                 } else {
-                    mViewModel.openChooseWeatherSourcesDialog(location)
+                    IntentHelper.startWeatherProviderSettingsActivity(mActivity, location.formattedId)
                 }
             }
 

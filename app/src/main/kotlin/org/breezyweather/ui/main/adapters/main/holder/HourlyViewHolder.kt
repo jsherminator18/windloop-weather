@@ -29,6 +29,7 @@ import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.domain.weather.model.getHourlyForecastForDay
 import org.breezyweather.ui.common.adapters.ButtonAdapter
 import org.breezyweather.ui.common.widgets.trend.TrendLayoutManager
 import org.breezyweather.ui.common.widgets.trend.TrendRecyclerView
@@ -63,15 +64,18 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
 
         val weather = location.weather ?: return
 
-        if (weather.current?.hourlyForecast.isNullOrEmpty()) {
+        if (forecastDay != null || weather.current?.hourlyForecast.isNullOrEmpty()) {
             subtitle.visibility = View.GONE
         } else {
             subtitle.visibility = View.VISIBLE
             subtitle.text = weather.current?.hourlyForecast
         }
 
+        val hours = forecastDay?.let { day ->
+            weather.getHourlyForecastForDay(day.date, location.timeZone)
+        } ?: weather.nextHourlyForecast
         val trendAdapter = HourlyTrendAdapter(activity, trendRecyclerView).apply {
-            bindData(location)
+            bindData(location, hours)
         }
         val buttonList: MutableList<ButtonAdapter.Button> = trendAdapter.adapters.map {
             object : ButtonAdapter.Button {

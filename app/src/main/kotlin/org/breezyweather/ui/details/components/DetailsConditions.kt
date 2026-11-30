@@ -33,14 +33,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -65,6 +62,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import breezyweather.domain.location.model.Location
@@ -452,37 +450,23 @@ private fun TemperatureSwitcher(
     showRealTemp: Boolean,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         ToggleButton(
             checked = showRealTemp,
             onCheckedChange = { onRealTempSwitch(true) },
-            modifier = Modifier.weight(1f),
-            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
+            modifier = Modifier.weight(1f)
         ) {
-            if (showRealTemp) {
-                Icon(
-                    Icons.Filled.Check,
-                    contentDescription = stringResource(R.string.settings_enabled)
-                )
-                Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-            }
-            Text(stringResource(R.string.temperature_real))
+            Text(stringResource(R.string.temperature_real), textAlign = TextAlign.Center)
         }
         ToggleButton(
             checked = !showRealTemp,
             onCheckedChange = { onRealTempSwitch(false) },
-            modifier = Modifier.weight(1f),
-            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
+            modifier = Modifier.weight(1f)
         ) {
-            if (!showRealTemp) {
-                Icon(
-                    Icons.Filled.Check,
-                    contentDescription = stringResource(R.string.settings_enabled)
-                )
-                Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-            }
-            Text(stringResource(R.string.temperature_feels_like))
+            Text(stringResource(R.string.temperature_feels_like), textAlign = TextAlign.Center)
         }
     }
 }

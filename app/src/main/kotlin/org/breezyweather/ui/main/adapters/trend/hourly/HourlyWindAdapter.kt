@@ -26,6 +26,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.content.res.AppCompatResources
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Hourly
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.formatValue
@@ -45,7 +46,8 @@ import org.breezyweather.unit.speed.Speed.Companion.metersPerSecond
 class HourlyWindAdapter(
     activity: BreezyActivity,
     location: Location,
-) : AbsHourlyTrendAdapter(activity, location) {
+    hourlyForecast: List<Hourly> = location.weather!!.nextHourlyForecast,
+) : AbsHourlyTrendAdapter(activity, location, hourlyForecast) {
     private var mHighestWindSpeed = 15.metersPerSecond.inCentimetersPerSecond.toFloat() // TODO: Make this a const
     private var mHasNotableGusts = false
 
@@ -59,8 +61,8 @@ class HourlyWindAdapter(
         @SuppressLint("SetTextI18n, InflateParams")
         fun onBindView(activity: BreezyActivity, location: Location, position: Int) {
             val talkBackBuilder = StringBuilder()
-            super.onBindView(activity, location, talkBackBuilder, position)
-            val hourly = location.weather!!.nextHourlyForecast[position]
+            super.onBindView(activity, location, talkBackBuilder, position, hourlyForecast[position])
+            val hourly = hourlyForecast[position]
 
             if (hourly.wind?.isValid == true) {
                 talkBackBuilder
@@ -106,13 +108,15 @@ class HourlyWindAdapter(
             mPolylineAndHistogramView.setHistogramAlpha(1f)
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
-                onItemClicked(activity, location, bindingAdapterPosition, DetailScreen.TAG_WIND)
+                onItemClicked(
+                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_WIND
+                )
             }
         }
     }
 
     init {
-        location.weather!!.nextHourlyForecast
+        hourlyForecast
             .flatMap { listOfNotNull(it.wind?.speed?.value, it.wind?.gusts?.value) }
             .maxOrNull()
             ?.let {
@@ -120,7 +124,7 @@ class HourlyWindAdapter(
                     mHighestWindSpeed = it.toFloat()
                 }
             }
-        mHasNotableGusts = location.weather!!.nextHourlyForecast.any {
+        mHasNotableGusts = hourlyForecast.any {
             it.wind?.speed != null && it.wind?.gusts != null && it.wind!!.gusts!! > it.wind!!.speed!!
         }
     }
@@ -135,10 +139,10 @@ class HourlyWindAdapter(
     }
 
     override fun getItemCount(): Int {
-        return location.weather!!.nextHourlyForecast.size
+        return hourlyForecast.size
     }
 
-    override fun isValid(location: Location) = location.weather!!.nextHourlyForecast.any {
+    override fun isValid(location: Location) = hourlyForecast.any {
         it.wind?.speed != null
     }
 

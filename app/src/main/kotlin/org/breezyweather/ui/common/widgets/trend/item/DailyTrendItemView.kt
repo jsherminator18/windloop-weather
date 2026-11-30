@@ -52,6 +52,10 @@ class DailyTrendItemView @JvmOverloads constructor(
     }
     private var mWeekText: String? = null
     private var mDateText: String? = null
+    private var dayWindLabel: String? = null
+    private var nightWindLabel: String? = null
+    private var dayWindLabelTop = 0f
+    private var nightWindLabelTop = 0f
 
     @IntDef(INVISIBLE, GONE)
     internal annotation class IconVisibility
@@ -128,16 +132,20 @@ class DailyTrendItemView @JvmOverloads constructor(
             y += mIconSize.toFloat()
             y += iconMargin
         }
+        dayWindLabelTop = y
+        if (dayWindLabel != null) y += windLabelHeight
         var consumedHeight: Float = y
 
         // margin bottom.
         val marginBottom = context.dpToPx(TrendRecyclerView.ITEM_MARGIN_BOTTOM_DIP.toFloat())
-        consumedHeight += marginBottom
+        val nightWindHeight = if (nightWindLabel != null) windLabelHeight else 0f
+        nightWindLabelTop = height - marginBottom - nightWindHeight
+        consumedHeight += marginBottom + nightWindHeight
 
         // night icon.
         if (mNightIconDrawable != null || mMissingNightIconVisibility == INVISIBLE) {
             mNightIconLeft = (width - mIconSize) / 2f
-            mNightIconTop = height - marginBottom - iconMargin - mIconSize
+            mNightIconTop = nightWindLabelTop - iconMargin - mIconSize
             consumedHeight += mIconSize + 2 * iconMargin
         }
 
@@ -190,6 +198,16 @@ class DailyTrendItemView @JvmOverloads constructor(
             it.draw(canvas)
             canvas.restoreToCount(restoreCount)
         }
+        drawWindLabel(canvas, dayWindLabel, dayWindLabelTop, mSubTitleColor)
+        drawWindLabel(canvas, nightWindLabel, nightWindLabelTop, mSubTitleColor)
+    }
+
+    fun setWindLabels(day: String?, night: String?) {
+        val needsLayout = (dayWindLabel == null) != (day == null) || (nightWindLabel == null) != (night == null)
+        dayWindLabel = day
+        nightWindLabel = night
+        if (needsLayout) requestLayout()
+        invalidate()
     }
 
     fun setWeekText(weekText: String?) {

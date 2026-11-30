@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.Size
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Hourly
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.formatMeasure
@@ -46,7 +47,8 @@ class HourlyHumidityAdapter(
     location: Location,
     provider: ResourceProvider,
     private val temperatureUnit: TemperatureUnit,
-) : AbsHourlyTrendAdapter(activity, location) {
+    hourlyForecast: List<Hourly> = location.weather!!.nextHourlyForecast,
+) : AbsHourlyTrendAdapter(activity, location, hourlyForecast) {
     private val mResourceProvider: ResourceProvider = provider
     private val mDewPoints: Array<Float?>
     private var mHighestDewPoint: Float? = null
@@ -61,9 +63,8 @@ class HourlyHumidityAdapter(
 
         fun onBindView(activity: BreezyActivity, location: Location, position: Int) {
             val talkBackBuilder = StringBuilder()
-            super.onBindView(activity, location, talkBackBuilder, position)
-            val weather = location.weather!!
-            val hourly = weather.nextHourlyForecast[position]
+            super.onBindView(activity, location, talkBackBuilder, position, hourlyForecast[position])
+            val hourly = hourlyForecast[position]
             hourly.relativeHumidity?.let {
                 talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
                     .append(activity.getString(R.string.humidity))
@@ -126,7 +127,9 @@ class HourlyHumidityAdapter(
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 0.2f else 0.5f)
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
-                onItemClicked(activity, location, bindingAdapterPosition, DetailScreen.TAG_HUMIDITY)
+                onItemClicked(
+                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_HUMIDITY
+                )
             }
         }
 
@@ -149,12 +152,11 @@ class HourlyHumidityAdapter(
     }
 
     init {
-        val weather = location.weather!!
-        mDewPoints = arrayOfNulls(max(0, weather.nextHourlyForecast.size * 2 - 1))
+        mDewPoints = arrayOfNulls(max(0, hourlyForecast.size * 2 - 1))
         run {
             var i = 0
             while (i < mDewPoints.size) {
-                mDewPoints[i] = weather.nextHourlyForecast.getOrNull(i / 2)?.dewPoint?.value?.toFloat()
+                mDewPoints[i] = hourlyForecast.getOrNull(i / 2)?.dewPoint?.value?.toFloat()
                 i += 2
             }
         }
@@ -169,7 +171,7 @@ class HourlyHumidityAdapter(
                 i += 2
             }
         }
-        weather.nextHourlyForecast
+        hourlyForecast
             .forEach { hourly ->
                 hourly.dewPoint?.value?.let {
                     if (mHighestDewPoint == null || it > mHighestDewPoint!!) {
@@ -191,7 +193,7 @@ class HourlyHumidityAdapter(
         (holder as ViewHolder).onBindView(activity, location, position)
     }
 
-    override fun getItemCount() = location.weather!!.nextHourlyForecast.size
+    override fun getItemCount() = hourlyForecast.size
 
     override fun isValid(location: Location): Boolean {
         return mHighestDewPoint != null && mLowestDewPoint != null

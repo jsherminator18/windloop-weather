@@ -1,0 +1,224 @@
+/*
+ * This file is part of Breezy Weather.
+ *
+ * Breezy Weather is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published by the
+ * Free Software Foundation, version 3 of the License.
+ *
+ * Breezy Weather is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Breezy Weather. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package org.breezyweather.ui.radar.components
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import breezyweather.domain.location.model.Location
+import breezyweather.domain.radar.model.RadarInfo
+import breezyweather.domain.radar.model.RadarUrl
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import org.breezyweather.ui.radar.INITIAL_ZOOM_LEVEL
+import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.layers.CircleLayer
+import org.maplibre.compose.layers.RasterLayer
+import org.maplibre.compose.map.MapEvent
+import org.maplibre.compose.map.MapUiOptions
+import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.map.RenderStats
+import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.sources.GeoJsonData
+import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.sources.rememberRasterTileSource
+import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.TransitionOptions
+import org.maplibre.spatialk.geojson.Point
+import org.maplibre.spatialk.geojson.Position
+import kotlin.time.Duration
+
+private const val DEFAULT_RADAR_PALETTE = "6"
+private const val PLAYBACK_START_BUFFER_MILLIS = 1_500L
+
+internal fun RadarInfo.preferredRadarPalette(): String? {
+    val palettes = colorSchemes.orEmpty()
+    return palettes.firstOrNull { it.name.equals("NEXRAD Level III", ignoreCase = true) }?.replacePath
+        ?: palettes.firstOrNull {
+            it.replacePath != "255" &&
+                !it.name.contains("grayscale", ignoreCase = true) &&
+                !it.name.contains("black", ignoreCase = true)
+        }?.replacePath
+        ?: palettes.firstOrNull()?.replacePath
+}
+
+internal fun RadarUrl.withRadarPalette(palette: String?): String = url.replace(
+    "\$color",
+    palette ?: DEFAULT_RADAR_PALETTE
+)
+
+private val northUp = MapInteractions {
+    camera {
+        rotate { enabled = false }
+        pitch { enabled = false }
+    }
+}
+
+@Composable
+internal fun RadarMap(
+    location: Location?,
+    timeline: RadarTimelineState,
+    palette: String?,
+    isLightTheme: Boolean,
+    modifier: Modifier = Modifier,
+    opacity: Float = 0.8f,
+    interactive: Boolean = true,
+) {
+    val style = if (isLightTheme) "liberty" else "dark"
+    val center = Position(latitude = location?.latitude ?: 0.0, longitude = location?.longitude ?: 0.0)
+    val zoom = if (interactive) INITIAL_ZOOM_LEVEL.toDouble() else 7.5
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val context = LocalContext.current.applicationContext
+    val tileProvider = remember(context) { LibreWxrTileProvider.getInstance(context) }
+    val requested = timeline.frame?.withRadarPalette(palette)
+    val playbackFrames = timeline.playbackFrames
+    val playbackUrls = remember(playbackFrames, palette) {
+        playbackFrames.map { it.withRadarPalette(palette) }.distinct()
+    }
+    key(style) {
+        var displayed by remember(timeline, palette) { mutableStateOf(requested) }
+        var loaded by remember(timeline, palette) { mutableStateOf(emptySet<String>()) }
+        var playbackStarted by remember(timeline, palette, timeline.playing) { mutableStateOf(false) }
+        val buffered = buildList {
+            if (timeline.playing) addAll(playbackUrls)
+            add(displayed)
+            add(requested)
+        }.filterNotNull().distinct()
+        val mapState = rememberMapState(
+            runtime = tileProvider.runtime,
+            baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/$style"),
+            initialCameraPosition = CameraPosition(center = center, zoom = zoom)
+        ) {
+            for (url in buffered) {
+                key(url) {
+                    RasterLayer(
+                        id = radarLayerId(url),
+                        source = rememberRasterTileSource(tiles = listOf(url), tileSize = 256),
+                        // A nonzero opacity lets the engine fetch tiles before the frame is shown.
+                        opacity = const(if (url == displayed) opacity else 0.001f),
+                        opacityTransition = TransitionOptions(duration = Duration.ZERO),
+                        fadeDuration = const(Duration.ZERO)
+                    )
+                }
+            }
+            if (location?.isUsable == true) {
+                val marker = remember(center) { GeoJsonData.Features(Point(center)) }
+                CircleLayer(
+                    id = "radar-location-dot",
+                    source = rememberGeoJsonSource(data = marker),
+                    color = const(if (isLightTheme) Color(0xFF627887) else Color(0xFF8298A6)),
+                    radius = const(3.dp)
+                )
+            }
+        }
+        LaunchedEffect(mapState, buffered) {
+            loaded = loaded.intersect(buffered.toSet())
+            mapState.events.collect { event ->
+                when {
+                    event is MapEvent.CameraMoveStarted -> loaded = emptySet()
+                    event == MapEvent.Idle ||
+                        (event is MapEvent.FrameRendered && event.stats?.mode == RenderStats.Mode.Full) -> {
+                        if (buffered.all { mapState.style.layers[radarLayerId(it)] != null }) {
+                            loaded = buffered.toSet()
+                        }
+                    }
+                }
+            }
+        }
+        if (interactive) {
+            val prefetchUrls = if (timeline.playing) playbackUrls.asReversed() else listOfNotNull(requested)
+            LaunchedEffect(mapState, prefetchUrls, lifecycle) {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    snapshotFlow {
+                        if (mapState.isCameraMoving || loaded.isEmpty()) {
+                            emptyList()
+                        } else {
+                            val camera = mapState.cameraPosition
+                            mapState.getVisibleBounds()
+                                ?.let { nearbyRadarTiles(it, camera.center, camera.zoom) }
+                                .orEmpty()
+                        }
+                    }.collectLatest { tiles ->
+                        if (tiles.isNotEmpty()) {
+                            delay(300)
+                            tileProvider.prefetch(prefetchUrls, tiles)
+                        }
+                    }
+                }
+            }
+        }
+        // During playback, render each installed layer as its viewport tiles arrive.
+        // A manual seek still keeps the last frame visible until the selected frame has loaded.
+        val requestedLayerInstalled = requested?.let { mapState.style.layers[radarLayerId(it)] } != null
+        val canShowRequested = requested == null || requested in loaded || (playbackStarted && requestedLayerInstalled)
+        LaunchedEffect(requested, canShowRequested) {
+            if (canShowRequested) displayed = requested
+        }
+        LaunchedEffect(timeline, timeline.playing, palette, lifecycle) {
+            if (timeline.playing) {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    try {
+                        if (!playbackStarted && !loaded.containsAll(playbackUrls)) {
+                            timeline.buffering = true
+                            withTimeoutOrNull(PLAYBACK_START_BUFFER_MILLIS) {
+                                snapshotFlow { loaded.containsAll(playbackUrls) }.first { it }
+                            }
+                            timeline.buffering = false
+                        }
+                        playbackStarted = true
+
+                        while (timeline.playing) {
+                            delay(timeline.playbackDelayMillis)
+                            timeline.advance()
+                        }
+                    } finally {
+                        timeline.buffering = false
+                    }
+                }
+            }
+        }
+        LaunchedEffect(center, zoom) {
+            mapState.animateCamera(CameraUpdate(center = center, zoom = zoom))
+        }
+        MaplibreMap(
+            modifier = modifier,
+            state = mapState,
+            interactions = if (interactive) northUp else MapInteractions.None,
+            uiOptions = if (interactive) MapUiOptions.Standard else MapUiOptions.None,
+            overlay = {}
+        )
+    }
+}
+
+private fun radarLayerId(url: String): String = "radar-frame-${url.hashCode().toUInt()}"

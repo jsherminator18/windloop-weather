@@ -18,6 +18,7 @@ package org.breezyweather.background.updater.data
 
 import retrofit2.http.GET
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /**
  * Open-Meteo API
@@ -28,4 +29,12 @@ interface GithubApi {
         @Path("org") org: String,
         @Path("repository") repository: String,
     ): GithubRelease
+
+    @GET("repos/{org}/{repository}/releases")
+    suspend fun getReleases(
+        @Path("org") org: String,
+        @Path("repository") repository: String,
+        @Query("per_page") perPage: Int = 100,
+        @Query("page") page: Int,
+    ): List<GithubRelease>
 }

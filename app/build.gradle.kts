@@ -17,19 +17,35 @@ plugins {
     id("com.mikepenz.aboutlibraries.plugin.android")
 }
 
+val windloopChannel = providers.environmentVariable("WINDLOOP_CHANNEL").orElse("beta").get()
+require(windloopChannel in setOf("stable", "beta")) { "Unknown Windloop release channel" }
+val windloopVersionCode = providers.environmentVariable("WINDLOOP_VERSION_CODE").orNull?.let {
+    requireNotNull(it.toIntOrNull()?.takeIf { code -> code in 60205..2100000000 }) { "Invalid Windloop version code" }
+}
+val windloopStable = windloopChannel == "stable"
+
 val supportedAbi = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 
 configure<ApplicationExtension> {
     namespace = "org.breezyweather"
 
     defaultConfig {
-        applicationId = "org.breezyweather"
-        versionCode = 60203
+        applicationId = if (windloopStable) {
+            "io.github.jsherminator18.windloopweather"
+        } else {
+            "io.github.jsherminator18.weatherradarpreview"
+        }
+        versionCode = windloopVersionCode ?: 60204
         versionName = "6.2.3"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
         buildConfigField("boolean", "IS_BREEZY", "${Config.isBreezy}")
+        buildConfigField(
+            "String",
+            "WINDLOOP_UPDATE_CHANNEL",
+            "\"${if (windloopVersionCode != null) windloopChannel else ""}\""
+        )
 
         multiDexEnabled = true
         ndk {
@@ -108,7 +124,7 @@ configure<ApplicationExtension> {
                     }
             } else {
                 globalProperties.getProperty("app.source_code_link")?.takeIf { it.startsWith("https://") }
-                    ?.let { prop -> "\"$prop\"" }
+                    ?.let { prop -> "\"${if (windloopStable) prop.replace("/tree/radar-dev", "/tree/main") else prop}\"" }
                     ?: run {
                         logger.error(
                             "Missing app.source_code_link property! Please set this property in gradle.properties to a link where the source code of your app can be viewed"
@@ -239,6 +255,11 @@ configure<ApplicationExtension> {
         )
         it.buildConfigField(
             "String",
+            "DEFAULT_RADAR_SOURCE",
+            "\"${localProperties.getProperty("breezy.source.default_radar") ?: "librewxr"}\""
+        )
+        it.buildConfigField(
+            "String",
             "ACCU_WEATHER_KEY",
             "\"${localProperties.getProperty("breezy.accu.key") ?: ""}\""
         )
@@ -359,6 +380,7 @@ configure<ApplicationExtension> {
                 res.directories += "src/res_breezy"
             } else {
                 res.directories += "src/res_fork"
+                res.directories += if (windloopStable) "src/res_fork_stable" else "src/res_fork_beta"
             }
         }
         getByName("freenet") {
@@ -368,6 +390,7 @@ configure<ApplicationExtension> {
                 res.directories += "src/res_breezy"
             } else {
                 res.directories += "src/res_fork"
+                res.directories += if (windloopStable) "src/res_fork_stable" else "src/res_fork_beta"
             }
         }
     }
@@ -538,6 +561,11 @@ dependencies {
     // utils.
     implementation(libs.suncalc)
     implementation(libs.aboutLibraries)
+
+    // map
+    // implementation(libs.maplibre.sdk)
+    implementation(libs.maplibre.compose)
+    runtimeOnly(libs.maplibre.compose.runtime.vulkan)
 
     // Allows reflection of the relative time class to pass Locale as parameter
     implementation(libs.restrictionBypass)

@@ -47,7 +47,13 @@ class VisibilityViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
 
         val talkBackBuilder = StringBuilder(context.getString(R.string.visibility))
 
-        location.weather!!.current?.visibility?.let { visibility ->
+        val day = forecastDay
+        val visibility = if (day != null) {
+            day.visibility?.let { it.average ?: it.min ?: it.max }
+        } else {
+            location.weather!!.current?.visibility
+        }
+        visibility?.let { visibility ->
             visibilityValueView.text = UnitUtils.formatUnitsHalfSize(
                 visibility.formatMeasure(context)
             )

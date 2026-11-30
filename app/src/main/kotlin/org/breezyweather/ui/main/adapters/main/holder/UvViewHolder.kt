@@ -50,31 +50,37 @@ class UvViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     ) {
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
-        val talkBackBuilder = StringBuilder(context.getString(R.string.uv_index))
+        val weather = location.weather!!
+        val day = forecastDay
+        val uv = (if (day != null) day.uV else weather.current?.uV)?.takeIf { it.index != null }
+        val unavailable = context.getString(R.string.uv_index_unavailable)
         sunShapeView.setImageDrawable(
             AppCompatResources.getDrawable(
                 context,
-                location.weather!!.current?.uV?.getShape() ?: R.drawable.uv_unknown
+                uv?.getShape() ?: R.drawable.uv_unknown
             )
         )
-        uvIndexValueView.text = location.weather!!.current?.uV?.index?.roundToInt()
+        uvIndexValueView.text = uv?.index?.roundToInt()
             ?.format(decimals = 0, locale = context.currentLocale)
-            ?: "-"
-        uvIndexLevelView.text = location.weather!!.current?.uV?.getLevel(context) ?: "-"
+            ?: "—"
+        uvIndexLevelView.text = uv?.getLevel(context) ?: unavailable
 
-        location.weather!!.current?.uV?.getContentDescription(context)?.let {
-            talkBackBuilder.append(context.getString(R.string.colon_separator))
-            talkBackBuilder.append(it)
-        }
+        itemView.contentDescription = context.getString(R.string.uv_index) +
+            context.getString(R.string.colon_separator) + (uv?.getContentDescription(context) ?: unavailable)
 
-        itemView.contentDescription = talkBackBuilder.toString()
-        itemView.setOnClickListener {
-            IntentHelper.startDailyWeatherActivity(
-                context as BreezyActivity,
-                location.formattedId,
-                location.weather!!.todayIndex,
-                DetailScreen.TAG_UV_INDEX
-            )
+        val hasUvDetails = DetailScreen.TAG_UV_INDEX in DetailScreen.toDetailScreenList(location)
+        if (hasUvDetails) {
+            itemView.setOnClickListener {
+                IntentHelper.startDailyWeatherActivity(
+                    activity,
+                    location.formattedId,
+                    weather.todayIndex,
+                    DetailScreen.TAG_UV_INDEX
+                )
+            }
+        } else {
+            itemView.setOnClickListener(null)
         }
+        itemView.isClickable = hasUvDetails
     }
 }

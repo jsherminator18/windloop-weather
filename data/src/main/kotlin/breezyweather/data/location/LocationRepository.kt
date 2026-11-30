@@ -238,7 +238,11 @@ class LocationRepository(
         }
     }
 
-    suspend fun update(location: Location, oldFormattedId: String? = null): Boolean {
+    suspend fun update(
+        location: Location,
+        oldFormattedId: String? = null,
+        preserveWeatherSources: Boolean = false,
+    ): Boolean {
         return try {
             handler.await(inTransaction = true) {
                 if (oldFormattedId != null && oldFormattedId != location.formattedId) {
@@ -246,6 +250,12 @@ class LocationRepository(
                         oldFormattedId = oldFormattedId,
                         newFormattedId = location.formattedId
                     )
+                }
+                val weatherSources = if (preserveWeatherSources) {
+                    locationsQueries.getLocationById(location.formattedId, LocationMapper::mapLocation)
+                        .executeAsOneOrNull() ?: return@await false
+                } else {
+                    location
                 }
                 locationsQueries.update(
                     formattedId = location.formattedId,
@@ -266,21 +276,21 @@ class LocationRepository(
                     admin4Code = location.admin4Code,
                     city = location.city,
                     district = location.district,
-                    weatherSource = location.forecastSource,
-                    currentSource = location.currentSource,
-                    airQualitySource = location.airQualitySource,
-                    pollenSource = location.pollenSource,
-                    minutelySource = location.minutelySource,
-                    alertSource = location.alertSource,
-                    normalsSource = location.normalsSource,
+                    weatherSource = weatherSources.forecastSource,
+                    currentSource = weatherSources.currentSource,
+                    airQualitySource = weatherSources.airQualitySource,
+                    pollenSource = weatherSources.pollenSource,
+                    minutelySource = weatherSources.minutelySource,
+                    alertSource = weatherSources.alertSource,
+                    normalsSource = weatherSources.normalsSource,
                     reverseGeocodingSource = location.reverseGeocodingSource,
                     currentPosition = location.isCurrentPosition,
                     needsGeocodeRefresh = location.needsGeocodeRefresh,
                     backgroundWeatherKind = null, // TODO: Deprecated
                     backgroundDayNightType = null // TODO: Deprecated
                 )
+                true
             }
-            true
         } catch (e: Exception) {
             Log.e("BreezyWeather", e.toString())
             false

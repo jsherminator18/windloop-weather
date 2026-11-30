@@ -142,6 +142,11 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         viewModel.updateLocationFromBackground(location)
     }
 
+    private val requestPermissionToAddCurrentLocation =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            viewModel.addCurrentLocation()
+        }
+
     private val openSearchActivity =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == RESULT_OK && it.data != null) {
@@ -151,14 +156,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
                     SearchActivity.KEY_LOCATION,
                     Location::class.java
                 )
-                if (location != null) {
-                    if (viewModel.locationExists(location)) {
-                        SnackbarHelper.showSnackbar(getString(R.string.location_message_already_exists))
-                    } else {
-                        viewModel.addLocation(location, null, this)
-                        SnackbarHelper.showSnackbar(getString(R.string.location_message_added))
-                    }
-                }
+                location?.let(viewModel::addNewLocation)
             }
         }
 
@@ -257,6 +255,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
             findHomeFragment()?.updateViews()
 
             viewModel.refreshBackgroundViews(viewModel.validLocationList.value)
+            viewModel.checkToUpdate()
         }
     }
 
@@ -495,9 +494,6 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
                                     updateLocation(newLocation)
                                 }
                                 _dialogPerLocationSettingsOpen.value = false
-                            },
-                            locationExists = { loc: Location ->
-                                viewModel.locationExists(loc)
                             }
                         )
                     },
@@ -794,7 +790,13 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
             return
         }
 
-        if (isOrWillManagementFragmentVisible) {
+        val managementVisible = isOrWillManagementFragmentVisible
+        findHomeFragment()?.view?.importantForAccessibility = if (managementVisible) {
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        } else {
+            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
+        if (managementVisible) {
             findManagementFragment()?.setSystemBarStyle()
         } else {
             findHomeFragment()?.setSystemBarStyle()
@@ -825,6 +827,8 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         get() = binding.drawerLayout?.isVisible ?: false
 
     fun setManagementFragmentVisibility(visible: Boolean) {
+        if (!visible && viewModel.validLocationList.value.isEmpty()) return
+
         val drawerLayout = binding.drawerLayout
         if (drawerLayout != null) {
             drawerLayout.isUnfold = visible
@@ -836,24 +840,28 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
             return
         }
 
-        val transaction = supportFragmentManager
-            .beginTransaction()
-            .setCustomAnimations(
-                if (isRtl) R.anim.slide_in_right else R.anim.slide_in_left,
-                if (isRtl) R.anim.slide_out_left else R.anim.slide_out_right,
-                if (isRtl) R.anim.slide_in_left else R.anim.slide_in_right,
-                if (isRtl) R.anim.slide_out_right else R.anim.slide_out_left
-            )
+        val showAsDrawer = viewModel.validLocationList.value.isNotEmpty()
+        val transaction = supportFragmentManager.beginTransaction().apply {
+            if (showAsDrawer) {
+                // PushedManagementFragment animates the panel and scrim separately.
+                setCustomAnimations(android.R.anim.fade_in, 0, 0, android.R.anim.fade_out)
+            } else {
+                setCustomAnimations(
+                    if (isRtl) R.anim.slide_in_right else R.anim.slide_in_left,
+                    if (isRtl) R.anim.slide_out_left else R.anim.slide_out_right,
+                    if (isRtl) R.anim.slide_in_left else R.anim.slide_in_right,
+                    if (isRtl) R.anim.slide_out_right else R.anim.slide_out_left
+                )
+            }
+        }
             .add(
                 R.id.fragment,
-                PushedManagementFragment.getInstance(),
+                PushedManagementFragment.getInstance(showAsDrawer),
                 TAG_FRAGMENT_MANAGEMENT
             )
             .addToBackStack(null)
 
-        findHomeFragment()?.let {
-            transaction.hide(it)
-        }
+        if (!showAsDrawer) findHomeFragment()?.let { transaction.hide(it) }
 
         transaction.commit()
     }
@@ -886,21 +894,20 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         }
     }
 
-    override fun onOpenInOtherAppIconClicked() {
-        viewModel.currentLocation.value?.location?.let {
-            try {
-                IntentHelper.startBreezyActivity(this@MainActivity, it)
-            } catch (ignored: Exception) {
-                SnackbarHelper.showSnackbar(getString(R.string.action_open_in_other_app_no_app))
-            }
-        }
-    }
-
     override fun onManageIconClicked() {
         setManagementFragmentVisibility(!isOrWillManagementFragmentVisible)
     }
 
     // management fragment callback.
+
+    override fun onAddCurrentLocationClicked() {
+        val permissions = viewModel.getLocatePermissionList(this).filter(::isEssentialLocationPermission)
+        if (permissions.isNotEmpty() && permissions.none { hasPermission(it) }) {
+            requestPermissionToAddCurrentLocation.launch(permissions.toTypedArray())
+        } else {
+            viewModel.addCurrentLocation()
+        }
+    }
 
     override fun onSearchBarClicked() {
         openSearchActivity.launch(

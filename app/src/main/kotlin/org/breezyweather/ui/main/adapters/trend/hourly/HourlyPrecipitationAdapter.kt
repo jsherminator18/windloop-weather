@@ -22,6 +22,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Hourly
 import breezyweather.domain.weather.model.Precipitation
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
@@ -46,7 +47,8 @@ class HourlyPrecipitationAdapter(
     activity: BreezyActivity,
     location: Location,
     provider: ResourceProvider,
-) : AbsHourlyTrendAdapter(activity, location) {
+    hourlyForecast: List<Hourly> = location.weather!!.nextHourlyForecast,
+) : AbsHourlyTrendAdapter(activity, location, hourlyForecast) {
     private val mResourceProvider: ResourceProvider = provider
     private var mHighestPrecipitation = Precipitation.PRECIPITATION_HOURLY_HEAVY.millimeters.inMicrometers.toFloat()
 
@@ -59,9 +61,8 @@ class HourlyPrecipitationAdapter(
 
         fun onBindView(activity: BreezyActivity, location: Location, position: Int) {
             val talkBackBuilder = StringBuilder(activity.getString(R.string.tag_precipitation))
-            super.onBindView(activity, location, talkBackBuilder, position)
-            val weather = location.weather!!
-            val hourly = weather.nextHourlyForecast[position]
+            super.onBindView(activity, location, talkBackBuilder, position, hourlyForecast[position])
+            val hourly = hourlyForecast[position]
 
             hourlyItem.setIconDrawable(
                 hourly.weatherCode?.let {
@@ -115,13 +116,15 @@ class HourlyPrecipitationAdapter(
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 1f else 0.5f)
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
-                onItemClicked(activity, location, bindingAdapterPosition, DetailScreen.TAG_PRECIPITATION)
+                onItemClicked(
+                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_PRECIPITATION
+                )
             }
         }
     }
 
     init {
-        location.weather!!.nextHourlyForecast
+        hourlyForecast
             .mapNotNull { it.precipitation?.total }
             .maxOrNull()
             ?.let {
@@ -141,10 +144,10 @@ class HourlyPrecipitationAdapter(
     }
 
     override fun getItemCount(): Int {
-        return location.weather!!.nextHourlyForecast.size
+        return hourlyForecast.size
     }
 
-    override fun isValid(location: Location) = location.weather!!.nextHourlyForecast.any {
+    override fun isValid(location: Location) = hourlyForecast.any {
         it.precipitation?.total != null
     }
 

@@ -192,7 +192,12 @@ class AccuService @Inject constructor(
                 details = true,
                 metric = metric
             ).onErrorResumeNext {
-                failedFeatures[SourceFeature.FORECAST] = it
+                if (SourceFeature.FORECAST in requestedFeatures) {
+                    failedFeatures[SourceFeature.FORECAST] = it
+                }
+                if (SourceFeature.POLLEN in requestedFeatures) {
+                    failedFeatures[SourceFeature.POLLEN] = it
+                }
                 Observable.just(AccuForecastDailyResult())
             }
         } else {

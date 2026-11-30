@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+while read -r local_ref local_sha remote_ref _; do
+    if [[ "$remote_ref" != refs/heads/radar-dev || "$local_ref" == '(delete)' ]]; then
+        continue
+    fi
+
+    if [[ "$(git rev-parse HEAD)" != "$local_sha" || -n "$(git status --porcelain)" ]]; then
+        printf '%s\n' 'Check out the radar commit being pushed and make its working tree clean so the local check tests the exact commit.' >&2
+        exit 1
+    fi
+
+    printf '%s\n' 'Checking Windloop Weather Beta before pushing to GitHub.' >&2
+    bash scripts/check-radar-preview.sh < /dev/null >&2
+done

@@ -1,0 +1,143 @@
+name: Windloop Weather APK
+
+on:
+  push:
+    branches:
+      - radar-dev
+    tags:
+      - windloop-beta-*
+      - windloop-v*
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    outputs:
+      asset: ${{ steps.channel.outputs.asset }}
+      channel: ${{ steps.channel.outputs.channel }}
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select release channel
+        id: channel
+        run: |
+          channel=beta
+          asset=windloop-weather-beta
+          version_code=
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            case "$GITHUB_REF_NAME" in
+              windloop-beta-*) version_code=${GITHUB_REF_NAME#windloop-beta-}; branch=radar-dev ;;
+              windloop-v*) version_code=${GITHUB_REF_NAME#windloop-v}; branch=main; channel=stable; asset=windloop-weather ;;
+              *) exit 1 ;;
+            esac
+            if [[ ! "$version_code" =~ ^[1-9][0-9]{0,9}$ ]]; then
+              echo "A release tag must end in a numeric Android version code."
+              exit 1
+            fi
+            git merge-base --is-ancestor HEAD "origin/$branch"
+          fi
+          echo "WINDLOOP_CHANNEL=$channel" >> "$GITHUB_ENV"
+          echo "WINDLOOP_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+
+      - name: Set toolchain and cache paths
+        run: |
+          echo "BREEZY_ANDROID_DIR=$RUNNER_TEMP/breezy-android" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/breezy-android/gradle" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-read-only: false
+
+      - name: Package and verify the APK
+        env:
+          WINDLOOP_KEYSTORE_BASE64: ${{ github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_BASE64 || '' }}
+          WINDLOOP_KEYSTORE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_PASSWORD || '' }}
+        run: bash scripts/package-radar-preview.sh
+
+      - name: Upload universal APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.channel.outputs.asset }}
+          path: app/build/outputs/apk/basic/release/${{ steps.channel.outputs.asset }}.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Check live radar services
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import json
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlparse
+          from urllib.request import urlopen
+
+          def check_librewxr():
+              with urlopen("https://api.librewxr.net/public/weather-maps.json", timeout=20) as response:
+                  metadata = json.load(response)
+              frames = metadata["radar"]["past"]
+              if not frames:
+                  raise SystemExit("LibreWXR returned no historical radar frames")
+              host = metadata["host"]
+              path = frames[-1]["path"]
+              if urlparse(host).netloc != "api.librewxr.net" or not path.startswith("/v2/radar/"):
+                  raise SystemExit("Unexpected LibreWXR tile host or path")
+              print(f"LibreWXR returned {len(frames)} historical frames")
+              with urlopen(f"{host}{path}/256/8/75/96/10/1_0.png", timeout=20) as response:
+                  if response.read(8) != b"\x89PNG\r\n\x1a\n":
+                      raise SystemExit("LibreWXR did not return a PNG radar tile")
+              print("LibreWXR served a historical radar tile")
+
+          def check_openfreemap():
+              with urlopen("https://tiles.openfreemap.org/styles/liberty", timeout=20) as response:
+                  if not json.load(response).get("sources"):
+                      raise SystemExit("OpenFreeMap returned a style without sources")
+              print("OpenFreeMap served the base map style")
+
+          for provider, check in (("LibreWXR", check_librewxr), ("OpenFreeMap", check_openfreemap)):
+              try:
+                  check()
+              except HTTPError as error:
+                  print(f"::warning::{provider} live check received HTTP {error.code} from the provider endpoint.")
+              except (URLError, ConnectionError, TimeoutError) as error:
+                  print(f"::warning::{provider} live check could not connect ({type(error).__name__}).")
+          PY
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified APK
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ${{ needs.build.outputs.asset }}
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_CHANNEL: ${{ needs.build.outputs.channel }}
+          RELEASE_ASSET: ${{ needs.build.outputs.asset }}.apk
+        run: |
+          flags=()
+          title="Windloop Weather ${RELEASE_TAG#windloop-v}"
+          if [[ "$RELEASE_CHANNEL" == beta ]]; then
+            flags+=(--prerelease)
+            title="Windloop Weather Beta ${RELEASE_TAG#windloop-beta-}"
+          fi
+          sha256sum "$RELEASE_ASSET" > "$RELEASE_ASSET.sha256"
+          gh release create "$RELEASE_TAG" "$RELEASE_ASSET" "$RELEASE_ASSET.sha256" \
+            --verify-tag "${flags[@]}" --title "$title" \
+            --notes "Download and open \`$RELEASE_ASSET\` on Android. Updates preserve settings for installs signed with the permanent Windloop key."

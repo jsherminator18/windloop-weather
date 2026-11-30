@@ -35,6 +35,7 @@ import org.breezyweather.common.source.LocationSource
 import org.breezyweather.common.source.NonFreeNetSource
 import org.breezyweather.common.source.PollenIndexSource
 import org.breezyweather.common.source.PreferencesParametersSource
+import org.breezyweather.common.source.RadarSource
 import org.breezyweather.common.source.RemovedSource
 import org.breezyweather.common.source.ReverseGeocodingSource
 import org.breezyweather.common.source.Source
@@ -52,6 +53,7 @@ import org.breezyweather.sources.atmo.AtmoGrandEstService
 import org.breezyweather.sources.atmo.AtmoHdfService
 import org.breezyweather.sources.atmo.AtmoSudService
 import org.breezyweather.sources.baiduip.BaiduIPLocationService
+import org.breezyweather.sources.blitzortung.BlitzortungService
 import org.breezyweather.sources.bmd.BmdService
 import org.breezyweather.sources.bmkg.BmkgService
 import org.breezyweather.sources.breezytz.BreezyTimeZoneService
@@ -97,6 +99,7 @@ import org.breezyweather.sources.ipsb.IpSbLocationService
 import org.breezyweather.sources.jma.JmaService
 import org.breezyweather.sources.knmi.KnmiService
 import org.breezyweather.sources.lhmt.LhmtService
+import org.breezyweather.sources.librewxr.LibreWxrService
 import org.breezyweather.sources.lvgmc.LvgmcService
 import org.breezyweather.sources.meteoam.MeteoAmService
 import org.breezyweather.sources.meteolux.MeteoLuxService
@@ -121,7 +124,9 @@ import org.breezyweather.sources.recosante.RecosanteService
 import org.breezyweather.sources.smg.SmgService
 import org.breezyweather.sources.smhi.SmhiService
 import org.breezyweather.sources.veduris.VedurIsService
+import org.breezyweather.sources.windy.WindyService
 import org.breezyweather.sources.wmosevereweather.WmoSevereWeatherService
+import org.breezyweather.sources.wundermap.WunderMapService
 import java.text.Collator
 import javax.inject.Inject
 
@@ -139,6 +144,7 @@ class SourceManager @Inject constructor(
     atmoHdfService: AtmoHdfService,
     atmoSudService: AtmoSudService,
     baiduIPService: BaiduIPLocationService,
+    blitzortungService: BlitzortungService,
     bmdService: BmdService,
     bmkgService: BmkgService,
     breezyTimeZoneService: BreezyTimeZoneService,
@@ -174,6 +180,7 @@ class SourceManager @Inject constructor(
     jmaService: JmaService,
     knmiService: KnmiService,
     lhmtService: LhmtService,
+    libreWxrService: LibreWxrService,
     lvgmcService: LvgmcService,
     maliMeteoService: MaliMeteoService,
     meteoAmService: MeteoAmService,
@@ -206,7 +213,9 @@ class SourceManager @Inject constructor(
     smhiService: SmhiService,
     ssmsService: SsmsService,
     vedurIsService: VedurIsService,
+    windyService: WindyService,
     wmoSevereWeatherService: WmoSevereWeatherService,
+    wunderMapService: WunderMapService,
 ) {
     // Location sources
     private val locationSourceList = persistentListOf(
@@ -311,6 +320,13 @@ class SourceManager @Inject constructor(
         gadgetbridgeService
     )
 
+    private val radarSourceList = persistentListOf(
+        blitzortungService,
+        libreWxrService,
+        windyService,
+        wunderMapService
+    )
+
     private val timeZoneSource = breezyTimeZoneService
 
     // The order of this list is preserved in "source chooser" dialogs
@@ -330,6 +346,7 @@ class SourceManager @Inject constructor(
                 }
         )
         addAll(broadcastSourceList)
+        addAll(radarSourceList)
     }.toImmutableList()
 
     fun getSource(id: String): Source? = sourceList.firstOrNull { it.id == id }
@@ -401,6 +418,17 @@ class SourceManager @Inject constructor(
         }
     }
 
+    // Radar
+    fun getRadarSources(): ImmutableList<RadarSource> = sourceList
+        .filterIsInstance<RadarSource>()
+        .toImmutableList()
+
+    fun getRadarSource(id: String): RadarSource? = getRadarSources()
+        .firstOrNull { it.id == id }
+
+    fun getRadarSourceOrDefault(id: String): RadarSource = getRadarSource(id)
+        ?: getRadarSource(BuildConfig.DEFAULT_RADAR_SOURCE)!!
+
     // Configurables sources
     fun getConfigurableSources(): ImmutableList<ConfigurableSource> = sourceList
         .filterIsInstance<ConfigurableSource>()
@@ -444,48 +472,11 @@ class SourceManager @Inject constructor(
             .toImmutableList()
     }
 
-    fun getSupportedFeatureSources(
-        feature: SourceFeature? = null,
-        location: Location? = null,
-        // Optional id of the source that will always be taken, even if not matching the criteria
-        sourceException: String? = null,
-    ): ImmutableList<FeatureSource> = getFeatureSources()
-        .filter {
-            it.id != "naturalearth" && (
-                it.id == sourceException ||
-                    (
-                        it !is RemovedSource && (
-                            feature == null ||
-                                (
-                                    it.supportedFeatures.containsKey(feature) &&
-                                        (
-                                            location == null ||
-                                                (location.isCurrentPosition && !location.isUsable) ||
-                                                it.isFeatureSupportedForLocation(location, feature)
-                                            )
-                                    )
-                            )
-                        )
-                )
+    fun getSupportedFeatureSources(feature: SourceFeature): ImmutableList<FeatureSource> =
+        getFeatureSources().filter {
+            it.id != "naturalearth" && it.id != "debug" &&
+                it !is RemovedSource && feature in it.supportedFeatures
         }.toImmutableList()
-
-    /**
-     * Best source is determined using the priority given by sources, excluding unconfigured and restricted sources
-     */
-    fun getBestSourceForFeature(
-        location: Location,
-        feature: SourceFeature,
-    ): FeatureSource? {
-        return getSupportedFeatureSources(feature, location)
-            .filter {
-                it !is RemovedSource &&
-                    it.isFeatureSupportedForLocation(location, feature) &&
-                    it.getFeaturePriorityForLocation(location, feature) > PRIORITY_NONE &&
-                    (it !is ConfigurableSource || (it.isConfigured && !it.isRestricted)) &&
-                    (BuildConfig.FLAVOR != "freenet" || it !is NonFreeNetSource)
-            }
-            .maxByOrNull { it.getFeaturePriorityForLocation(location, feature) }
-    }
 
     /**
      * For air quality, default source is Open-Meteo (except India due to different times from the preselected IMD forecast)
@@ -498,7 +489,7 @@ class SourceManager @Inject constructor(
      * - In China: no normals source, due to firewall
      * For other cases, default source is Open-Meteo
      */
-    fun getDefaultSourceForFeature(
+    private fun getDefaultSourceForFeature(
         location: Location,
         feature: SourceFeature,
     ): FeatureSource? {
@@ -536,21 +527,59 @@ class SourceManager @Inject constructor(
             }
 
             else -> getWeatherSource("openmeteo")
-        }
+        }?.takeIf { it !is ConfigurableSource || it.isConfigured }
     }
 
-    fun getBestSourceForFeatureOrDefault(
+    fun isWeatherSourceConfigured(source: FeatureSource): Boolean =
+        (source !is ConfigurableSource || source.isConfigured) &&
+            (BuildConfig.FLAVOR != "freenet" || source !is NonFreeNetSource)
+
+    fun resolvePreferredWeatherSource(
         location: Location,
         feature: SourceFeature,
-    ): FeatureSource? {
-        return if (feature != SourceFeature.REVERSE_GEOCODING ||
-            location.isCurrentPosition ||
-            location.needsGeocodeRefresh
-        ) {
-            getBestSourceForFeature(location, feature)
-                ?: getDefaultSourceForFeature(location, feature)
+        globalSourceId: String,
+        overrideSourceId: String?,
+        forecastSourceId: String? = null,
+    ): String = resolveWeatherSource(
+        location = location,
+        feature = feature,
+        selectedSourceId = overrideSourceId ?: globalSourceId,
+        forecastSourceId = forecastSourceId,
+        allowAutomaticFallback = overrideSourceId == null || overrideSourceId == "auto"
+    )
+
+    fun resolveWeatherSource(
+        location: Location,
+        feature: SourceFeature,
+        selectedSourceId: String,
+        forecastSourceId: String? = null,
+        allowAutomaticFallback: Boolean = true,
+    ): String {
+        if (selectedSourceId.isEmpty()) return ""
+
+        val availableSources = getSupportedFeatureSources(feature).filter {
+            isWeatherSourceConfigured(it) && it.isFeatureSupportedForLocation(location, feature)
+        }
+        availableSources.firstOrNull { it.id == selectedSourceId }?.let { return it.id }
+        if (!allowAutomaticFallback) return ""
+
+        // NWS current conditions lack UV. Prefer Open-Meteo when current conditions are automatic.
+        val preferredAutomaticSourceId = if (feature == SourceFeature.CURRENT && forecastSourceId == "nws") {
+            "openmeteo"
         } else {
             null
         }
+        val unrestrictedSources = availableSources.filter { it !is ConfigurableSource || !it.isRestricted }
+        val suggestedSource = availableSources.firstOrNull { it.id == preferredAutomaticSourceId }
+            ?: unrestrictedSources
+                .filter { it.getFeaturePriorityForLocation(location, feature) > PRIORITY_NONE }
+                .maxByOrNull { it.getFeaturePriorityForLocation(location, feature) }
+            ?: getDefaultSourceForFeature(location, feature)?.let { defaultSource ->
+                availableSources.firstOrNull { it.id == defaultSource.id }
+            }
+            ?: unrestrictedSources.firstOrNull()
+            ?: availableSources.firstOrNull()
+
+        return suggestedSource?.id.orEmpty()
     }
 }

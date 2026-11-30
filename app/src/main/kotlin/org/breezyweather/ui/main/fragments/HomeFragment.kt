@@ -26,7 +26,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.coordinatorlayout.widget.CoordinatorLayout
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
@@ -49,6 +48,7 @@ import org.breezyweather.common.extensions.isMotionReduced
 import org.breezyweather.common.extensions.isTabletDevice
 import org.breezyweather.common.extensions.setSystemBarStyle
 import org.breezyweather.common.options.appearance.BackgroundAnimationMode
+import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.databinding.FragmentHomeBinding
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
@@ -83,7 +83,6 @@ class HomeFragment : MainModuleFragment() {
     interface Callback {
         fun onEditIconClicked()
         fun onManageIconClicked()
-        fun onOpenInOtherAppIconClicked()
     }
 
     override fun onCreateView(
@@ -197,14 +196,10 @@ class HomeFragment : MainModuleFragment() {
         binding.toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.action_edit -> callback?.onEditIconClicked()
-                R.id.action_open_in_other_app -> callback?.onOpenInOtherAppIconClicked()
             }
             true
         }
         binding.toolbar.menu.findItem(R.id.action_edit).isVisible = false
-        binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = false
-        // Needed to get the icon to show the correct color depending on dark mode
-        binding.toolbar.overflowIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_more_vert)
 
         binding.switchLayout.setOnSwitchListener(switchListener)
         binding.switchLayout.reset()
@@ -220,6 +215,7 @@ class HomeFragment : MainModuleFragment() {
         }
 
         binding.refreshLayout.setOnRefreshListener {
+            adapter?.refreshRadar()
             viewModel.updateWithUpdatingChecking(
                 triggeredByUser = true,
                 checkPermissions = true
@@ -241,7 +237,7 @@ class HomeFragment : MainModuleFragment() {
             listAnimationEnabled,
             itemAnimationEnabled
         ).apply {
-            itemTouchHelper.attachToRecyclerView(binding.recyclerView)
+            attachDragHandling(binding.recyclerView)
         }
 
         binding.recyclerView.adapter = adapter
@@ -275,15 +271,7 @@ class HomeFragment : MainModuleFragment() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.currentLocation.collect {
-                    if (it?.location != null) {
-                        binding.toolbar.menu.findItem(R.id.action_edit).isVisible = true
-                        binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = true
-                        binding.emptyText.visibility = if (it.location.weather != null) View.GONE else View.VISIBLE
-                    } else {
-                        binding.toolbar.menu.findItem(R.id.action_edit).isVisible = false
-                        binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = false
-                        binding.emptyText.visibility = View.GONE
-                    }
+                    binding.toolbar.menu.findItem(R.id.action_edit).isVisible = it?.location != null
                     if (it?.location != lastCurrentLocation) {
                         updateViews(it?.location)
                         lastCurrentLocation = it?.location
@@ -351,13 +339,15 @@ class HomeFragment : MainModuleFragment() {
 
         binding.switchLayout.reset()
 
-        if (location?.weather == null) {
-            adapter!!.setNullWeather()
-            adapter!!.notifyDataSetChanged()
-            return
+        val hasRadar = CardDisplay.CARD_RADAR in SettingsManager.getInstance(requireContext()).cardDisplayList
+        binding.emptyText.visibility = if (location != null && location.weather == null && !hasRadar) {
+            View.VISIBLE
+        } else {
+            View.GONE
         }
-
-        binding.recyclerView.setOnTouchListener(null)
+        if (location != null && (location.weather != null || hasRadar)) {
+            binding.recyclerView.setOnTouchListener(null)
+        }
 
         val listAnimationEnabled = SettingsManager
             .getInstance(requireContext())
@@ -375,6 +365,10 @@ class HomeFragment : MainModuleFragment() {
             itemAnimationEnabled
         )
         adapter!!.notifyDataSetChanged()
+
+        if (adapter!!.itemCount == 0) {
+            return
+        }
 
         scrollListener!!.postReset(binding.recyclerView)
 

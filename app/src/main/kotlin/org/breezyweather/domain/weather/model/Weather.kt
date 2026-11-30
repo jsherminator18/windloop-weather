@@ -19,17 +19,21 @@ package org.breezyweather.domain.weather.model
 import android.content.Context
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.AirQuality
+import breezyweather.domain.weather.model.Daily
+import breezyweather.domain.weather.model.Hourly
 import breezyweather.domain.weather.model.Weather
 import org.breezyweather.R
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.toCalendarWithTimeZone
+import org.breezyweather.common.extensions.toTimezoneSpecificHour
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.temperature.Temperature
 import org.breezyweather.unit.temperature.TemperatureUnit
 import java.util.Calendar
 import java.util.Date
+import java.util.TimeZone
 
 val Weather.validAirQuality: AirQuality?
     get() = if (current?.airQuality != null && current!!.airQuality!!.isIndexValid) {
@@ -39,6 +43,12 @@ val Weather.validAirQuality: AirQuality?
     } else {
         null
     }
+
+fun Weather.getHourlyForecastForDay(date: Date, timeZone: TimeZone): List<Hourly> {
+    val start = date.toTimezoneSpecificHour(timeZone)
+    val end = start.toCalendarWithTimeZone(timeZone).apply { add(Calendar.DAY_OF_MONTH, 1) }.time
+    return hourlyForecast.filter { it.date >= start && it.date < end }
+}
 
 val Weather.hasMinutelyPrecipitation: Boolean
     get() = minutelyForecast.any { (it.dbz ?: 0) > 0 }
@@ -95,8 +105,9 @@ fun Weather.getTemperatureRangeSummary(
     context: Context,
     location: Location,
     temperatureUnit: TemperatureUnit,
+    forecastDay: Daily? = null,
 ): Pair<String, String>? {
-    if (today == null) return null
+    if (forecastDay == null && today == null) return null
 
     val cal = Date().toCalendarWithTimeZone(location.timeZone)
     val currentHour = cal[Calendar.HOUR_OF_DAY]
@@ -107,8 +118,11 @@ fun Weather.getTemperatureRangeSummary(
     val halfDayTemperatureRange = mutableListOf<String>()
     val halfDayTemperatureRangeVoice = mutableListOf<String>()
 
-    // Early morning
-    if (currentHour < 6) {
+    if (forecastDay != null) {
+        isDayFirst = true
+        temperatures.add(forecastDay.day?.temperature?.temperature)
+        temperatures.add(forecastDay.night?.temperature?.temperature)
+    } else if (currentHour < 6) {
         val yesterday = dailyForecast.getOrElse(todayIndex!!.minus(1)) { null }
         isDayFirst = false
         temperatures.add(yesterday?.night?.temperature?.temperature)

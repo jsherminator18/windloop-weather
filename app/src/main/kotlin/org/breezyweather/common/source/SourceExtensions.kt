@@ -22,6 +22,15 @@ import breezyweather.domain.source.SourceFeature
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
 
+internal fun <T : Source> List<T>.withUnconfiguredSourcesLast(): List<T> {
+    val (unconfigured, others) = partition {
+        it !is RemovedSource &&
+            (BuildConfig.FLAVOR != "freenet" || it !is NonFreeNetSource) &&
+            it is ConfigurableSource && !it.isConfigured
+    }
+    return others + unconfigured
+}
+
 fun Source.getName(context: Context, feature: SourceFeature? = null, location: Location? = null): String {
     return if (this is RemovedSource) {
         context.getString(R.string.settings_weather_source_no_longer_exists, name)

@@ -17,12 +17,11 @@
 package org.breezyweather.ui.main.adapters.main.holder
 
 import android.animation.AnimatorSet
-import android.animation.FloatEvaluator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.OvershootInterpolator
+import android.view.animation.DecelerateInterpolator
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Weather
 import org.breezyweather.R
@@ -45,7 +44,7 @@ class SunViewHolder(parent: ViewGroup) : AstroViewHolder(parent, isSun = true) {
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
         mWeather = location.weather!!
 
-        mWeather?.today?.sun?.let { sun ->
+        (forecastDay ?: mWeather?.today)?.sun?.let { sun ->
             if (sun.isValid) {
                 if (sun.setDate!!.time == sun.riseDate!!.time + 1.days.inWholeMilliseconds - 1) {
                     riseTimeView.text = ""
@@ -79,18 +78,13 @@ class SunViewHolder(parent: ViewGroup) : AstroViewHolder(parent, isSun = true) {
                 mAnimCurrentTime = animation.animatedValue as Long
                 mSunMoonView.setTime(mStartTime, mEndTime, mAnimCurrentTime)
             }
-            val totalRotationDay = 360.0 * 7 * (mCurrentTime - mStartTime) / (mEndTime - mStartTime)
-            val rotateDay = ValueAnimator.ofObject(
-                FloatEvaluator(),
-                0,
-                (totalRotationDay - totalRotationDay % 360).toInt()
-            )
+            val rotateDay = ValueAnimator.ofFloat(-90f, 0f)
             rotateDay.addUpdateListener { animation: ValueAnimator ->
                 mSunMoonView.setIndicatorRotation((animation.animatedValue as Float))
             }
             mAttachAnimatorSets[0] = AnimatorSet().apply {
                 playTogether(timeDay, rotateDay)
-                interpolator = OvershootInterpolator(1f)
+                interpolator = DecelerateInterpolator()
                 duration = getPathAnimatorDuration()
             }.also { it.start() }
         }

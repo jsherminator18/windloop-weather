@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.Size
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Hourly
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.formatMeasure
@@ -46,7 +47,8 @@ class HourlyPressureAdapter(
     activity: BreezyActivity,
     location: Location,
     provider: ResourceProvider,
-) : AbsHourlyTrendAdapter(activity, location) {
+    hourlyForecast: List<Hourly> = location.weather!!.nextHourlyForecast,
+) : AbsHourlyTrendAdapter(activity, location, hourlyForecast) {
     private val mResourceProvider: ResourceProvider = provider
     private val mPressures: Array<Float?>
     private var mHighestPressure: Float? = null
@@ -61,9 +63,8 @@ class HourlyPressureAdapter(
 
         fun onBindView(activity: BreezyActivity, location: Location, position: Int) {
             val talkBackBuilder = StringBuilder(activity.getString(R.string.tag_pressure))
-            super.onBindView(activity, location, talkBackBuilder, position)
-            val weather = location.weather!!
-            val hourly = weather.nextHourlyForecast[position]
+            super.onBindView(activity, location, talkBackBuilder, position, hourlyForecast[position])
+            val hourly = hourlyForecast[position]
             hourly.pressure?.let { pressure ->
                 talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
                     .append(pressure.formatMeasure(activity, unitWidth = UnitWidth.LONG))
@@ -113,7 +114,9 @@ class HourlyPressureAdapter(
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 0.2f else 0.5f)
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
-                onItemClicked(activity, location, bindingAdapterPosition, DetailScreen.TAG_PRESSURE)
+                onItemClicked(
+                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_PRESSURE
+                )
             }
         }
 
@@ -136,12 +139,11 @@ class HourlyPressureAdapter(
     }
 
     init {
-        val weather = location.weather!!
-        mPressures = arrayOfNulls(max(0, weather.nextHourlyForecast.size * 2 - 1))
+        mPressures = arrayOfNulls(max(0, hourlyForecast.size * 2 - 1))
         run {
             var i = 0
             while (i < mPressures.size) {
-                mPressures[i] = weather.nextHourlyForecast.getOrNull(i / 2)?.pressure?.value?.toFloat()
+                mPressures[i] = hourlyForecast.getOrNull(i / 2)?.pressure?.value?.toFloat()
                 i += 2
             }
         }
@@ -158,7 +160,7 @@ class HourlyPressureAdapter(
         }
         mHighestPressure = PressureUnit.STANDARD.toFloat()
         mLowestPressure = PressureUnit.STANDARD.toFloat()
-        weather.nextHourlyForecast
+        hourlyForecast
             .forEach { hourly ->
                 hourly.pressure?.value?.let {
                     if (mHighestPressure == null || it > mHighestPressure!!) {
@@ -180,7 +182,7 @@ class HourlyPressureAdapter(
         (holder as ViewHolder).onBindView(activity, location, position)
     }
 
-    override fun getItemCount() = location.weather!!.nextHourlyForecast.size
+    override fun getItemCount() = hourlyForecast.size
 
     override fun isValid(location: Location): Boolean {
         return mHighestPressure != null &&

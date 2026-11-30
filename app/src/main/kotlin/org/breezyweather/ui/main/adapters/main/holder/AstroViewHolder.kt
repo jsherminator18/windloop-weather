@@ -99,8 +99,9 @@ abstract class AstroViewHolder(parent: ViewGroup, val isSun: Boolean) : Abstract
 
         if (itemView.context.areBlocksSquished) topGuideline.setGuidelinePercent(0.05f)
 
-        val todayAstro = if (isSun) mWeather!!.today?.sun else mWeather!!.today?.moon
-        val validatedAstro = if (!isSun &&
+        val day = forecastDay ?: mWeather!!.today
+        val todayAstro = if (isSun) day?.sun else day?.moon
+        val validatedAstro = if (forecastDay == null && !isSun &&
             (todayAstro?.riseDate == null || Date().time < todayAstro.riseDate!!.time)
         ) {
             val yesterdayAstro =
@@ -176,9 +177,7 @@ abstract class AstroViewHolder(parent: ViewGroup, val isSun: Boolean) : Abstract
     }
 
     private fun ensureTime(astro: Astro?, timeZone: TimeZone) {
-        val calendar = Calendar.getInstance(timeZone)
-        val currentTime = calendar.time.time
-        mCurrentTime = currentTime
+        val currentTime = Calendar.getInstance(timeZone).timeInMillis
 
         // sun.
         if (astro?.riseDate != null && astro.setDate != null) {
@@ -189,6 +188,8 @@ abstract class AstroViewHolder(parent: ViewGroup, val isSun: Boolean) : Abstract
             mEndTime = currentTime + 1
         }
 
+        // A forecast has no live sun or moon position. Draw the full path with rise and set times.
+        mCurrentTime = if (forecastDay != null) mEndTime else currentTime
         mAnimCurrentTime = mCurrentTime
     }
 

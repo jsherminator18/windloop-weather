@@ -124,6 +124,16 @@ class WeatherRepository(
 
     suspend fun insert(location: Location, weather: Weather) {
         handler.await(inTransaction = true) {
+            locationsQueries.updateWeatherSources(
+                forecastSource = location.forecastSource,
+                currentSource = location.currentSource,
+                airQualitySource = location.airQualitySource,
+                pollenSource = location.pollenSource,
+                minutelySource = location.minutelySource,
+                alertSource = location.alertSource,
+                normalsSource = location.normalsSource,
+                formattedId = location.formattedId
+            )
             // 1. Save Weather (will replace if necessary)
             weathersQueries.insert(
                 // base

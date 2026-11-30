@@ -17,16 +17,20 @@
 package org.breezyweather.ui.main.adapters.main
 
 import android.animation.Animator
+import android.graphics.Rect
+import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
+import org.breezyweather.R
 import org.breezyweather.common.extensions.toCalendarWithTimeZone
 import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.hasMinutelyPrecipitation
-import org.breezyweather.domain.weather.model.isIndexValid
 import org.breezyweather.domain.weather.model.validAirQuality
 import org.breezyweather.ui.main.MainActivity
 import org.breezyweather.ui.main.adapters.main.holder.AbstractMainCardViewHolder
@@ -44,6 +48,7 @@ import org.breezyweather.ui.main.adapters.main.holder.PollenViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.PrecipitationNowcastViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.PrecipitationViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.PressureViewHolder
+import org.breezyweather.ui.main.adapters.main.holder.RadarViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.SunViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.UvViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.VisibilityViewHolder
@@ -51,7 +56,6 @@ import org.breezyweather.ui.main.adapters.main.holder.WindViewHolder
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import org.breezyweather.ui.theme.weatherView.WeatherView
 import java.util.Calendar
-import java.util.Collections
 import java.util.Date
 
 class MainAdapter(
@@ -76,6 +80,7 @@ class MainAdapter(
     private var mItemAnimationEnabled = false
     private var selectedDailyTab: String? = null
     private var selectedHourlyTab: String? = null
+    private val radarRefreshCount = mutableIntStateOf(0)
 
     init {
         update(activity, host, weatherView, location, provider, listAnimationEnabled, itemAnimationEnabled)
@@ -101,8 +106,12 @@ class MainAdapter(
         mHeaderCurrentTemperatureTextHeight = -1
         mListAnimationEnabled = listAnimationEnabled
         mItemAnimationEnabled = itemAnimationEnabled
+        val cardDisplayList = SettingsManager.getInstance(activity).cardDisplayList
+        if (location != null && location.weather == null && CardDisplay.CARD_RADAR in cardDisplayList) {
+            mViewTypeList.add(ViewType.RADAR)
+            mViewTypeList.add(ViewType.FOOTER)
+        }
         location?.weather?.let { weather ->
-            val cardDisplayList = SettingsManager.getInstance(activity).cardDisplayList
             mViewTypeList.add(ViewType.HEADER)
             if (location.weather?.alertList?.any { it.endDate == null || it.endDate!!.time > Date().time } == true) {
                 mViewTypeList.add(ViewType.ALERT)
@@ -141,15 +150,7 @@ class MainAdapter(
                 if (c === CardDisplay.CARD_AIR_QUALITY && weather.validAirQuality == null) {
                     continue
                 }
-                if (c === CardDisplay.CARD_POLLEN &&
-                    (weather.dailyForecast.isEmpty() || weather.today?.pollen?.isIndexValid != true)
-                ) {
-                    continue
-                }
                 if (c === CardDisplay.CARD_HUMIDITY && weather.current?.relativeHumidity == null) {
-                    continue
-                }
-                if (c === CardDisplay.CARD_UV && weather.current?.uV?.index == null) {
                     continue
                 }
                 if (c === CardDisplay.CARD_VISIBILITY && weather.current?.visibility == null) {
@@ -177,31 +178,17 @@ class MainAdapter(
         }
     }
 
-    fun setNullWeather() {
-        mViewHasAnimatedList.clear()
-        mViewTypeList.clear()
+    fun refreshRadar() {
+        radarRefreshCount.intValue++
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder = when (viewType) {
-        ViewType.HEADER -> HeaderViewHolder(parent)
-        ViewType.ALERT -> AlertViewHolder(parent)
-        ViewType.PRECIPITATION_NOWCAST -> PrecipitationNowcastViewHolder(parent)
-        ViewType.DAILY -> DailyViewHolder(parent)
-        ViewType.HOURLY -> HourlyViewHolder(parent)
-        ViewType.PRECIPITATION -> PrecipitationViewHolder(parent)
-        ViewType.WIND -> WindViewHolder(parent)
-        ViewType.HUMIDITY -> HumidityViewHolder(parent)
-        ViewType.UV -> UvViewHolder(parent)
-        ViewType.AIR_QUALITY -> AirQualityViewHolder(parent)
-        ViewType.POLLEN -> PollenViewHolder(parent)
-        ViewType.VISIBILITY -> VisibilityViewHolder(parent)
-        ViewType.PRESSURE -> PressureViewHolder(parent)
-        ViewType.SUN -> SunViewHolder(parent)
-        ViewType.MOON -> MoonViewHolder(parent)
-        ViewType.CLOCK -> ClockViewHolder(parent)
-        ViewType.FOOTER -> FooterViewHolder(ComposeView(parent.context))
-        else -> FooterViewHolder(ComposeView(parent.context))
-    }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder =
+        if (viewType == ViewType.RADAR) {
+            RadarViewHolder(parent, radarRefreshCount)
+        } else {
+            createWeatherHolder(parent, viewType)
+                ?: FooterViewHolder(ComposeView(parent.context)) { mViewTypeList.mapNotNull(::getCardDisplay) }
+        }
 
     override fun onBindViewHolder(holder: AbstractMainViewHolder, position: Int) {
         mLocation?.let {
@@ -271,17 +258,11 @@ class MainAdapter(
         }
     }
 
-    fun isDraggable(position: Int): Boolean {
-        return mViewTypeList[position] !in arrayOf(
-            ViewType.HEADER,
-            ViewType.ALERT,
-            ViewType.FOOTER,
-
-            // TODO: #1972 - Remove below when we have figured out how to avoid the touch conflict with the chart
-            ViewType.DAILY,
-            ViewType.HOURLY,
-            ViewType.PRECIPITATION_NOWCAST
-        )
+    private fun isDraggable(position: Int): Boolean {
+        return when (mViewTypeList.getOrNull(position)) {
+            null, ViewType.HEADER, ViewType.ALERT, ViewType.FOOTER, ViewType.PRECIPITATION_NOWCAST -> false
+            else -> true
+        }
     }
 
     fun onItemMove(fromPosition: Int, toPosition: Int): Boolean {
@@ -293,7 +274,7 @@ class MainAdapter(
             return false
         }
 
-        val cardDisplayList = SettingsManager.getInstance(mActivity).cardDisplayList
+        val cardDisplayList = SettingsManager.getInstance(mActivity).cardDisplayList.toMutableList()
         val fromCardPosition = cardDisplayList.indexOf(fromCard)
         val toCardPosition = cardDisplayList.indexOf(toCard)
 
@@ -302,21 +283,49 @@ class MainAdapter(
             return false
         }
 
-        Collections.swap(mViewTypeList, fromPosition, toPosition)
+        mViewTypeList.add(toPosition, mViewTypeList.removeAt(fromPosition))
+        mViewHasAnimatedList.add(toPosition, mViewHasAnimatedList.removeAt(fromPosition))
         notifyItemMoved(fromPosition, toPosition)
 
         // LogHelper.log(msg = "[Main screen Drag & Drop] Before: ${CardDisplay.toValue(cardDisplayList)}")
-        Collections.swap(cardDisplayList, fromCardPosition, toCardPosition)
+        cardDisplayList.add(toCardPosition, cardDisplayList.removeAt(fromCardPosition))
         // LogHelper.log(msg = "[Main screen Drag & Drop] After: ${CardDisplay.toValue(cardDisplayList)}")
         SettingsManager.getInstance(mActivity).cardDisplayList = cardDisplayList
 
         return true
     }
 
-    val itemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.Callback() {
+    private var blockedDragHolder: RecyclerView.ViewHolder? = null
+
+    fun attachDragHandling(recyclerView: RecyclerView) {
+        recyclerView.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+            override fun onInterceptTouchEvent(rv: RecyclerView, event: MotionEvent): Boolean {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    val card = rv.findChildViewUnder(event.x, event.y)
+                    val holder = card?.let(rv::getChildViewHolder)
+                    val titleId = when (holder) {
+                        is DailyViewHolder -> R.id.daily_block_title
+                        is HourlyViewHolder -> R.id.hourly_block_title
+                        else -> null
+                    }
+                    // Only the forecast header starts a drag. The tabs and chart keep their gestures.
+                    val title = titleId?.let { holder?.itemView?.findViewById<View>(it) }
+                    blockedDragHolder = title?.let {
+                        val bounds = Rect(0, 0, it.width, it.height)
+                        rv.offsetDescendantRectToMyCoords(it, bounds)
+                        holder.takeIf { event.y >= bounds.bottom }
+                    }
+                }
+                return false
+            }
+        })
+        itemTouchHelper.attachToRecyclerView(recyclerView)
+    }
+
+    private val itemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.Callback() {
         override fun getMovementFlags(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {
             return makeMovementFlags(
-                if (isDraggable(viewHolder.layoutPosition)) {
+                if (viewHolder != blockedDragHolder && isDraggable(viewHolder.bindingAdapterPosition)) {
                     ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
                 } else {
                     0
@@ -330,18 +339,42 @@ class MainAdapter(
             viewHolder: RecyclerView.ViewHolder,
             target: RecyclerView.ViewHolder,
         ): Boolean {
-            if (!isDraggable(target.layoutPosition)) {
+            val fromPosition = viewHolder.bindingAdapterPosition
+            val toPosition = target.bindingAdapterPosition
+            if (!isDraggable(fromPosition) || !isDraggable(toPosition)) {
                 return false
             }
 
-            return onItemMove(viewHolder.layoutPosition, target.layoutPosition)
+            return onItemMove(fromPosition, toPosition)
         }
 
         override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {}
     })
 
     companion object {
-        private fun getViewType(cardDisplay: CardDisplay): Int = when (cardDisplay) {
+        internal fun createWeatherHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder? =
+            when (viewType) {
+                ViewType.HEADER -> HeaderViewHolder(parent)
+                ViewType.ALERT -> AlertViewHolder(parent)
+                ViewType.PRECIPITATION_NOWCAST -> PrecipitationNowcastViewHolder(parent)
+                ViewType.DAILY -> DailyViewHolder(parent)
+                ViewType.HOURLY -> HourlyViewHolder(parent)
+                ViewType.PRECIPITATION -> PrecipitationViewHolder(parent)
+                ViewType.WIND -> WindViewHolder(parent)
+                ViewType.HUMIDITY -> HumidityViewHolder(parent)
+                ViewType.UV -> UvViewHolder(parent)
+                ViewType.AIR_QUALITY -> AirQualityViewHolder(parent)
+                ViewType.POLLEN -> PollenViewHolder(parent)
+                ViewType.VISIBILITY -> VisibilityViewHolder(parent)
+                ViewType.PRESSURE -> PressureViewHolder(parent)
+                ViewType.SUN -> SunViewHolder(parent)
+                ViewType.MOON -> MoonViewHolder(parent)
+                ViewType.CLOCK -> ClockViewHolder(parent)
+                else -> null
+            }
+
+        internal fun getViewType(cardDisplay: CardDisplay): Int = when (cardDisplay) {
+            CardDisplay.CARD_RADAR -> ViewType.RADAR
             CardDisplay.CARD_NOWCAST -> ViewType.PRECIPITATION_NOWCAST
             CardDisplay.CARD_DAILY_FORECAST -> ViewType.DAILY
             CardDisplay.CARD_HOURLY_FORECAST -> ViewType.HOURLY
@@ -359,6 +392,7 @@ class MainAdapter(
         }
 
         private fun getCardDisplay(viewType: Int): CardDisplay? = when (viewType) {
+            ViewType.RADAR -> CardDisplay.CARD_RADAR
             ViewType.PRECIPITATION_NOWCAST -> CardDisplay.CARD_NOWCAST
             ViewType.DAILY -> CardDisplay.CARD_DAILY_FORECAST
             ViewType.HOURLY -> CardDisplay.CARD_HOURLY_FORECAST

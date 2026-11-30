@@ -17,21 +17,27 @@
 package org.breezyweather.ui.main.fragments
 
 import android.Manifest
+import android.animation.Animator
+import android.animation.ValueAnimator
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,14 +45,17 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,11 +64,13 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -68,15 +79,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.os.bundleOf
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -97,15 +113,13 @@ import org.breezyweather.common.extensions.setSystemBarStyle
 import org.breezyweather.common.source.getName
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.PermissionHelper
-import org.breezyweather.common.utils.helpers.SnackbarHelper
-import org.breezyweather.domain.location.model.applyDefaultPreset
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.SourceManager
+import org.breezyweather.ui.common.composables.AddLocationConfirmation
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.common.composables.AnimatedVisibilitySlideVertically
 import org.breezyweather.ui.common.composables.NotificationCard
-import org.breezyweather.ui.common.composables.SecondarySourcesPreference
 import org.breezyweather.ui.common.decorations.Material3ListItemDecoration
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.ui.common.widgets.Material3Scaffold
@@ -124,7 +138,26 @@ import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 class PushedManagementFragment : ManagementFragment() {
 
     companion object {
-        fun getInstance() = PushedManagementFragment()
+        private const val ARG_SHOW_AS_DRAWER = "show_as_drawer"
+
+        fun getInstance(showAsDrawer: Boolean) = PushedManagementFragment().apply {
+            arguments = bundleOf(ARG_SHOW_AS_DRAWER to showAsDrawer)
+        }
+    }
+
+    override val showAsDrawer: Boolean
+        get() = arguments?.getBoolean(ARG_SHOW_AS_DRAWER) == true
+
+    override fun onCreateAnimator(transit: Int, enter: Boolean, nextAnim: Int): Animator? {
+        if (!showAsDrawer || nextAnim == 0) return super.onCreateAnimator(transit, enter, nextAnim)
+
+        val startProgress = if (enter) 0f else drawerProgress
+        drawerProgress = startProgress
+        return ValueAnimator.ofFloat(startProgress, if (enter) 1f else 0f).apply {
+            duration = resources.getInteger(android.R.integer.config_shortAnimTime).toLong()
+            interpolator = FastOutSlowInInterpolator()
+            addUpdateListener { drawerProgress = it.animatedValue as Float }
+        }
     }
 
     override fun setSystemBarStyle() {
@@ -133,6 +166,9 @@ class PushedManagementFragment : ManagementFragment() {
 }
 
 open class ManagementFragment : MainModuleFragment(), TouchReactor {
+
+    protected open val showAsDrawer = false
+    protected var drawerProgress by mutableFloatStateOf(1f)
 
     protected lateinit var viewModel: MainActivityViewModel
 
@@ -146,6 +182,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
 
     interface Callback {
         fun onSearchBarClicked()
+        fun onAddCurrentLocationClicked()
     }
 
     override fun onCreateView(
@@ -160,8 +197,43 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
         return ComposeView(requireContext()).apply {
             setContent {
                 BreezyWeatherTheme {
-                    ContentView()
+                    if (showAsDrawer) {
+                        DrawerContent()
+                    } else {
+                        ContentView()
+                    }
                 }
+            }
+        }
+    }
+
+    @Composable
+    private fun DrawerContent() {
+        val mainActivity = requireActivity() as MainActivity
+        val slideDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1 else -1
+        Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { alpha = drawerProgress }
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.40f))
+                    .clickable(
+                        interactionSource = null,
+                        indication = null,
+                        onClickLabel = stringResource(R.string.action_close),
+                        onClick = { mainActivity.setManagementFragmentVisibility(false) }
+                    )
+            )
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .widthIn(max = 400.dp)
+                    .fillMaxWidth(0.86f)
+                    .fillMaxHeight()
+                    .graphicsLayer { translationX = slideDirection * size.width * (1f - drawerProgress) },
+                shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
+            ) {
+                ContentView()
             }
         }
     }
@@ -171,6 +243,9 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
         ensureResourceProvider()
 
         val validLocationListState = viewModel.validLocationList.collectAsState()
+        val hasLocations = validLocationListState.value.isNotEmpty()
+        BackHandler(enabled = !hasLocations) { requireActivity().finish() }
+
         var notificationDismissed by remember {
             mutableStateOf(viewModel.statementManager.isPostNotificationDialogAlreadyShown)
         }
@@ -178,7 +253,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
             mutableStateOf(viewModel.statementManager.isAppUpdateCheckDialogAlreadyShown)
         }
 
-        val dialogChooseWeatherSourcesOpenState = viewModel.dialogChooseWeatherSourcesOpen.collectAsState()
+        val dialogAddLocationOpenState = viewModel.dialogAddLocationOpen.collectAsState()
         val selectedLocationState = viewModel.selectedLocation.collectAsState()
 
         val dialogChooseDebugLocationOpenState = viewModel.dialogChooseDebugLocationOpen.collectAsState()
@@ -195,7 +270,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
             topBar = {
                 BWCenterAlignedTopAppBar(
                     title = stringResource(R.string.locations),
-                    onBackPressed = if (!((requireActivity() as MainActivity).isDrawerLayoutVisible)) {
+                    onBackPressed = if (hasLocations && !(requireActivity() as MainActivity).isDrawerLayoutVisible) {
                         { (requireActivity() as MainActivity).setManagementFragmentVisibility(false) }
                     } else {
                         null
@@ -203,7 +278,12 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                     actions = {
                         IconButton(
                             onClick = {
-                                activity?.let { IntentHelper.startSettingsActivity(it) }
+                                activity?.let {
+                                    IntentHelper.startSettingsActivity(
+                                        it,
+                                        viewModel.currentLocation.value?.location?.formattedId
+                                    )
+                                }
                             }
                         ) {
                             Icon(
@@ -237,10 +317,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                             FloatingActionButton(
                                 containerColor = MaterialTheme.colorScheme.tertiary,
                                 onClick = {
-                                    viewModel.openChooseWeatherSourcesDialog(
-                                        Location(isCurrentPosition = true)
-                                            .applyDefaultPreset((requireActivity() as MainActivity).sourceManager)
-                                    )
+                                    callback?.onAddCurrentLocationClicked()
                                 }
                             ) {
                                 Icon(
@@ -369,6 +446,19 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                         }
                     )
                 }
+            } else if (locationLoadingState.value) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(paddings),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.normal_margin))
+                    ) {
+                        CircularProgressIndicator()
+                        Text(stringResource(R.string.location_adding))
+                    }
+                }
             } else {
                 Row(
                     modifier = Modifier
@@ -382,19 +472,28 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                                     bottom = paddings.calculateBottomPadding() + dimensionResource(R.dimen.large_margin)
                                 )
                         ),
+                    horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
                         modifier = Modifier
+                            .widthIn(max = 360.dp)
                             .fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.large_margin))
                     ) {
                         Button(
+                            modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 callback?.onSearchBarClicked()
                             }
                         ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(ButtonDefaults.IconSize)
+                            )
+                            Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
                             Text(
                                 text = stringResource(R.string.action_add_new_location),
                                 style = MaterialTheme.typography.bodyLarge,
@@ -402,11 +501,9 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                             )
                         }
                         OutlinedButton(
+                            modifier = Modifier.fillMaxWidth(),
                             onClick = {
-                                viewModel.openChooseWeatherSourcesDialog(
-                                    Location(isCurrentPosition = true)
-                                        .applyDefaultPreset((requireActivity() as MainActivity).sourceManager)
-                                )
+                                callback?.onAddCurrentLocationClicked()
                             }
                         ) {
                             Icon(
@@ -447,40 +544,12 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
             }
         }
 
-        if (dialogChooseWeatherSourcesOpenState.value) {
-            selectedLocationState.value?.let {
-                SecondarySourcesPreference(
-                    sourceManager = (requireActivity() as MainActivity).sourceManager,
-                    location = it,
-                    onClose = { newLocation: Location? ->
-                        viewModel.closeChooseWeatherSourcesDialog()
-
-                        if (newLocation != null) {
-                            if (viewModel.locationExists(it)) { // Updating
-                                // If main source was changed, we need to check first that it doesn't create
-                                // a duplicate
-                                if (it.forecastSource != newLocation.forecastSource &&
-                                    viewModel.locationExists(newLocation)
-                                ) {
-                                    SnackbarHelper.showSnackbar(getString(R.string.location_message_already_exists))
-                                } else {
-                                    viewModel.updateLocation(newLocation, it)
-                                    SnackbarHelper.showSnackbar(getString(R.string.location_message_updated))
-                                }
-                            } else { // Adding new location
-                                if (viewModel.locationExists(newLocation)) {
-                                    SnackbarHelper.showSnackbar(getString(R.string.location_message_already_exists))
-                                } else {
-                                    viewModel.addLocation(newLocation, null, requireContext())
-                                    SnackbarHelper.showSnackbar(getString(R.string.location_message_added))
-                                }
-                            }
-                        }
-                    },
-                    locationExists = { loc: Location ->
-                        viewModel.locationExists(loc)
-                    }
-                )
+        if (dialogAddLocationOpenState.value) {
+            selectedLocationState.value?.let { location ->
+                AddLocationConfirmation(location) { confirmed ->
+                    viewModel.closeAddLocationDialog()
+                    if (confirmed) viewModel.addNewLocation(location)
+                }
             }
         }
 
@@ -490,14 +559,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                 onClose = { addedLocation: Location? ->
                     viewModel.closeChooseDebugLocationDialog()
 
-                    if (addedLocation != null) {
-                        if (viewModel.locationExists(addedLocation)) {
-                            SnackbarHelper.showSnackbar(getString(R.string.location_message_already_exists))
-                        } else {
-                            viewModel.addLocation(addedLocation, null, requireContext())
-                            SnackbarHelper.showSnackbar(getString(R.string.location_message_added))
-                        }
-                    }
+                    addedLocation?.let(viewModel::addNewLocation)
                 }
             )
         }

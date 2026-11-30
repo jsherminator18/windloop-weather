@@ -48,6 +48,8 @@ class HourlyTrendItemView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
     }
     private var mHourText: String? = null
+    private var windLabel: String? = null
+    private var windLabelTop = 0f
 
     @IntDef(INVISIBLE, GONE)
     internal annotation class IconVisibility
@@ -105,6 +107,9 @@ class HourlyTrendItemView @JvmOverloads constructor(
             y += iconMargin
         }
 
+        windLabelTop = y
+        if (windLabel != null) y += windLabelHeight
+
         // margin bottom.
         val marginBottom = context.dpToPx(TrendRecyclerView.ITEM_MARGIN_BOTTOM_DIP.toFloat())
 
@@ -148,6 +153,14 @@ class HourlyTrendItemView @JvmOverloads constructor(
                 it.draw(canvas)
             }
         }
+        drawWindLabel(canvas, windLabel, windLabelTop, mContentColor)
+    }
+
+    fun setWindLabel(label: String?) {
+        val needsLayout = (windLabel == null) != (label == null)
+        windLabel = label
+        if (needsLayout) requestLayout()
+        invalidate()
     }
 
     fun setHourText(hourText: String?) {

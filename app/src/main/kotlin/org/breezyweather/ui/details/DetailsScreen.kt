@@ -16,6 +16,7 @@
 
 package org.breezyweather.ui.details
 
+import android.os.Parcelable
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
@@ -43,12 +44,14 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,6 +59,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -75,11 +79,13 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import org.breezyweather.R
+import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.getCalendarMonth
 import org.breezyweather.common.extensions.getFormattedDate
 import org.breezyweather.common.extensions.getFormattedDayOfTheMonth
 import org.breezyweather.common.extensions.getFormattedFullDayAndMonth
 import org.breezyweather.common.extensions.getFormattedMediumDayAndMonthInAdditionalCalendar
+import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.extensions.getWeek
 import org.breezyweather.common.extensions.setSystemBarStyle
 import org.breezyweather.common.extensions.toCalendarWithTimeZone
@@ -92,6 +98,8 @@ import org.breezyweather.domain.weather.model.getConcentration
 import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.insets.BWCenterAlignedTopAppBar
+import org.breezyweather.ui.details.components.DayForecastBackground
+import org.breezyweather.ui.details.components.DayForecastTiles
 import org.breezyweather.ui.details.components.DetailsAirQuality
 import org.breezyweather.ui.details.components.DetailsCloudCover
 import org.breezyweather.ui.details.components.DetailsConditions
@@ -111,81 +119,132 @@ import java.util.Date
 @Composable
 internal fun DailyWeatherScreen(
     onBackPressed: () -> Unit,
+    startInOverview: Boolean = false,
     detailsViewModel: DetailsViewModel = viewModel(),
 ) {
     val detailsUiState by detailsViewModel.uiState.collectAsState()
+    var showOverview by rememberSaveable { mutableStateOf(startInOverview) }
+    val goBack = {
+        if (startInOverview && !showOverview) showOverview = true else onBackPressed()
+    }
+    BackHandler(enabled = startInOverview && !showOverview, onBack = goBack)
 
     val context = LocalContext.current
     val activity = LocalActivity.current
 
     val isLightTheme = ThemeManager.isLightTheme(context, detailsUiState.location)
-    LaunchedEffect(detailsUiState.location) {
+    LaunchedEffect(detailsUiState.location, isLightTheme) {
         // re-setting the status bar color once the location is fetched
         if (detailsUiState.location != null && activity != null) {
+            if (startInOverview) (activity as? BreezyActivity)?.updateLocalNightMode(isLightTheme)
             activity.window.setSystemBarStyle(isLightTheme)
         }
     }
 
     BreezyWeatherTheme(!isLightTheme) {
-        Material3Scaffold(
-            topBar = {
-                BWCenterAlignedTopAppBar(
-                    title = detailsUiState.selectedChart.getName(context),
-                    onBackPressed = onBackPressed
-                )
-            },
-            floatingActionButton = {
-                detailsUiState.location?.let { loc ->
-                    DetailsDropdownMenu(
-                        location = loc,
-                        selectedChart = detailsUiState.selectedChart,
-                        setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) }
-                    )
-                }
-            },
-            floatingActionButtonPosition = FabPosition.End
-        ) { paddings ->
-            detailsUiState.location?.let { loc ->
-                val scope = rememberCoroutineScope()
-                val pages = remember(loc.weather!!.dailyForecast) {
-                    loc.weather!!.dailyForecast.map { it.date }.toImmutableList()
-                }
-                val pagerState = rememberPagerState(initialPage = detailsUiState.initialIndex) {
-                    loc.weather!!.dailyForecast.size
-                }
-                val pagerPage by remember {
-                    derivedStateOf { pagerState.currentPage }
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(
-                            top = paddings.calculateTopPadding(),
-                            start = paddings.calculateStartPadding(LocalLayoutDirection.current),
-                            end = paddings.calculateEndPadding(LocalLayoutDirection.current)
-                        )
-                ) {
-                    DailyPagerIndicator(
-                        pages = pages,
-                        selected = pagerPage,
-                        location = loc,
-                        onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(it)
-                            }
+        val location = detailsUiState.location
+        val days = location?.weather?.dailyForecast.orEmpty()
+        val pagerState = if (days.isNotEmpty()) {
+            rememberPagerState(initialPage = detailsUiState.initialIndex.coerceIn(days.indices)) { days.size }
+        } else {
+            null
+        }
+        val pagerPage = pagerState?.currentPage ?: 0
+        val overviewDay = days.getOrNull(pagerPage)?.takeIf { showOverview }
+        val forecastTextColor = overviewDay?.let {
+            Color(context.getThemeColor(com.google.android.material.R.attr.colorSurfaceInverse))
+        }
+        val scrollOffsets = remember(location?.formattedId) { mutableStateMapOf<Int, Int>() }
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (overviewDay != null) {
+                DayForecastBackground(overviewDay, scrollOffsets[pagerPage] ?: 0)
+            }
+            Material3Scaffold(
+                containerColor = if (overviewDay != null) Color.Transparent else MaterialTheme.colorScheme.surface,
+                topBar = {
+                    BWCenterAlignedTopAppBar(
+                        title = if (showOverview) {
+                            stringResource(R.string.daily_forecast)
+                        } else {
+                            detailsUiState.selectedChart.getName(context)
                         },
-                        todayIndex = loc.weather!!.todayIndex
-                    )
-                    HorizontalPager(state = pagerState) { page ->
-                        DailyPagerContent(
-                            location = loc,
-                            selected = page,
-                            selectedChart = detailsUiState.selectedChart,
-                            setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) },
-                            selectedPollutant = detailsUiState.selectedPollutant,
-                            setSelectedPollutant = { pollutant -> detailsViewModel.setSelectedPollutant(pollutant) },
-                            pollenIndexSource = detailsViewModel.getPollenIndexSource(loc)
+                        onBackPressed = goBack,
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = if (forecastTextColor != null) {
+                                Color.Transparent
+                            } else {
+                                MaterialTheme.colorScheme.surface
+                            },
+                            navigationIconContentColor = forecastTextColor ?: MaterialTheme.colorScheme.onSurface,
+                            titleContentColor = forecastTextColor ?: MaterialTheme.colorScheme.onSurface
                         )
+                    )
+                },
+                floatingActionButton = {
+                    location?.takeUnless { showOverview }?.let { loc ->
+                        DetailsDropdownMenu(
+                            location = loc,
+                            selectedChart = detailsUiState.selectedChart,
+                            setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) }
+                        )
+                    }
+                },
+                floatingActionButtonPosition = FabPosition.End
+            ) { paddings ->
+                if (location != null && pagerState != null) {
+                    val scope = rememberCoroutineScope()
+                    val pages = remember(days) { days.map { it.date }.toImmutableList() }
+                    val pollenIndexSource = remember(location) { detailsViewModel.getPollenIndexSource(location) }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                top = paddings.calculateTopPadding(),
+                                start = paddings.calculateStartPadding(LocalLayoutDirection.current),
+                                end = paddings.calculateEndPadding(LocalLayoutDirection.current)
+                            )
+                    ) {
+                        DailyPagerIndicator(
+                            pages = pages,
+                            selected = pagerPage,
+                            location = location,
+                            onClick = {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(it)
+                                }
+                            },
+                            todayIndex = location.weather?.todayIndex,
+                            forecastTextColor = forecastTextColor
+                        )
+                        HorizontalPager(state = pagerState) { page ->
+                            var overviewLayout by rememberSaveable { mutableStateOf<Parcelable?>(null) }
+                            if (showOverview) {
+                                DayForecastTiles(
+                                    location = location,
+                                    daily = days[page],
+                                    pollenIndexSource = pollenIndexSource,
+                                    bottomPadding = paddings.calculateBottomPadding(),
+                                    savedLayout = overviewLayout,
+                                    onSaveLayout = { overviewLayout = it },
+                                    onScroll = { scrollOffsets[page] = it },
+                                    onOpenChart = { chart ->
+                                        detailsViewModel.setSelectedChart(chart)
+                                        showOverview = false
+                                    }
+                                )
+                            } else {
+                                DailyPagerContent(
+                                    location = location,
+                                    selected = page,
+                                    selectedChart = detailsUiState.selectedChart,
+                                    setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) },
+                                    selectedPollutant = detailsUiState.selectedPollutant,
+                                    setSelectedPollutant = detailsViewModel::setSelectedPollutant,
+                                    pollenIndexSource = pollenIndexSource
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -201,6 +260,7 @@ fun DailyPagerIndicator(
     onClick: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
     todayIndex: Int? = null,
+    forecastTextColor: Color? = null,
 ) {
     val context = LocalContext.current
     val alternateCalendar = remember {
@@ -209,12 +269,15 @@ fun DailyPagerIndicator(
 
     PrimaryScrollableTabRow(
         selectedTabIndex = selected,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth(),
+        containerColor = if (forecastTextColor != null) Color.Transparent else MaterialTheme.colorScheme.surface,
+        contentColor = forecastTextColor ?: MaterialTheme.colorScheme.primary
     ) {
         pages.forEachIndexed { i, date ->
             Tab(
                 selected = (selected == i),
-                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedContentColor = forecastTextColor?.copy(alpha = 0.82f)
+                    ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 onClick = {
                     onClick(i)
                 },

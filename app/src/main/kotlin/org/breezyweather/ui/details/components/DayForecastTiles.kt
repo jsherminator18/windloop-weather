@@ -1,0 +1,255 @@
+/*
+ * This file is part of Breezy Weather.
+ *
+ * Breezy Weather is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published by the
+ * Free Software Foundation, version 3 of the License.
+ *
+ * Breezy Weather is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Breezy Weather. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package org.breezyweather.ui.details.components
+
+import android.os.Parcelable
+import android.view.View
+import android.view.ViewGroup
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.doOnLayout
+import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Daily
+import org.breezyweather.common.activities.BreezyActivity
+import org.breezyweather.common.extensions.density
+import org.breezyweather.common.extensions.getBlocksPerRow
+import org.breezyweather.common.extensions.isDarkMode
+import org.breezyweather.common.extensions.isMotionReduced
+import org.breezyweather.common.options.appearance.BackgroundAnimationMode
+import org.breezyweather.common.options.appearance.CardDisplay
+import org.breezyweather.common.options.appearance.DetailScreen
+import org.breezyweather.common.source.PollenIndexSource
+import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.domain.weather.model.getHourlyForecastForDay
+import org.breezyweather.ui.main.adapters.main.MainAdapter
+import org.breezyweather.ui.main.adapters.main.ViewType
+import org.breezyweather.ui.main.adapters.main.holder.AbstractMainCardViewHolder
+import org.breezyweather.ui.main.adapters.main.holder.AbstractMainViewHolder
+import org.breezyweather.ui.main.adapters.main.holder.HourlyViewHolder
+import org.breezyweather.ui.main.adapters.main.holder.PollenViewHolder
+import org.breezyweather.ui.main.fragments.HomeFragment.Companion.GRID_SPAN_COUNT
+import org.breezyweather.ui.main.layouts.MainLayoutManager
+import org.breezyweather.ui.main.widgets.FitTabletRecyclerView
+import org.breezyweather.ui.theme.ThemeManager
+import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
+import org.breezyweather.ui.theme.weatherView.WeatherView
+import org.breezyweather.ui.theme.weatherView.WeatherViewController
+
+@Composable
+internal fun DayForecastBackground(day: Daily, scrollOffset: Int) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val settings = SettingsManager.getInstance(context)
+    val weatherView = remember(context) {
+        ThemeManager.getInstance(context).weatherThemeDelegate.getWeatherView(context)
+    }
+    val weatherKind = if (settings.mainScreenBackgroundEnabled) {
+        WeatherViewController.getWeatherKind(day.day?.weatherCode ?: day.night?.weatherCode)
+    } else {
+        WeatherView.WEATHER_KIND_NULL
+    }
+
+    DisposableEffect(lifecycle, weatherView) {
+        val observer = LifecycleEventObserver { owner, _ ->
+            weatherView.setDrawable(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            weatherView.setDrawable(false)
+        }
+    }
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = {
+            (weatherView as View).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+        },
+        update = {
+            weatherView.setDoAnimate(
+                when (settings.backgroundAnimationMode) {
+                    BackgroundAnimationMode.SYSTEM -> !context.isMotionReduced
+                    BackgroundAnimationMode.ENABLED -> true
+                    BackgroundAnimationMode.DISABLED -> false
+                }
+            )
+            weatherView.setGravitySensorEnabled(settings.isGravitySensorEnabled)
+            weatherView.setWeather(weatherKind, daytime = true, darkMode = context.isDarkMode)
+            it.doOnLayout { weatherView.onScroll(scrollOffset) }
+        }
+    )
+}
+
+@Composable
+internal fun DayForecastTiles(
+    location: Location,
+    daily: Daily,
+    pollenIndexSource: PollenIndexSource?,
+    bottomPadding: Dp,
+    savedLayout: Parcelable?,
+    onSaveLayout: (Parcelable?) -> Unit,
+    onScroll: (Int) -> Unit,
+    onOpenChart: (DetailScreen) -> Unit,
+) {
+    val activity = LocalActivity.current as? BreezyActivity ?: return
+    val paddingBottom = with(LocalDensity.current) { bottomPadding.roundToPx() }
+    val openChart = rememberUpdatedState(onOpenChart)
+    val reportScroll = rememberUpdatedState(onScroll)
+    val forecastAdapter = remember(activity, location, daily, pollenIndexSource) {
+        DayForecastAdapter(activity, location, daily, pollenIndexSource) { openChart.value(it) }
+    }
+
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { context ->
+            val recycler = FitTabletRecyclerView(context)
+            recycler.apply {
+                clipChildren = false
+                clipToPadding = false
+                layoutManager = MainLayoutManager(context, GRID_SPAN_COUNT).apply {
+                    spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                        override fun getSpanSize(position: Int): Int {
+                            val viewType = recycler.adapter?.getItemViewType(position) ?: ViewType.HEADER
+                            return if (ViewType.isHalfSizeableBlock(viewType) == true) {
+                                GRID_SPAN_COUNT / context.getBlocksPerRow(width.toFloat() / context.density)
+                            } else {
+                                GRID_SPAN_COUNT
+                            }
+                        }
+                    }
+                }
+                addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                    override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                        reportScroll.value(recyclerView.computeVerticalScrollOffset())
+                    }
+                })
+            }
+        },
+        onRelease = { view ->
+            onSaveLayout(view.layoutManager?.onSaveInstanceState())
+            view.adapter = null
+        },
+        update = { view ->
+            if (view.adapter != forecastAdapter) {
+                view.adapter = forecastAdapter
+                savedLayout?.let { view.layoutManager?.onRestoreInstanceState(it) }
+            }
+            view.updatePadding(bottom = paddingBottom)
+        }
+    )
+}
+
+private class DayForecastAdapter(
+    private val activity: BreezyActivity,
+    private val location: Location,
+    private val daily: Daily,
+    private val pollenIndexSource: PollenIndexSource?,
+    private val onOpenChart: (DetailScreen) -> Unit,
+) : RecyclerView.Adapter<AbstractMainViewHolder>() {
+
+    private val provider = ResourcesProviderFactory.newInstance
+    private val charts = DetailScreen.toDetailScreenList(location)
+    private val tiles = SettingsManager.getInstance(activity).cardDisplayList.distinct().filter { card ->
+        when (card) {
+            CardDisplay.CARD_HOURLY_FORECAST ->
+                location.weather?.getHourlyForecastForDay(daily.date, location.timeZone)?.isNotEmpty() == true
+            CardDisplay.CARD_PRECIPITATION -> listOfNotNull(daily.day, daily.night).any {
+                it.precipitation?.total != null || it.precipitationProbability?.total != null
+            }
+            CardDisplay.CARD_WIND -> daily.day?.wind?.isValid == true || daily.night?.wind?.isValid == true
+            CardDisplay.CARD_AIR_QUALITY -> daily.airQuality?.isIndexValid == true
+            CardDisplay.CARD_POLLEN, CardDisplay.CARD_UV -> true
+            CardDisplay.CARD_HUMIDITY -> daily.relativeHumidity?.let {
+                it.average != null || it.min != null || it.max != null
+            } == true
+            CardDisplay.CARD_VISIBILITY -> daily.visibility?.let {
+                it.average != null || it.min != null || it.max != null
+            } == true
+            CardDisplay.CARD_PRESSURE -> daily.pressure?.let {
+                it.average != null || it.min != null || it.max != null
+            } == true
+            CardDisplay.CARD_SUN -> daily.sun != null
+            CardDisplay.CARD_MOON -> daily.moon?.isValid == true || daily.moonPhase?.isValid == true
+            CardDisplay.CARD_RADAR, CardDisplay.CARD_NOWCAST, CardDisplay.CARD_DAILY_FORECAST, CardDisplay.CARD_CLOCK ->
+                false
+        }
+    }
+    private var selectedHourlyTab: String? = null
+
+    override fun getItemCount(): Int = tiles.size + 1
+
+    override fun getItemViewType(position: Int): Int =
+        if (position == 0) ViewType.HEADER else MainAdapter.getViewType(tiles[position - 1])
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder =
+        requireNotNull(MainAdapter.createWeatherHolder(parent, viewType))
+
+    override fun onBindViewHolder(holder: AbstractMainViewHolder, position: Int) {
+        holder.forecastDay = daily
+        when (holder) {
+            is HourlyViewHolder -> holder.onBindView(activity, location, provider, false, false, selectedHourlyTab) {
+                selectedHourlyTab = it
+            }
+            is AbstractMainCardViewHolder -> {
+                if (holder is PollenViewHolder) holder.forecastPollenIndexSource = pollenIndexSource
+                holder.onBindView(activity, location, provider, false, false)
+            }
+            else -> holder.onBindView(activity, location, provider, false, false)
+        }
+
+        val chart = when (getItemViewType(position)) {
+            ViewType.HEADER -> DetailScreen.TAG_CONDITIONS
+            ViewType.PRECIPITATION -> DetailScreen.TAG_PRECIPITATION
+            ViewType.WIND -> DetailScreen.TAG_WIND
+            ViewType.AIR_QUALITY -> DetailScreen.TAG_AIR_QUALITY
+            ViewType.POLLEN -> DetailScreen.TAG_POLLEN
+            ViewType.UV -> DetailScreen.TAG_UV_INDEX
+            ViewType.HUMIDITY -> DetailScreen.TAG_HUMIDITY
+            ViewType.VISIBILITY -> DetailScreen.TAG_VISIBILITY
+            ViewType.PRESSURE -> DetailScreen.TAG_PRESSURE
+            ViewType.SUN, ViewType.MOON -> DetailScreen.TAG_SUN_MOON
+            else -> null
+        }
+        val action = chart?.takeIf { it in charts }?.let { View.OnClickListener { _ -> onOpenChart(it) } }
+        holder.itemView.setOnClickListener(action)
+        holder.itemView.isClickable = action != null
+    }
+
+    override fun onViewAttachedToWindow(holder: AbstractMainViewHolder) {
+        holder.onEnterScreen()
+    }
+
+    override fun onViewRecycled(holder: AbstractMainViewHolder) {
+        holder.onRecycleView()
+    }
+}

@@ -87,7 +87,14 @@ abstract class AbsDailyTrendAdapter(
             detailScreen: DetailScreen,
         ) {
             if (activity.isActivityResumed) {
-                IntentHelper.startDailyWeatherActivity(activity, location.formattedId, adapterPosition, detailScreen)
+                if (adapterPosition == RecyclerView.NO_POSITION) return
+                IntentHelper.startDailyWeatherActivity(
+                    activity,
+                    location.formattedId,
+                    adapterPosition,
+                    detailScreen,
+                    showDayOverview = true
+                )
             }
         }
     }

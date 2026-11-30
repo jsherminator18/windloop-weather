@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.Size
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Hourly
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.formatMeasure
@@ -47,7 +48,8 @@ class HourlyFeelsLikeAdapter(
     provider: ResourceProvider,
     private val temperatureUnit: TemperatureUnit,
     private val showPrecipitationProbability: Boolean = true,
-) : AbsHourlyTrendAdapter(activity, location) {
+    hourlyForecast: List<Hourly> = location.weather!!.nextHourlyForecast,
+) : AbsHourlyTrendAdapter(activity, location, hourlyForecast) {
     private val mResourceProvider: ResourceProvider = provider
     private val mTemperatures: Array<Float?>
     private var mHighestTemperature: Float? = null
@@ -62,9 +64,8 @@ class HourlyFeelsLikeAdapter(
 
         fun onBindView(activity: BreezyActivity, location: Location, position: Int) {
             val talkBackBuilder = StringBuilder(activity.getString(R.string.tag_feels_like))
-            super.onBindView(activity, location, talkBackBuilder, position)
-            val weather = location.weather!!
-            val hourly = weather.nextHourlyForecast[position]
+            super.onBindView(activity, location, talkBackBuilder, position, hourlyForecast[position])
+            val hourly = hourlyForecast[position]
             hourly.temperature?.feelsLikeTemperature?.let {
                 talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
                     .append(it.formatMeasure(activity, temperatureUnit, unitWidth = UnitWidth.LONG))
@@ -127,7 +128,9 @@ class HourlyFeelsLikeAdapter(
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 0.2f else 0.5f)
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
-                onItemClicked(activity, location, bindingAdapterPosition, DetailScreen.TAG_FEELS_LIKE)
+                onItemClicked(
+                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_FEELS_LIKE
+                )
             }
         }
 
@@ -150,14 +153,13 @@ class HourlyFeelsLikeAdapter(
     }
 
     init {
-        val weather = location.weather!!
-        mTemperatures = arrayOfNulls(max(0, weather.nextHourlyForecast.size * 2 - 1))
+        mTemperatures = arrayOfNulls(max(0, hourlyForecast.size * 2 - 1))
         run {
             var i = 0
             while (i < mTemperatures.size) {
                 mTemperatures[i] =
-                    weather.nextHourlyForecast.getOrNull(i / 2)?.temperature?.feelsLikeTemperature?.value?.toFloat()
-                        ?: weather.nextHourlyForecast.getOrNull(i / 2)?.temperature?.temperature?.value?.toFloat()
+                    hourlyForecast.getOrNull(i / 2)?.temperature?.feelsLikeTemperature?.value?.toFloat()
+                        ?: hourlyForecast.getOrNull(i / 2)?.temperature?.temperature?.value?.toFloat()
                 i += 2
             }
         }
@@ -172,7 +174,7 @@ class HourlyFeelsLikeAdapter(
                 i += 2
             }
         }
-        weather.nextHourlyForecast
+        hourlyForecast
             .forEach { hourly ->
                 (hourly.temperature?.feelsLikeTemperature ?: hourly.temperature?.temperature)?.value?.let {
                     if (mHighestTemperature == null || it > mHighestTemperature!!) {
@@ -194,12 +196,10 @@ class HourlyFeelsLikeAdapter(
         (holder as ViewHolder).onBindView(activity, location, position)
     }
 
-    override fun getItemCount() = location.weather!!.nextHourlyForecast.size
+    override fun getItemCount() = hourlyForecast.size
 
     override fun isValid(location: Location): Boolean {
-        return location.weather?.nextHourlyForecast?.any {
-            it.temperature?.feelsLikeTemperature != null
-        } == true
+        return hourlyForecast.any { it.temperature?.feelsLikeTemperature != null }
     }
 
     override fun getDisplayName(context: Context) = context.getString(R.string.tag_feels_like)
