@@ -1,6 +1,6 @@
 # Install Windloop Weather
 
-Open the fork’s [GitHub Releases page](https://github.com/jsherminator18/breezy-weather-radar/releases), choose your channel, and open its APK on your Android device.
+Open the fork’s [GitHub Releases page](https://github.com/jsherminator18/windloop-weather/releases), choose your channel, and open its APK on your Android device.
 
 - **Windloop Weather** uses `windloop-weather.apk` from the latest stable release.
 - **Windloop Weather Beta** uses `windloop-weather-beta.apk` from the newest beta prerelease.

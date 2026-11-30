@@ -181,7 +181,7 @@ class BreezyWeather : Application(), Configuration.Provider {
             BuildConfig.GITHUB_REPO.isNotEmpty() &&
             BuildConfig.GITHUB_ORG.isNotEmpty() &&
             BuildConfig.GITHUB_RELEASE_PREFIX.isNotEmpty() &&
-            if (BuildConfig.GITHUB_ORG == "jsherminator18" && BuildConfig.GITHUB_REPO == "breezy-weather-radar") {
+            if (BuildConfig.GITHUB_ORG == "jsherminator18" && BuildConfig.GITHUB_REPO == "windloop-weather") {
                 BuildConfig.WINDLOOP_UPDATE_CHANNEL.isNotEmpty() && !BuildConfig.DEBUG
             } else {
                 (

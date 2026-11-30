@@ -1,6 +1,6 @@
 # Help / Frequently Asked Questions
 
-**Windloop Weather Beta** is a personal Breezy Weather fork. For installation and radar controls, see the [beta guide](docs/radar-preview.md). Report beta-specific problems in the [fork’s issue tracker](https://github.com/jsherminator18/breezy-weather-radar/issues). If you can reproduce a problem in the official app, follow [upstream’s contribution guidelines](https://github.com/breezy-weather/breezy-weather/blob/main/CONTRIBUTING.md).
+**Windloop Weather Beta** is a personal Breezy Weather fork. For installation and radar controls, see the [beta guide](docs/radar-preview.md). Report beta-specific problems in the [fork’s issue tracker](https://github.com/jsherminator18/windloop-weather/issues). If you can reproduce a problem in the official app, follow [upstream’s contribution guidelines](https://github.com/breezy-weather/breezy-weather/blob/main/CONTRIBUTING.md).
 
 ## Weather sources in the beta
 
