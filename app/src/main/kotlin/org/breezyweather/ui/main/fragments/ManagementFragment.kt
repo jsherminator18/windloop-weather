@@ -278,7 +278,12 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                     actions = {
                         IconButton(
                             onClick = {
-                                activity?.let { IntentHelper.startSettingsActivity(it) }
+                                activity?.let {
+                                    IntentHelper.startSettingsActivity(
+                                        it,
+                                        viewModel.currentLocation.value?.location?.formattedId
+                                    )
+                                }
                             }
                         ) {
                             Icon(

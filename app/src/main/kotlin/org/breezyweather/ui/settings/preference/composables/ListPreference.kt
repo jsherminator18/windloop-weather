@@ -335,6 +335,7 @@ fun ListPreferenceWithGroupsView(
     enabled: Boolean = true,
     colors: ListItemColors = ListItemDefaults.colors(),
     withState: Boolean = true,
+    card: Boolean = false,
     dismissButton: @Composable (() -> Unit)? = null,
     trailingContent: @Composable ((String) -> Unit)? = null, // value -> trailing content
     onValueChanged: (String) -> Unit,
@@ -368,6 +369,7 @@ fun ListPreferenceWithGroupsView(
         nameArray = nameList.toTypedArray(),
         enableArray = enableList.toTypedArray(),
         enabled = enabled,
+        card = card,
         colors = colors,
         withState = withState,
         dismissButton = dismissButton,

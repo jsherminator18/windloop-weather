@@ -94,7 +94,7 @@ class LocationItemTouchCallback(
                 if (mViewModel.loading.value) {
                     SnackbarHelper.showSnackbar(mActivity.getString(R.string.message_please_wait_refresh))
                 } else {
-                    IntentHelper.startWeatherProviderSettingsActivity(mActivity)
+                    IntentHelper.startWeatherProviderSettingsActivity(mActivity, location.formattedId)
                 }
             }
 

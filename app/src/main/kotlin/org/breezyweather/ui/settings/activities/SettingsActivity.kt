@@ -23,13 +23,17 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import breezyweather.data.location.LocationRepository
+import breezyweather.domain.location.model.Location
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import dagger.hilt.android.AndroidEntryPoint
@@ -67,9 +71,12 @@ class SettingsActivity : BreezyActivity() {
 
     @Inject lateinit var refreshHelper: RefreshHelper
 
+    @Inject lateinit var locationRepository: LocationRepository
+
     companion object {
         const val KEY_SETTINGS_ACTIVITY_START_DESTINATION =
             "SETTINGS_ACTIVITY_START_DESTINATION"
+        const val KEY_WEATHER_SOURCES_LOCATION_ID = "WEATHER_SOURCES_LOCATION_ID"
     }
 
     private val updateIntervalState = mutableStateOf(
@@ -301,11 +308,17 @@ class SettingsActivity : BreezyActivity() {
                 )
             }
             composable(SettingsScreenRouter.WeatherProviders.route) {
+                val locationId = intent.getStringExtra(KEY_WEATHER_SOURCES_LOCATION_ID)
+                val recommendationLocation by produceState<Location?>(null, locationId) {
+                    value = locationId?.let { locationRepository.getLocation(it, withParameters = false) }
+                        ?: locationRepository.getFirstLocation(withParameters = false)
+                }
                 WeatherSourcesSettingsScreen(
                     context = this@SettingsActivity,
                     onNavigateBack = { onBack() },
                     sourceManager = sourceManager,
-                    configurableSources = sourceManager.getConfigurableSources()
+                    configurableSources = sourceManager.getConfigurableSources(),
+                    recommendationLocation = recommendationLocation
                 )
             }
             composable(SettingsScreenRouter.Debug.route) {

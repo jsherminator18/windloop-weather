@@ -55,12 +55,11 @@ val Location.isDaylight: Boolean
 fun Location.withWeatherSources(sourceManager: SourceManager, settings: SettingsManager): Location {
     if (forecastSource == "debug") return this
 
-    fun selectSource(feature: SourceFeature, preferredSourceId: String? = null): String =
-        sourceManager.resolveWeatherSource(this, feature, settings.getWeatherSource(feature), preferredSourceId)
+    fun selectSource(feature: SourceFeature, forecastSourceId: String? = null): String =
+        sourceManager.resolveWeatherSource(this, feature, settings.getWeatherSource(feature), forecastSourceId)
 
     val forecast = selectSource(SourceFeature.FORECAST)
-    // NWS current conditions lack UV. Prefer Open-Meteo when current conditions are automatic.
-    val current = selectSource(SourceFeature.CURRENT, if (forecast == "nws") "openmeteo" else null)
+    val current = selectSource(SourceFeature.CURRENT, forecast)
     return copy(
         storedFormattedId = formattedId,
         forecastSource = forecast,

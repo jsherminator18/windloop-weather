@@ -538,7 +538,7 @@ class SourceManager @Inject constructor(
         location: Location,
         feature: SourceFeature,
         selectedSourceId: String,
-        preferredAutomaticSourceId: String? = null,
+        forecastSourceId: String? = null,
     ): String {
         if (selectedSourceId.isEmpty()) return ""
 
@@ -547,6 +547,12 @@ class SourceManager @Inject constructor(
         }
         availableSources.firstOrNull { it.id == selectedSourceId }?.let { return it.id }
 
+        // NWS current conditions lack UV. Prefer Open-Meteo when current conditions are automatic.
+        val preferredAutomaticSourceId = if (feature == SourceFeature.CURRENT && forecastSourceId == "nws") {
+            "openmeteo"
+        } else {
+            null
+        }
         val unrestrictedSources = availableSources.filter { it !is ConfigurableSource || !it.isRestricted }
         val suggestedSource = availableSources.firstOrNull { it.id == preferredAutomaticSourceId }
             ?: unrestrictedSources

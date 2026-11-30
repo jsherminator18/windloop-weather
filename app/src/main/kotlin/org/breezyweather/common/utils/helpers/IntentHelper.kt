@@ -140,8 +140,11 @@ object IntentHelper {
         return Intent(activity, SearchActivity::class.java)
     }
 
-    fun startSettingsActivity(activity: Activity) {
-        activity.startActivity(Intent(activity, SettingsActivity::class.java))
+    fun startSettingsActivity(activity: Activity, locationId: String? = null) {
+        activity.startActivity(
+            Intent(activity, SettingsActivity::class.java)
+                .putExtra(SettingsActivity.KEY_WEATHER_SOURCES_LOCATION_ID, locationId)
+        )
     }
 
     fun startCardDisplayManageActivity(activity: Activity) {
@@ -178,13 +181,14 @@ object IntentHelper {
         )
     }
 
-    fun startWeatherProviderSettingsActivity(activity: Activity) {
+    fun startWeatherProviderSettingsActivity(activity: Activity, locationId: String? = null) {
         activity.startActivity(
             Intent(activity, SettingsActivity::class.java).apply {
                 putExtra(
                     SettingsActivity.KEY_SETTINGS_ACTIVITY_START_DESTINATION,
                     SettingsScreenRouter.WeatherProviders.route
                 )
+                putExtra(SettingsActivity.KEY_WEATHER_SOURCES_LOCATION_ID, locationId)
             }
         )
     }

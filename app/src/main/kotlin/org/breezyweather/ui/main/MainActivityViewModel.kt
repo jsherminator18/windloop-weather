@@ -29,7 +29,6 @@ import breezyweather.domain.location.model.Location
 import com.google.maps.android.SphericalUtil
 import com.google.maps.android.model.LatLng
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runBlocking
@@ -40,6 +39,7 @@ import org.breezyweather.common.activities.BreezyViewModel
 import org.breezyweather.common.activities.livedata.BusLiveData
 import org.breezyweather.common.extensions.hasPermission
 import org.breezyweather.common.extensions.launchIO
+import org.breezyweather.common.extensions.withUIContext
 import org.breezyweather.common.source.RefreshError
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.location.model.isCloseTo
@@ -167,7 +167,7 @@ class MainActivityViewModel @Inject constructor(
         _dialogAddLocationOpen.value = true
     }
 
-    fun prepareCurrentLocation() {
+    fun addCurrentLocation() {
         if (_locationListLoading.value || validLocationList.value.any { it.isCurrentPosition }) return
         _locationListLoading.value = true
         viewModelScope.launchIO {
@@ -180,8 +180,14 @@ class MainActivityViewModel @Inject constructor(
                 } else {
                     newLocation
                 }
-                ensureActive()
-                openAddLocationDialog(location)
+                withUIContext {
+                    val message = if (addLocation(location)) {
+                        R.string.location_message_added
+                    } else {
+                        R.string.location_save_failed
+                    }
+                    SnackbarHelper.showSnackbar(context.getString(message))
+                }
             } finally {
                 _locationListLoading.value = false
             }

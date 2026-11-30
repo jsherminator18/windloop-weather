@@ -142,9 +142,9 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         viewModel.updateLocationFromBackground(location)
     }
 
-    private val requestLocationForSources =
+    private val requestPermissionToAddCurrentLocation =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            viewModel.prepareCurrentLocation()
+            viewModel.addCurrentLocation()
         }
 
     private val openSearchActivity =
@@ -901,16 +901,6 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         }
     }
 
-    override fun onOpenInOtherAppIconClicked() {
-        viewModel.currentLocation.value?.location?.let {
-            try {
-                IntentHelper.startBreezyActivity(this@MainActivity, it)
-            } catch (ignored: Exception) {
-                SnackbarHelper.showSnackbar(getString(R.string.action_open_in_other_app_no_app))
-            }
-        }
-    }
-
     override fun onManageIconClicked() {
         setManagementFragmentVisibility(!isOrWillManagementFragmentVisible)
     }
@@ -920,9 +910,9 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
     override fun onAddCurrentLocationClicked() {
         val permissions = viewModel.getLocatePermissionList(this).filter(::isEssentialLocationPermission)
         if (permissions.isNotEmpty() && permissions.none { hasPermission(it) }) {
-            requestLocationForSources.launch(permissions.toTypedArray())
+            requestPermissionToAddCurrentLocation.launch(permissions.toTypedArray())
         } else {
-            viewModel.prepareCurrentLocation()
+            viewModel.addCurrentLocation()
         }
     }
 

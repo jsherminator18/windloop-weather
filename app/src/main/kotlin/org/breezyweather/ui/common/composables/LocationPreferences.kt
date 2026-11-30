@@ -45,6 +45,7 @@ import org.breezyweather.common.source.RemovedSource
 import org.breezyweather.common.source.getName
 import org.breezyweather.common.source.withUnconfiguredSourcesLast
 import org.breezyweather.common.utils.helpers.IntentHelper
+import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.main.MainActivity
@@ -100,7 +101,7 @@ fun LocationPreference(
                 containerColor = Color.Transparent
             )
         ) {
-            IntentHelper.startWeatherProviderSettingsActivity(activity)
+            IntentHelper.startWeatherProviderSettingsActivity(activity, location.formattedId)
             onClose(null)
         }
         if (!location.isCurrentPosition || sourcesWithPreferencesScreen.isNotEmpty()) {
@@ -113,6 +114,21 @@ fun LocationPreference(
                 )
             ) {
                 dialogAdditionalLocationPreferencesOpenState.value = true
+            }
+        }
+        PreferenceView(
+            titleId = R.string.action_open_in_other_app,
+            iconId = R.drawable.ic_open_in_new,
+            enabled = location.isUsable,
+            colors = ListItemDefaults.colors(
+                containerColor = Color.Transparent
+            )
+        ) {
+            onClose(null)
+            try {
+                IntentHelper.startBreezyActivity(activity, location)
+            } catch (_: Exception) {
+                SnackbarHelper.showSnackbar(activity.getString(R.string.action_open_in_other_app_no_app))
             }
         }
         PreferenceView(
