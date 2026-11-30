@@ -5,9 +5,9 @@ Open the fork’s [GitHub Releases page](https://github.com/jsherminator18/windl
 - **Windloop Weather** uses `windloop-weather.apk` from the latest stable release.
 - **Windloop Weather Beta** uses `windloop-weather-beta.apk` from the newest beta prerelease.
 
-The two apps install separately and can run alongside official Breezy Weather. Each app checks its own channel when **App update checks** is enabled in Notifications settings. Tap the notification to open the release, then install the APK through Android.
+Stable, Beta, and official Breezy Weather can be installed side by side. Turn on **App update checks** in Notifications settings to get updates for your channel.
 
-Beta releases with a numeric Android version code in the tag use the permanent Windloop signing key. If you installed an older beta or a development artifact signed with a temporary key, Android requires a one-time uninstall before you install the permanently signed beta. Uninstalling clears that app’s saved locations, API keys, and settings.
+If Android rejects an update from an old beta or a development APK because the signatures differ, uninstall that build before installing the beta from Releases. Uninstalling clears its saved locations and settings.
 
 See the [build and release guide](docs/radar-preview.md) for instructions on building an APK yourself.
 
