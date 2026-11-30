@@ -18,8 +18,8 @@ package org.breezyweather.domain.settings
 
 import android.content.Context
 import android.os.Build
-import org.breezyweather.BreezyWeather
 import breezyweather.domain.source.SourceFeature
+import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.common.bus.EventBus
 import org.breezyweather.common.extensions.currentLocale

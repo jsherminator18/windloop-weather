@@ -62,34 +62,63 @@ class HourlyTrendAdapter(
         adapters = SettingsManager.getInstance(activity).hourlyTrendDisplayList.map {
             when (it) {
                 HourlyTrendDisplay.TAG_TEMPERATURE -> HourlyTemperatureAdapter(
-                    activity, location, provider, tempUnit, hourlyForecast = hourlyForecast
+                    activity,
+                    location,
+                    provider,
+                    tempUnit,
+                    hourlyForecast = hourlyForecast
                 )
                 HourlyTrendDisplay.TAG_AIR_QUALITY -> HourlyAirQualityAdapter(
-                    activity, location, hourlyForecast = hourlyForecast
+                    activity,
+                    location,
+                    hourlyForecast = hourlyForecast
                 )
                 HourlyTrendDisplay.TAG_WIND -> HourlyWindAdapter(
-                    activity, location, hourlyForecast = hourlyForecast
+                    activity,
+                    location,
+                    hourlyForecast = hourlyForecast
                 )
                 HourlyTrendDisplay.TAG_UV_INDEX -> HourlyUVAdapter(
-                    activity, location, hourlyForecast = hourlyForecast
+                    activity,
+                    location,
+                    hourlyForecast = hourlyForecast
                 )
                 HourlyTrendDisplay.TAG_PRECIPITATION -> HourlyPrecipitationAdapter(
-                    activity, location, provider, hourlyForecast = hourlyForecast
+                    activity,
+                    location,
+                    provider,
+                    hourlyForecast = hourlyForecast
                 )
                 HourlyTrendDisplay.TAG_FEELS_LIKE -> HourlyFeelsLikeAdapter(
-                    activity, location, provider, tempUnit, hourlyForecast = hourlyForecast
+                    activity,
+                    location,
+                    provider,
+                    tempUnit,
+                    hourlyForecast = hourlyForecast
                 )
                 HourlyTrendDisplay.TAG_HUMIDITY -> HourlyHumidityAdapter(
-                    activity, location, provider, tempUnit, hourlyForecast = hourlyForecast
+                    activity,
+                    location,
+                    provider,
+                    tempUnit,
+                    hourlyForecast = hourlyForecast
                 )
                 HourlyTrendDisplay.TAG_PRESSURE -> HourlyPressureAdapter(
-                    activity, location, provider, hourlyForecast = hourlyForecast
+                    activity,
+                    location,
+                    provider,
+                    hourlyForecast = hourlyForecast
                 )
                 HourlyTrendDisplay.TAG_CLOUD_COVER -> HourlyCloudCoverAdapter(
-                    activity, location, hourlyForecast = hourlyForecast
+                    activity,
+                    location,
+                    hourlyForecast = hourlyForecast
                 )
                 HourlyTrendDisplay.TAG_VISIBILITY -> HourlyVisibilityAdapter(
-                    activity, location, provider, hourlyForecast = hourlyForecast
+                    activity,
+                    location,
+                    provider,
+                    hourlyForecast = hourlyForecast
                 )
             }
         }.filter {

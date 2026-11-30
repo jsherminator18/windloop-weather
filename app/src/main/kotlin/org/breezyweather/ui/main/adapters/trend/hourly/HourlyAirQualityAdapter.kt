@@ -104,7 +104,10 @@ class HourlyAirQualityAdapter(
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
                 onItemClicked(
-                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_AIR_QUALITY
+                    activity,
+                    location,
+                    hourlyForecast.getOrNull(bindingAdapterPosition),
+                    DetailScreen.TAG_AIR_QUALITY
                 )
             }
         }

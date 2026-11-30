@@ -146,7 +146,10 @@ class HourlyTemperatureAdapter(
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
                 onItemClicked(
-                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_CONDITIONS
+                    activity,
+                    location,
+                    hourlyForecast.getOrNull(bindingAdapterPosition),
+                    DetailScreen.TAG_CONDITIONS
                 )
             }
         }

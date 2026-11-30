@@ -23,8 +23,8 @@ import breezyweather.domain.source.SourceFeature
 import com.google.maps.android.SphericalUtil
 import com.google.maps.android.model.LatLng
 import org.breezyweather.R
-import org.breezyweather.domain.weather.model.getRiseProgress
 import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.domain.weather.model.getRiseProgress
 import org.breezyweather.sources.SourceManager
 
 fun Location.getPlace(context: Context, showCurrentPositionInPriority: Boolean = false): String {

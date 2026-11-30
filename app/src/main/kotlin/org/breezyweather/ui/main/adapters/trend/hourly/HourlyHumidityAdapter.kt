@@ -128,7 +128,10 @@ class HourlyHumidityAdapter(
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
                 onItemClicked(
-                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_HUMIDITY
+                    activity,
+                    location,
+                    hourlyForecast.getOrNull(bindingAdapterPosition),
+                    DetailScreen.TAG_HUMIDITY
                 )
             }
         }
