@@ -8,7 +8,7 @@ Windloop Weather is a personal Android fork of [Breezy Weather](https://github.c
 
 ## Build and check the beta
 
-In Codex Cloud, use a checkout of the [`radar-dev` branch](https://github.com/jsherminator18/breezy-weather-radar/tree/radar-dev). Run these commands from the checkout root.
+In Codex Cloud, use a checkout of the [`beta` branch](https://github.com/jsherminator18/breezy-weather-radar/tree/beta). Run these commands from the checkout root.
 
 - `bash scripts/codex-android.sh --setup-only` provisions the pinned Java and Android SDK toolchain and checks Gradle availability. Dependencies and toolchain downloads require network access on a fresh environment.
 - `bash scripts/check-radar-preview.sh` checks formatting and shell script syntax, parses the workflow YAML when PyYAML is available, and compiles Kotlin for Standard and Freenet.
@@ -33,16 +33,16 @@ gh secret set WINDLOOP_KEYSTORE_PASSWORD --repo jsherminator18/breezy-weather-ra
 | Channel | Source branch | Example tag | Release asset |
 | --- | --- | --- | --- |
 | Stable | `main` | `windloop-v60205` | `windloop-weather.apk` |
-| Beta | `radar-dev` | `windloop-beta-60205` | `windloop-weather-beta.apk` |
+| Beta | `beta` | `windloop-beta-60205` | `windloop-weather-beta.apk` |
 
-Push the tested commit to its branch, then tag and push that commit. The numeric tag suffix becomes the Android version code. Use a larger code than the previous release in the same channel. GitHub Actions checks the tagged commit’s branch, builds and verifies the signed APK, and publishes it with a SHA-256 checksum. Beta tags produce prereleases. Branch pushes to `radar-dev` produce development artifacts with test signatures. [Public releases](https://github.com/jsherminator18/breezy-weather-radar/releases)
+Push the tested commit to its branch, then tag and push that commit. The numeric tag suffix becomes the Android version code. Use a larger code than the previous release in the same channel. GitHub Actions checks the tagged commit’s branch, builds and verifies the signed APK, and publishes it with a SHA-256 checksum. Beta tags produce prereleases. Branch pushes to `beta` produce development artifacts with test signatures. [Public releases](https://github.com/jsherminator18/breezy-weather-radar/releases)
 
 ## Bring in upstream updates
 
 1. Add the upstream remote once with `git remote add upstream https://github.com/breezy-weather/breezy-weather.git`.
-2. Fetch new releases with `git fetch upstream --tags`. Start an update branch from the latest `radar-dev`, then merge the chosen upstream release tag there.
+2. Fetch new releases with `git fetch upstream --tags`. Start an update branch from the latest `beta`, then merge the chosen upstream release tag there.
 3. Resolve conflicts and review the integrated Radar card, source settings, package ID, and attribution. Run the beta checks and try the signed Standard APK on a phone.
-4. Merge the tested update into `radar-dev`. Tag it for a beta release. When the beta is ready for stable, merge it into `main` and tag the merge commit for a stable release.
+4. Merge the tested update into `beta`. Tag it for a beta release. When the beta is ready for stable, merge it into `main` and tag the merge commit for a stable release.
 
 ## Data and attribution
 

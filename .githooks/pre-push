@@ -2,7 +2,7 @@
 set -euo pipefail
 
 while read -r local_ref local_sha remote_ref _; do
-    if [[ "$remote_ref" != refs/heads/radar-dev || "$local_ref" == '(delete)' ]]; then
+    if [[ "$remote_ref" != refs/heads/beta || "$local_ref" == '(delete)' ]]; then
         continue
     fi
 

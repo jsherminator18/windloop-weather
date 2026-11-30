@@ -3,7 +3,7 @@ name: Windloop Weather APK
 on:
   push:
     branches:
-      - radar-dev
+      - beta
     tags:
       - windloop-beta-*
       - windloop-v*
@@ -32,7 +32,7 @@ jobs:
           version_code=
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             case "$GITHUB_REF_NAME" in
-              windloop-beta-*) version_code=${GITHUB_REF_NAME#windloop-beta-}; branch=radar-dev ;;
+              windloop-beta-*) version_code=${GITHUB_REF_NAME#windloop-beta-}; branch=beta ;;
               windloop-v*) version_code=${GITHUB_REF_NAME#windloop-v}; branch=main; channel=stable; asset=windloop-weather ;;
               *) exit 1 ;;
             esac
