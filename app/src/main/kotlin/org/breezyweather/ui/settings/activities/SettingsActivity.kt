@@ -37,6 +37,7 @@ import breezyweather.domain.location.model.Location
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import org.breezyweather.common.activities.BreezyActivity
@@ -307,20 +308,35 @@ class SettingsActivity : BreezyActivity() {
                     locationSources = sourceManager.getLocationSources()
                 )
             }
-            composable(SettingsScreenRouter.WeatherProviders.route) {
-                val locationId = intent.getStringExtra(KEY_WEATHER_SOURCES_LOCATION_ID)
-                val recommendationLocation by produceState<Location?>(null, locationId) {
-                    value = locationId?.let { locationRepository.getLocation(it, withParameters = false) }
-                        ?: locationRepository.getFirstLocation(withParameters = false)
+            listOf(SettingsScreenRouter.WeatherProviders, SettingsScreenRouter.LocationWeatherProviders)
+                .forEach { destination ->
+                    composable(destination.route) {
+                        val editOverrides = destination == SettingsScreenRouter.LocationWeatherProviders
+                        val locationId = intent.getStringExtra(KEY_WEATHER_SOURCES_LOCATION_ID)
+                        val recommendationLocation by produceState<Location?>(null, locationId) {
+                            val requestedLocation = locationId?.let {
+                                locationRepository.getLocation(it, withParameters = false)
+                            }
+                            value = if (editOverrides) {
+                                requestedLocation
+                            } else {
+                                requestedLocation ?: locationRepository.getFirstLocation(withParameters = false)
+                            }
+                        }
+                        WeatherSourcesSettingsScreen(
+                            context = this@SettingsActivity,
+                            onNavigateBack = { onBack() },
+                            sourceManager = sourceManager,
+                            configurableSources = if (editOverrides) {
+                                persistentListOf()
+                            } else {
+                                sourceManager.getConfigurableSources()
+                            },
+                            recommendationLocation = recommendationLocation,
+                            editOverrides = editOverrides
+                        )
+                    }
                 }
-                WeatherSourcesSettingsScreen(
-                    context = this@SettingsActivity,
-                    onNavigateBack = { onBack() },
-                    sourceManager = sourceManager,
-                    configurableSources = sourceManager.getConfigurableSources(),
-                    recommendationLocation = recommendationLocation
-                )
-            }
             composable(SettingsScreenRouter.Debug.route) {
                 DebugSettingsScreen(
                     context = this@SettingsActivity,

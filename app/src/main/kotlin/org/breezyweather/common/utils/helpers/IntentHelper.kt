@@ -186,7 +186,11 @@ object IntentHelper {
             Intent(activity, SettingsActivity::class.java).apply {
                 putExtra(
                     SettingsActivity.KEY_SETTINGS_ACTIVITY_START_DESTINATION,
-                    SettingsScreenRouter.WeatherProviders.route
+                    if (locationId == null) {
+                        SettingsScreenRouter.WeatherProviders.route
+                    } else {
+                        SettingsScreenRouter.LocationWeatherProviders.route
+                    }
                 )
                 putExtra(SettingsActivity.KEY_WEATHER_SOURCES_LOCATION_ID, locationId)
             }

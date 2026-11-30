@@ -53,6 +53,7 @@ import org.breezyweather.common.source.FeatureSource.Companion.PRIORITY_NONE
 import org.breezyweather.common.source.HttpSource
 import org.breezyweather.common.source.LocationSource
 import org.breezyweather.common.source.getName
+import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.source.SelectableSource
 import org.breezyweather.domain.source.resourceName
@@ -76,6 +77,8 @@ import org.breezyweather.ui.settings.preference.listPreferenceItem
 import org.breezyweather.ui.settings.preference.smallSeparatorItem
 import java.text.Collator
 
+private const val USE_GLOBAL_SOURCE = ":global"
+
 private val weatherFeatures = listOf(
     SourceFeature.FORECAST,
     SourceFeature.CURRENT,
@@ -94,17 +97,28 @@ fun WeatherSourcesSettingsScreen(
     sourceManager: SourceManager,
     configurableSources: ImmutableList<ConfigurableSource>,
     recommendationLocation: Location?,
+    editOverrides: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = generateCollapsedScrollBehavior()
     val settings = SettingsManager.getInstance(context)
-    var preferredForecast by remember { mutableStateOf(settings.getWeatherSource(SourceFeature.FORECAST)) }
+    val overrideLocation = recommendationLocation.takeIf { editOverrides }
+    val overrideLocationId = overrideLocation?.formattedId
+    var globalForecast by remember { mutableStateOf(settings.getWeatherSource(SourceFeature.FORECAST)) }
+    var forecastOverride by remember(overrideLocationId) {
+        mutableStateOf(overrideLocationId?.let { settings.getWeatherSourceOverride(it, SourceFeature.FORECAST) })
+    }
+    val features = if (editOverrides && overrideLocation == null) emptyList() else weatherFeatures
 
     Material3Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             FitStatusBarTopAppBar(
-                title = stringResource(R.string.settings_weather_sources),
+                title = if (overrideLocation != null) {
+                    stringResource(R.string.settings_weather_sources_for_location, overrideLocation.getPlace(context, true))
+                } else {
+                    stringResource(R.string.settings_weather_sources)
+                },
                 onBackPressed = onNavigateBack,
                 actions = { AboutActivityIconButton(context) },
                 scrollBehavior = scrollBehavior
@@ -114,7 +128,7 @@ fun WeatherSourcesSettingsScreen(
         PreferenceScreen(
             paddingValues = paddings.plus(PaddingValues(horizontal = dimensionResource(R.dimen.normal_margin)))
         ) {
-            if (BuildConfig.FLAVOR == "freenet") {
+            if (!editOverrides && BuildConfig.FLAVOR == "freenet") {
                 clickablePreferenceItem(R.string.settings_weather_source_freenet_disclaimer) { id ->
                     val dialogLinkOpenState = remember { mutableStateOf(false) }
 
@@ -167,20 +181,31 @@ fun WeatherSourcesSettingsScreen(
                 largeSeparatorItem()
             }
 
-            weatherFeatures.forEachIndexed { index, feature ->
+            features.forEachIndexed { index, feature ->
                 listPreferenceItem(feature.resourceName) { id ->
-                    val selectedSource = settings.getWeatherSource(feature)
+                    val globalSource = settings.getWeatherSource(feature)
+                    var selectedSource by remember(overrideLocationId, feature) {
+                        mutableStateOf(
+                            if (overrideLocationId == null) {
+                                globalSource
+                            } else {
+                                settings.getWeatherSourceOverride(overrideLocationId, feature) ?: USE_GLOBAL_SOURCE
+                            }
+                        )
+                    }
                     val groups = weatherSourceGroups(
                         context,
                         sourceManager,
                         feature,
                         recommendationLocation,
                         selectedSource,
-                        preferredForecast
+                        globalForecast,
+                        forecastOverride,
+                        globalSource.takeIf { editOverrides }
                     )
                     Material3ExpressiveCardListItem(
                         isFirst = index == 0,
-                        isLast = index == weatherFeatures.lastIndex
+                        isLast = index == features.lastIndex
                     ) {
                         ListPreferenceWithGroupsView(
                             title = stringResource(id),
@@ -191,17 +216,31 @@ fun WeatherSourcesSettingsScreen(
                                     group.firstOrNull { it.id == key }?.displayName
                                 }
                             },
-                            card = true
+                            card = true,
+                            withState = false
                         ) { sourceId ->
-                            settings.setWeatherSource(feature, sourceId)
-                            if (feature == SourceFeature.FORECAST) preferredForecast = sourceId
+                            selectedSource = sourceId
+                            if (overrideLocationId == null) {
+                                settings.setWeatherSource(feature, sourceId)
+                                if (feature == SourceFeature.FORECAST) globalForecast = sourceId
+                            } else {
+                                val override = sourceId.takeUnless { it == USE_GLOBAL_SOURCE }
+                                settings.setWeatherSourceOverride(overrideLocationId, feature, override)
+                                if (feature == SourceFeature.FORECAST) forecastOverride = override
+                            }
                         }
                     }
                 }
             }
             item(key = "weather_source_preferences_explanation") {
                 Text(
-                    text = stringResource(R.string.settings_weather_sources_preferences_explanation),
+                    text = stringResource(
+                        when {
+                            !editOverrides -> R.string.settings_weather_sources_preferences_explanation
+                            overrideLocation == null -> R.string.settings_weather_sources_location_unavailable
+                            else -> R.string.settings_weather_sources_override_explanation
+                        }
+                    ),
                     modifier = Modifier.padding(dimensionResource(R.dimen.normal_margin)),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
@@ -276,7 +315,9 @@ private fun weatherSourceGroups(
     feature: SourceFeature,
     recommendationLocation: Location?,
     selectedSource: String,
-    preferredForecast: String,
+    globalForecast: String,
+    forecastOverride: String?,
+    globalDefault: String?,
 ) = buildMap<String?, ImmutableList<SelectableSource>> {
     val collator = Collator.getInstance(context.currentLocale)
     val sources = sourceManager.getSupportedFeatureSources(feature)
@@ -292,14 +333,12 @@ private fun weatherSourceGroups(
     } else {
         emptyList()
     }
-    val automatic = location?.let {
-        val forecast = if (feature == SourceFeature.CURRENT) {
-            sourceManager.resolveWeatherSource(it, SourceFeature.FORECAST, preferredForecast)
-        } else {
-            null
-        }
-        sourceManager.resolveWeatherSource(it, feature, "auto", forecast)
+    val forecast = if (location != null && feature == SourceFeature.CURRENT) {
+        sourceManager.resolvePreferredWeatherSource(location, SourceFeature.FORECAST, globalForecast, forecastOverride)
+    } else {
+        null
     }
+    val automatic = location?.let { sourceManager.resolveWeatherSource(it, feature, "auto", forecast) }
     val recommended = if (location != null) {
         compatible
             .filter { it.id == automatic || it.getFeaturePriorityForLocation(location, feature) > PRIORITY_NONE }
@@ -321,7 +360,7 @@ private fun weatherSourceGroups(
 
     fun selectable(source: FeatureSource) = SelectableSource(
         source.id,
-        source.getName(context),
+        source.getName(context, feature, location.takeIf { globalDefault != null }),
         sourceManager.isWeatherSourceConfigured(source),
         null
     )
@@ -338,14 +377,30 @@ private fun weatherSourceGroups(
     } ?: automaticLabel
     put(
         context.getString(R.string.weather_source_recommended),
-        (listOf(SelectableSource("auto", automaticDisplayName, true, null)) +
-            recommended.map(::selectable)).toImmutableList()
+        buildList {
+            if (globalDefault != null) {
+                val label = context.getString(R.string.settings_weather_source_use_global)
+                val effective = location?.let { sourceManager.resolveWeatherSource(it, feature, globalDefault, forecast) }
+                val detail = if (globalDefault.isEmpty()) {
+                    context.getString(R.string.settings_weather_source_none)
+                } else {
+                    compatible.firstOrNull { it.id == effective }?.getName(context)
+                }
+                val displayName = detail?.let { label + context.getString(R.string.dot_separator) + it } ?: label
+                add(SelectableSource(USE_GLOBAL_SOURCE, displayName, true, null))
+            }
+            add(SelectableSource("auto", automaticDisplayName, true, null))
+            addAll(recommended.map(::selectable))
+        }.toImmutableList()
     )
     put(
         context.getString(R.string.settings_weather_source_other_options),
         buildList {
             add(SelectableSource("", context.getString(R.string.settings_weather_source_none), true, null))
-            if (selectedSource.isNotEmpty() && selectedSource != "auto" && sources.none { it.id == selectedSource }) {
+            if (selectedSource.isNotEmpty() &&
+                selectedSource != "auto" && selectedSource != USE_GLOBAL_SOURCE &&
+                sources.none { it.id == selectedSource }
+            ) {
                 add(
                     SelectableSource(
                         selectedSource,

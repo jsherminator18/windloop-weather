@@ -534,11 +534,26 @@ class SourceManager @Inject constructor(
         (source !is ConfigurableSource || source.isConfigured) &&
             (BuildConfig.FLAVOR != "freenet" || source !is NonFreeNetSource)
 
+    fun resolvePreferredWeatherSource(
+        location: Location,
+        feature: SourceFeature,
+        globalSourceId: String,
+        overrideSourceId: String?,
+        forecastSourceId: String? = null,
+    ): String = resolveWeatherSource(
+        location = location,
+        feature = feature,
+        selectedSourceId = overrideSourceId ?: globalSourceId,
+        forecastSourceId = forecastSourceId,
+        allowAutomaticFallback = overrideSourceId == null || overrideSourceId == "auto"
+    )
+
     fun resolveWeatherSource(
         location: Location,
         feature: SourceFeature,
         selectedSourceId: String,
         forecastSourceId: String? = null,
+        allowAutomaticFallback: Boolean = true,
     ): String {
         if (selectedSourceId.isEmpty()) return ""
 
@@ -546,6 +561,7 @@ class SourceManager @Inject constructor(
             isWeatherSourceConfigured(it) && it.isFeatureSupportedForLocation(location, feature)
         }
         availableSources.firstOrNull { it.id == selectedSourceId }?.let { return it.id }
+        if (!allowAutomaticFallback) return ""
 
         // NWS current conditions lack UV. Prefer Open-Meteo when current conditions are automatic.
         val preferredAutomaticSourceId = if (feature == SourceFeature.CURRENT && forecastSourceId == "nws") {

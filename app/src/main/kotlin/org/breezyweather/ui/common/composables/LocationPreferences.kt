@@ -96,7 +96,7 @@ fun LocationPreference(
         PreferenceView(
             titleId = R.string.settings_weather_sources,
             iconId = R.drawable.ic_factory,
-            summaryId = R.string.settings_weather_sources_shared_summary,
+            summaryId = R.string.settings_weather_sources_override_summary,
             colors = ListItemDefaults.colors(
                 containerColor = Color.Transparent
             )
@@ -117,6 +117,17 @@ fun LocationPreference(
             }
         }
         PreferenceView(
+            titleId = R.string.settings_global,
+            iconId = R.drawable.ic_home,
+            summaryId = R.string.settings_main_summary,
+            colors = ListItemDefaults.colors(
+                containerColor = Color.Transparent
+            )
+        ) {
+            IntentHelper.startMainScreenSettingsActivity(activity)
+            onClose(null)
+        }
+        PreferenceView(
             titleId = R.string.action_open_in_other_app,
             iconId = R.drawable.ic_open_in_new,
             enabled = location.isUsable,
@@ -130,17 +141,6 @@ fun LocationPreference(
             } catch (_: Exception) {
                 SnackbarHelper.showSnackbar(activity.getString(R.string.action_open_in_other_app_no_app))
             }
-        }
-        PreferenceView(
-            titleId = R.string.settings_global,
-            iconId = R.drawable.ic_home,
-            summaryId = R.string.settings_main_summary,
-            colors = ListItemDefaults.colors(
-                containerColor = Color.Transparent
-            )
-        ) {
-            IntentHelper.startMainScreenSettingsActivity(activity)
-            onClose(null)
         }
 
         if (dialogAdditionalLocationPreferencesOpenState.value) {

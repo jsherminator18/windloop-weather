@@ -197,10 +197,12 @@ class RefreshHelper @Inject constructor(
         persist: Boolean = true,
     ): LocationResult {
         val settings = SettingsManager.getInstance(context)
-        if (location.isCurrentPosition && !currentLocationStore.isUsable) {
-            // Reuse the last saved position if available.
+        if (location.isCurrentPosition && !currentLocationStore.isUsable && !location.isUsable) {
             return LocationResult(resolveWeatherSources(location, settings), emptyList())
         }
+        val locationId = location.formattedId
+        val addressOverride = settings.getWeatherSourceOverride(locationId, SourceFeature.REVERSE_GEOCODING)
+        val addressRefreshRequested = location.isUsable && settings.needsLocationAddressRefresh(locationId)
 
         var needsCountryCodeRefresh = false
         var needsSavingToDb = false
@@ -208,7 +210,7 @@ class RefreshHelper @Inject constructor(
         val currentErrors = mutableListOf<RefreshError>()
 
         // STEP 1 - Update coordinates if current position
-        val locationWithUpdatedCoordinates = if (location.isCurrentPosition) {
+        val locationWithUpdatedCoordinates = if (location.isCurrentPosition && currentLocationStore.isUsable) {
             val coordinatesChanged = location.latitude != currentLocationStore.lastKnownLatitude.toDouble() ||
                 location.longitude != currentLocationStore.lastKnownLongitude.toDouble()
             if (coordinatesChanged) {
@@ -244,10 +246,10 @@ class RefreshHelper @Inject constructor(
         }
 
         // STEP 2 - Add address info if needed
-        val locationGeocoded = if (locationWithUpdatedCoordinates.needsGeocodeRefresh) {
+        val locationGeocoded = if (locationWithUpdatedCoordinates.needsGeocodeRefresh || addressRefreshRequested) {
             val defaultGeocoder = sourceManager.getReverseGeocodingSourceOrDefault(BuildConfig.DEFAULT_GEOCODING_SOURCE)
             val addressPreference = settings.getWeatherSource(SourceFeature.REVERSE_GEOCODING)
-            val regionalLocation = if (addressPreference.isNotEmpty() &&
+            val regionalLocation = if ((addressOverride ?: addressPreference).isNotEmpty() &&
                 locationWithUpdatedCoordinates.countryCode.isNullOrBlank()
             ) {
                 getLocationWithDisambiguatedCountryCode(locationWithUpdatedCoordinates, context)
@@ -255,7 +257,12 @@ class RefreshHelper @Inject constructor(
                 locationWithUpdatedCoordinates
             }
             val reverseGeocodingService = sourceManager.getReverseGeocodingSource(
-                sourceManager.resolveWeatherSource(regionalLocation, SourceFeature.REVERSE_GEOCODING, addressPreference)
+                sourceManager.resolvePreferredWeatherSource(
+                    regionalLocation,
+                    SourceFeature.REVERSE_GEOCODING,
+                    addressPreference,
+                    addressOverride
+                )
             ) ?: defaultGeocoder
             try {
                 // Getting the address for this
@@ -382,7 +389,12 @@ class RefreshHelper @Inject constructor(
 
         // STEP 5 - If there was any change, update in database
         if (persist && needsSavingToDb) {
-            locationRepository.update(locationWithTimeZone, preserveWeatherSources = true)
+            val saved = locationRepository.update(locationWithTimeZone, preserveWeatherSources = true)
+            if (saved && addressRefreshRequested &&
+                locationGeocoded !== location && !locationGeocoded.needsGeocodeRefresh
+            ) {
+                settings.completeLocationAddressRefresh(locationId, addressOverride)
+            }
         }
 
         return LocationResult(resolveWeatherSources(locationWithTimeZone, settings), currentErrors)
@@ -398,8 +410,11 @@ class RefreshHelper @Inject constructor(
         }
     }
 
-    fun weatherSourcesChanged(context: Context, location: Location): Boolean =
-        !location.hasSameWeatherSources(location.withWeatherSources(sourceManager, SettingsManager.getInstance(context)))
+    fun weatherSourcesChanged(context: Context, location: Location): Boolean {
+        val settings = SettingsManager.getInstance(context)
+        return (location.isUsable && settings.needsLocationAddressRefresh(location.formattedId)) ||
+            !location.hasSameWeatherSources(location.withWeatherSources(sourceManager, settings))
+    }
 
     /**
      * @param context

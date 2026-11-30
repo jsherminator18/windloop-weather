@@ -208,6 +208,37 @@ class SettingsManager private constructor(
         notifySettingsChanged()
     }
 
+    // Keep preferences separate from the provider IDs that describe cached weather.
+    fun getWeatherSourceOverride(locationId: String, feature: SourceFeature): String? =
+        config.getString(weatherSourceOverrideKey(locationId, feature), null)
+
+    @Synchronized
+    fun setWeatherSourceOverride(locationId: String, feature: SourceFeature, sourceId: String?) {
+        if (getWeatherSourceOverride(locationId, feature) == sourceId) return
+        config.edit().apply {
+            putString(weatherSourceOverrideKey(locationId, feature), sourceId)
+            if (feature == SourceFeature.REVERSE_GEOCODING) {
+                putBoolean(addressRefreshKey(locationId), true)
+            }
+        }.apply()
+        notifySettingsChanged()
+    }
+
+    fun needsLocationAddressRefresh(locationId: String): Boolean =
+        config.getBoolean(addressRefreshKey(locationId), false)
+
+    @Synchronized
+    fun completeLocationAddressRefresh(locationId: String, addressOverride: String?) {
+        if (getWeatherSourceOverride(locationId, SourceFeature.REVERSE_GEOCODING) == addressOverride) {
+            config.edit().remove(addressRefreshKey(locationId)).apply()
+        }
+    }
+
+    private fun addressRefreshKey(locationId: String): String = "location_address_refresh:$locationId"
+
+    private fun weatherSourceOverrideKey(locationId: String, feature: SourceFeature): String =
+        "location_weather_source_${feature.name}:$locationId"
+
     private fun weatherSourceKey(feature: SourceFeature): String =
         if (feature == SourceFeature.FORECAST) "default_weather_source" else "weather_source_${feature.name}"
 

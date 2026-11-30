@@ -56,7 +56,13 @@ fun Location.withWeatherSources(sourceManager: SourceManager, settings: Settings
     if (forecastSource == "debug") return this
 
     fun selectSource(feature: SourceFeature, forecastSourceId: String? = null): String =
-        sourceManager.resolveWeatherSource(this, feature, settings.getWeatherSource(feature), forecastSourceId)
+        sourceManager.resolvePreferredWeatherSource(
+            this,
+            feature,
+            settings.getWeatherSource(feature),
+            settings.getWeatherSourceOverride(formattedId, feature),
+            forecastSourceId
+        )
 
     val forecast = selectSource(SourceFeature.FORECAST)
     val current = selectSource(SourceFeature.CURRENT, forecast)
