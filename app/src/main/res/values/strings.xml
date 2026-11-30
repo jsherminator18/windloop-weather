@@ -437,6 +437,7 @@
     <string name="location_reverse_geocoding">Address lookup</string>
     <!-- Ex: Location results by Open-Meteo -->
     <string name="location_results_by">Location results by %s</string>
+    <string name="location_adding">Adding location…</string>
     <string name="location_message_added">Location added</string>
     <string name="location_save_failed">Could not save the location.</string>
     <string name="location_message_updated">Location updated</string>

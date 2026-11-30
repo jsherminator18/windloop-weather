@@ -156,14 +156,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
                     SearchActivity.KEY_LOCATION,
                     Location::class.java
                 )
-                if (location != null) {
-                    val message = when {
-                        viewModel.locationExists(location) -> R.string.location_message_already_exists
-                        viewModel.addLocation(location, null, this) -> R.string.location_message_added
-                        else -> R.string.location_save_failed
-                    }
-                    SnackbarHelper.showSnackbar(getString(message))
-                }
+                location?.let(viewModel::addNewLocation)
             }
         }
 

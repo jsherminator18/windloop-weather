@@ -21,6 +21,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import breezyweather.data.location.LocationRepository
@@ -29,6 +30,7 @@ import breezyweather.domain.location.model.Location
 import com.google.maps.android.SphericalUtil
 import com.google.maps.android.model.LatLng
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runBlocking
@@ -39,6 +41,8 @@ import org.breezyweather.common.activities.BreezyViewModel
 import org.breezyweather.common.activities.livedata.BusLiveData
 import org.breezyweather.common.extensions.hasPermission
 import org.breezyweather.common.extensions.launchIO
+import org.breezyweather.common.extensions.launchUI
+import org.breezyweather.common.extensions.withIOContext
 import org.breezyweather.common.extensions.withUIContext
 import org.breezyweather.common.source.RefreshError
 import org.breezyweather.common.utils.helpers.SnackbarHelper
@@ -168,8 +172,9 @@ class MainActivityViewModel @Inject constructor(
     }
 
     fun addCurrentLocation() {
-        if (_locationListLoading.value || validLocationList.value.any { it.isCurrentPosition }) return
-        _locationListLoading.value = true
+        if (validLocationList.value.any { it.isCurrentPosition } ||
+            !_locationListLoading.compareAndSet(expect = false, update = true)
+        ) return
         viewModelScope.launchIO {
             try {
                 val context = getApplication<Application>()
@@ -539,40 +544,51 @@ class MainActivityViewModel @Inject constructor(
 
     // list.
 
-    // return false if failed.
-    fun addLocation(
-        location: Location,
-        index: Int? = null,
-        context: Context? = null, // Needed for timezone
-    ): Boolean {
-        // do not add an existing location.
-        if (locationExists(location)) {
-            return false
-        }
-
-        _locationListLoading.value = true
-
-        val locationWithValidTimeZone = if (context != null && location.isTimeZoneInvalid) {
-            location.copy(
-                timeZone = runBlocking {
-                    refreshHelper.getTimeZoneForLocation(context, location)
+    fun addNewLocation(location: Location) {
+        if (!_locationListLoading.compareAndSet(expect = false, update = true)) return
+        viewModelScope.launchUI {
+            val context = getApplication<Application>()
+            try {
+                val message = if (locationExists(location)) {
+                    R.string.location_message_already_exists
+                } else {
+                    val locationWithTimeZone = if (location.isTimeZoneInvalid) {
+                        withIOContext {
+                            location.copy(timeZone = refreshHelper.getTimeZoneForLocation(context, location))
+                        }
+                    } else {
+                        location
+                    }
+                    if (addLocation(locationWithTimeZone)) {
+                        R.string.location_message_added
+                    } else {
+                        R.string.location_save_failed
+                    }
                 }
-            )
-        } else {
-            location
+                SnackbarHelper.showSnackbar(context.getString(message))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("BreezyWeather", "Could not add location", e)
+                SnackbarHelper.showSnackbar(context.getString(R.string.location_save_failed))
+            } finally {
+                _locationListLoading.value = false
+            }
         }
+    }
 
-        val valid = validLocationList.value.toMutableList()
-        valid.add(index ?: valid.size, locationWithValidTimeZone)
+    fun addLocation(location: Location, index: Int? = null): Boolean {
+        if (locationExists(location)) return false
+
+        val locations = validLocationList.value.toMutableList()
+        locations.add(index ?: locations.size, location)
 
         // Store the location before selecting it, since selection can start its first refresh.
-        val saved = runBlocking { locationRepository.addAll(valid) }.isNotEmpty()
-        if (saved) {
-            updateInnerData(valid)
-            postUpdate(valid, emptyArray())
-        }
-        _locationListLoading.value = false
-        return saved
+        if (runBlocking { locationRepository.addAll(locations) }.isEmpty()) return false
+
+        updateInnerData(locations)
+        postUpdate(locations, emptyArray())
+        return true
     }
 
     /**
@@ -586,9 +602,8 @@ class MainActivityViewModel @Inject constructor(
         val location = Location(latitude = latitude, longitude = longitude)
         if (validLocationList.value.firstOrNull { it.isCloseTo(location) } != null) {
             SnackbarHelper.showSnackbar(context.getString(R.string.location_message_already_exists))
-        } else {
+        } else if (_locationListLoading.compareAndSet(expect = false, update = true)) {
             viewModelScope.launchIO {
-                _locationListLoading.value = true
                 try {
                     val locationWithInfo = refreshHelper.requestReverseGeocoding(
                         sourceManager.getReverseGeocodingSource(BuildConfig.DEFAULT_GEOCODING_SOURCE)!!,
@@ -600,10 +615,13 @@ class MainActivityViewModel @Inject constructor(
                             locationWithInfo.copy(needsGeocodeRefresh = true)
                         )
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (_: Exception) {
                     // Do nothing
+                } finally {
+                    _locationListLoading.value = false
                 }
-                _locationListLoading.value = false
             }
         }
     }

@@ -55,6 +55,7 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -112,7 +113,6 @@ import org.breezyweather.common.extensions.setSystemBarStyle
 import org.breezyweather.common.source.getName
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.PermissionHelper
-import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.SourceManager
@@ -446,6 +446,19 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                         }
                     )
                 }
+            } else if (locationLoadingState.value) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(paddings),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.normal_margin))
+                    ) {
+                        CircularProgressIndicator()
+                        Text(stringResource(R.string.location_adding))
+                    }
+                }
             } else {
                 Row(
                     modifier = Modifier
@@ -535,14 +548,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
             selectedLocationState.value?.let { location ->
                 AddLocationConfirmation(location) { confirmed ->
                     viewModel.closeAddLocationDialog()
-                    if (confirmed) {
-                        val message = when {
-                            viewModel.locationExists(location) -> R.string.location_message_already_exists
-                            viewModel.addLocation(location, null, requireContext()) -> R.string.location_message_added
-                            else -> R.string.location_save_failed
-                        }
-                        SnackbarHelper.showSnackbar(getString(message))
-                    }
+                    if (confirmed) viewModel.addNewLocation(location)
                 }
             }
         }
@@ -553,14 +559,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                 onClose = { addedLocation: Location? ->
                     viewModel.closeChooseDebugLocationDialog()
 
-                    if (addedLocation != null) {
-                        if (viewModel.locationExists(addedLocation)) {
-                            SnackbarHelper.showSnackbar(getString(R.string.location_message_already_exists))
-                        } else {
-                            viewModel.addLocation(addedLocation, null, requireContext())
-                            SnackbarHelper.showSnackbar(getString(R.string.location_message_added))
-                        }
-                    }
+                    addedLocation?.let(viewModel::addNewLocation)
                 }
             )
         }
