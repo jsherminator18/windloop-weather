@@ -5,7 +5,7 @@ Windloop Weather is a personal fork of [Breezy Weather](https://github.com/breez
 ## Download
 
 - **Windloop Weather** comes from `main`. Download `windloop-weather.apk` from the latest stable release.
-- **Windloop Weather Beta** comes from `radar-dev`. Download `windloop-weather-beta.apk` from the newest prerelease.
+- **Windloop Weather Beta** comes from `beta`. Download `windloop-weather-beta.apk` from the newest prerelease.
 
 Both Standard apps can install alongside each other and official Breezy Weather. To receive a notification when a newer release is available, enable app update checks in Notifications settings. [GitHub Releases](https://github.com/jsherminator18/breezy-weather-radar/releases) · [Install guide](INSTALL.md)
 
@@ -17,7 +17,7 @@ Both Standard apps can install alongside each other and official Breezy Weather.
 
 ## Source code and support
 
-- Stable releases come from [`main`](https://github.com/jsherminator18/breezy-weather-radar/tree/main). Radar development and beta releases come from [`radar-dev`](https://github.com/jsherminator18/breezy-weather-radar/tree/radar-dev).
+- Stable releases come from [`main`](https://github.com/jsherminator18/breezy-weather-radar/tree/main). Radar development and beta releases come from [`beta`](https://github.com/jsherminator18/breezy-weather-radar/tree/beta).
 - For a problem specific to **Windloop Weather**, use the [fork’s issue tracker](https://github.com/jsherminator18/breezy-weather-radar/issues).
 - For the official app, releases, and upstream contributions, use the [Breezy Weather project](https://github.com/breezy-weather/breezy-weather).
 - See the [build and maintenance guide](docs/radar-preview.md), [privacy policy](PRIVACY.md), and [contribution guide](CONTRIBUTING.md).

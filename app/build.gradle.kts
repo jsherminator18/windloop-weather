@@ -127,7 +127,7 @@ configure<ApplicationExtension> {
             } else {
                 globalProperties.getProperty("app.source_code_link")?.takeIf { it.startsWith("https://") }
                     ?.let { prop ->
-                        "\"${if (windloopStable) prop.replace("/tree/radar-dev", "/tree/main") else prop}\""
+                        "\"${if (windloopStable) prop.replace("/tree/beta", "/tree/main") else prop}\""
                     }
                     ?: run {
                         logger.error(
