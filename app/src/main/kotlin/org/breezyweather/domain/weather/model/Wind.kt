@@ -128,6 +128,11 @@ fun Wind.getShortDescription(context: Context): String? {
     return builder.toString().ifEmpty { null }
 }
 
+fun Wind.getTrendLabel(context: Context): String? = listOfNotNull(
+    getDirection(context, short = true),
+    speed?.formatMeasure(context, valueWidth = UnitWidth.NARROW, unitWidth = UnitWidth.NARROW)
+).joinToString(" ").ifEmpty { null }
+
 fun Wind.getContentDescription(
     context: Context,
     withGusts: Boolean = false,

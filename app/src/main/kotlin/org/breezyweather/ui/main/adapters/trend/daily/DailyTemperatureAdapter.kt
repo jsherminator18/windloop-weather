@@ -30,6 +30,8 @@ import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.getCalendarMonth
 import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.options.appearance.DetailScreen
+import org.breezyweather.domain.weather.model.getContentDescription
+import org.breezyweather.domain.weather.model.getTrendLabel
 import org.breezyweather.ui.common.widgets.trend.TrendRecyclerView
 import org.breezyweather.ui.common.widgets.trend.chart.PolylineAndHistogramView
 import org.breezyweather.ui.theme.ThemeManager
@@ -54,6 +56,10 @@ class DailyTemperatureAdapter(
     private val mResourceProvider: ResourceProvider = provider
     private val mDaytimeTemperatures: Array<Float?>
     private val mNighttimeTemperatures: Array<Float?>
+    private val dayWindLabels = location.weather!!.dailyForecast.map { it.day?.wind?.getTrendLabel(activity) }
+    private val nightWindLabels = location.weather!!.dailyForecast.map { it.night?.wind?.getTrendLabel(activity) }
+    private val hasDayWindLabels = dayWindLabels.any { it != null }
+    private val hasNightWindLabels = nightWindLabels.any { it != null }
     private var mHighestTemperature: Float? = null
     private var mLowestTemperature: Float? = null
 
@@ -69,6 +75,12 @@ class DailyTemperatureAdapter(
             val talkBackBuilder = StringBuilder(activity.getString(R.string.tag_temperature))
             super.onBindView(activity, location, talkBackBuilder, position)
             val daily = location.weather!!.dailyForecast[position]
+            val dayWindLabel = dayWindLabels[position]
+            val nightWindLabel = nightWindLabels[position]
+            dailyItem.setWindLabels(
+                if (hasDayWindLabels) dayWindLabel.orEmpty() else null,
+                if (hasNightWindLabels) nightWindLabel.orEmpty() else null
+            )
             daily.day?.let { day ->
                 talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
                     .append(activity.getString(R.string.daytime))
@@ -87,6 +99,12 @@ class DailyTemperatureAdapter(
                             .append(activity.getString(R.string.colon_separator))
                             .append(p.formatPercent(activity))
                     }
+                }
+                day.wind?.takeIf { dayWindLabel != null }?.let {
+                    talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
+                        .append(activity.getString(R.string.wind))
+                        .append(activity.getString(R.string.colon_separator))
+                        .append(it.getContentDescription(activity))
                 }
             }
             daily.night?.let { night ->
@@ -107,6 +125,12 @@ class DailyTemperatureAdapter(
                             .append(activity.getString(R.string.colon_separator))
                             .append(p.formatPercent(activity))
                     }
+                }
+                night.wind?.takeIf { nightWindLabel != null }?.let {
+                    talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
+                        .append(activity.getString(R.string.wind))
+                        .append(activity.getString(R.string.colon_separator))
+                        .append(it.getContentDescription(activity))
                 }
             }
             dailyItem.setDayIconDrawable(

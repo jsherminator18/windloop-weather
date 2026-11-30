@@ -29,6 +29,8 @@ import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.getCalendarMonth
 import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.options.appearance.DetailScreen
+import org.breezyweather.domain.weather.model.getContentDescription
+import org.breezyweather.domain.weather.model.getTrendLabel
 import org.breezyweather.ui.common.widgets.trend.TrendRecyclerView
 import org.breezyweather.ui.common.widgets.trend.chart.PolylineAndHistogramView
 import org.breezyweather.ui.theme.ThemeManager
@@ -52,6 +54,8 @@ class HourlyTemperatureAdapter(
 ) : AbsHourlyTrendAdapter(activity, location) {
     private val mResourceProvider: ResourceProvider = provider
     private val mTemperatures: Array<Float?>
+    private val windLabels = location.weather!!.nextHourlyForecast.map { it.wind?.getTrendLabel(activity) }
+    private val hasWindLabels = windLabels.any { it != null }
     private var mHighestTemperature: Float? = null
     private var mLowestTemperature: Float? = null
 
@@ -74,6 +78,14 @@ class HourlyTemperatureAdapter(
             if (!hourly.weatherText.isNullOrEmpty()) {
                 talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
                     .append(hourly.weatherText)
+            }
+            val windLabel = windLabels[position]
+            hourlyItem.setWindLabel(if (hasWindLabels) windLabel.orEmpty() else null)
+            hourly.wind?.takeIf { windLabel != null }?.let {
+                talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
+                    .append(activity.getString(R.string.wind))
+                    .append(activity.getString(R.string.colon_separator))
+                    .append(it.getContentDescription(activity))
             }
             hourlyItem.setIconDrawable(
                 hourly.weatherCode?.let {

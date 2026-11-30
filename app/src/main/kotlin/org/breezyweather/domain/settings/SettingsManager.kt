@@ -72,23 +72,8 @@ class SettingsManager private constructor(
             "&pressure" +
             "&sun" +
             "&moon"
-        const val DEFAULT_DAILY_TREND_DISPLAY = "temperature" +
-            "&air_quality" +
-            "&wind" +
-            "&uv_index" +
-            "&precipitation" +
-            "&sunshine" +
-            "&feels_like"
-        const val DEFAULT_HOURLY_TREND_DISPLAY = "temperature" +
-            "&air_quality" +
-            "&wind" +
-            "&uv_index" +
-            "&precipitation" +
-            "&feels_like" +
-            "&humidity" +
-            "&pressure" +
-            "&cloud_cover" +
-            "&visibility"
+        const val DEFAULT_DAILY_TREND_DISPLAY = "temperature"
+        const val DEFAULT_HOURLY_TREND_DISPLAY = "temperature"
 
         const val DEFAULT_TODAY_FORECAST_TIME = "07:00"
         const val DEFAULT_TOMORROW_FORECAST_TIME = "21:00"
