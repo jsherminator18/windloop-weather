@@ -62,6 +62,7 @@ import org.breezyweather.common.source.NonFreeNetSource
 import org.breezyweather.common.source.RemovedSource
 import org.breezyweather.common.source.WeatherSource
 import org.breezyweather.common.source.getName
+import org.breezyweather.common.source.withUnconfiguredSourcesLast
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.settings.SettingsManager
@@ -96,7 +97,7 @@ fun LocationPreference(
         modifier = modifier.verticalScroll(rememberScrollState())
     ) {
         if (location.isCurrentPosition) {
-            val locationSources = activity.sourceManager.getLocationSources()
+            val locationSources = activity.sourceManager.getLocationSources().withUnconfiguredSourcesLast()
             SourceView(
                 title = stringResource(R.string.settings_location_service),
                 iconId = R.drawable.ic_location,
@@ -342,6 +343,7 @@ internal fun getCompatibleSources(
                         sources
                     }
                 }
+                .withUnconfiguredSourcesLast()
                 .map {
                     SelectableSource(
                         it.id,
@@ -1022,7 +1024,14 @@ fun SourceViewWithContinents(
         title = title,
         iconId = iconId,
         selectedKey = selectedKey,
-        values = sourceList.mapKeys {
+        values = buildMap {
+            if (sourceList[null]?.any { it.id.isEmpty() } == true) {
+                sourceList[R.string.weather_source_recommended]?.let {
+                    put(R.string.weather_source_recommended, it)
+                }
+            }
+            putAll(sourceList)
+        }.mapKeys {
             it.key?.let { k -> context.getString(k) }
         }.toImmutableMap(),
         summary = { _, value ->

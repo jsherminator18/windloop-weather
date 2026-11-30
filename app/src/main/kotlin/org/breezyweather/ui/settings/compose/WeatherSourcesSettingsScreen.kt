@@ -46,6 +46,7 @@ import org.breezyweather.common.source.LocationSource
 import org.breezyweather.common.source.NonFreeNetSource
 import org.breezyweather.common.source.RemovedSource
 import org.breezyweather.common.source.getName
+import org.breezyweather.common.source.withUnconfiguredSourcesLast
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.composables.SourceView
@@ -159,7 +160,7 @@ fun WeatherSourcesSettingsScreen(
                     sourceList = buildList {
                         add(Triple("auto", stringResource(R.string.settings_automatic), true))
                         addAll(
-                            worldwideSources.map {
+                            worldwideSources.withUnconfiguredSourcesLast().map {
                                 Triple(
                                     it.id,
                                     it.getName(context),

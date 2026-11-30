@@ -49,6 +49,7 @@ import org.breezyweather.common.source.LocationSource
 import org.breezyweather.common.source.NonFreeNetSource
 import org.breezyweather.common.source.RemovedSource
 import org.breezyweather.common.source.getName
+import org.breezyweather.common.source.withUnconfiguredSourcesLast
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.composables.AlertDialogLink
@@ -161,12 +162,13 @@ fun LocationSettingsScreen(
 
             sectionHeaderItem(R.string.settings_location_section_general)
             listPreferenceItem(R.string.settings_location_service) { id ->
+                val sortedSources = locationSources.withUnconfiguredSourcesLast()
                 ListPreferenceViewWithCard(
                     title = context.getString(id),
                     selectedKey = SettingsManager.getInstance(context).locationSource,
-                    valueArray = locationSources.map { it.id }.toTypedArray(),
-                    nameArray = locationSources.map { it.getName(context) }.toTypedArray(),
-                    enableArray = locationSources.map {
+                    valueArray = sortedSources.map { it.id }.toTypedArray(),
+                    nameArray = sortedSources.map { it.getName(context) }.toTypedArray(),
+                    enableArray = sortedSources.map {
                         it !is RemovedSource &&
                             (it !is ConfigurableSource || it.isConfigured) &&
                             (BuildConfig.FLAVOR != "freenet" || it !is NonFreeNetSource)

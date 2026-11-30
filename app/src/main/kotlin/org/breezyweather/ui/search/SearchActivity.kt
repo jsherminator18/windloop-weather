@@ -78,6 +78,7 @@ import org.breezyweather.common.source.ConfigurableSource
 import org.breezyweather.common.source.NonFreeNetSource
 import org.breezyweather.common.source.RemovedSource
 import org.breezyweather.common.source.getName
+import org.breezyweather.common.source.withUnconfiguredSourcesLast
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.common.composables.AlertDialogLink
@@ -315,7 +316,7 @@ class SearchActivity : BreezyActivity() {
                                 LargeSeparatorItem()
                             }
                         }
-                        items(sourceManager.getLocationSearchSources()) {
+                        items(sourceManager.getLocationSearchSources().withUnconfiguredSourcesLast()) {
                             val enabled = it !is RemovedSource &&
                                 (it !is ConfigurableSource || it.isConfigured) &&
                                 (BuildConfig.FLAVOR != "freenet" || it !is NonFreeNetSource)
