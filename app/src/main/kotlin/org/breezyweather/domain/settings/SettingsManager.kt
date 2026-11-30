@@ -351,7 +351,7 @@ class SettingsManager private constructor(
             config.edit().putBoolean("gravity_sensor_switch", value).apply()
             notifySettingsChanged()
         }
-        get() = config.getBoolean("gravity_sensor_switch", true)
+        get() = config.getBoolean("gravity_sensor_switch", false)
 
     var isCardsFadeInEnabled: Boolean
         set(value) {

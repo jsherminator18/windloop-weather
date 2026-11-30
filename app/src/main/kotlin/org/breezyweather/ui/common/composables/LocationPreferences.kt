@@ -1019,13 +1019,14 @@ fun SourceViewWithContinents(
     val linkToOpen = rememberSaveable { mutableStateOf("") }
     val dialogLinkOpenState = remember { mutableStateOf(false) }
 
+    val hasDisableOption = sourceList[null]?.any { it.id.isEmpty() } == true
     ListPreferenceWithGroupsView(
         modifier = modifier,
         title = title,
         iconId = iconId,
         selectedKey = selectedKey,
         values = buildMap {
-            if (sourceList[null]?.any { it.id.isEmpty() } == true) {
+            if (hasDisableOption) {
                 sourceList[R.string.weather_source_recommended]?.let {
                     put(R.string.weather_source_recommended, it)
                 }
@@ -1033,6 +1034,7 @@ fun SourceViewWithContinents(
             putAll(sourceList)
         }.mapKeys {
             it.key?.let { k -> context.getString(k) }
+                ?: if (hasDisableOption) context.getString(R.string.settings_weather_source_other_options) else null
         }.toImmutableMap(),
         summary = { _, value ->
             sourceList.values.firstOrNull { c ->
