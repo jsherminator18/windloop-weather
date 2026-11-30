@@ -8,17 +8,17 @@ Windloop Weather is a personal Android fork of [Breezy Weather](https://github.c
 
 ## Build and check the beta
 
-In Codex Cloud, use a checkout of the [`beta` branch](https://github.com/jsherminator18/breezy-weather-radar/tree/beta). Run these commands from the checkout root.
+In Codex Cloud, use a checkout of the [`beta` branch](https://github.com/jsherminator18/windloop-weather/tree/beta). Run these commands from the checkout root.
 
 - `bash scripts/codex-android.sh --setup-only` provisions the pinned Java and Android SDK toolchain and checks Gradle availability. Dependencies and toolchain downloads require network access on a fresh environment.
 - `bash scripts/check-radar-preview.sh` checks formatting and shell script syntax, parses the workflow YAML when PyYAML is available, and compiles Kotlin for Standard and Freenet.
 - `bash scripts/package-radar-preview.sh` builds and verifies a signed Standard APK at `app/build/outputs/apk/basic/release/windloop-weather-beta.apk`. The local test key stays in the Android tool directory for subsequent builds.
 
-Enable the tracked pre-push hook in each clone with `git config --local core.hooksPath .githooks`. It checks a clean checkout of the beta commit being pushed. GitHub Actions packages and signs the beta and verifies that the APK includes the Radar tile labels and both toolbar layouts. The workflow checks live tile delivery separately because it depends on external services. [Beta workflow](https://github.com/jsherminator18/breezy-weather-radar/actions/workflows/radar-preview.yml)
+Enable the tracked pre-push hook in each clone with `git config --local core.hooksPath .githooks`. It checks a clean checkout of the beta commit being pushed. GitHub Actions packages and signs the beta and verifies that the APK includes the Radar tile labels and both toolbar layouts. The workflow checks live tile delivery separately because it depends on external services. [Beta workflow](https://github.com/jsherminator18/windloop-weather/actions/workflows/radar-preview.yml)
 
 ## Publish a release
 
-Use a permanent PKCS#12 signing key with the alias `windloop`. Store its base64-encoded keystore in the repository Actions secret `WINDLOOP_KEYSTORE_BASE64` and its password in `WINDLOOP_KEYSTORE_PASSWORD`. Keep a separate secure backup of the keystore and password. [Repository Actions secrets](https://github.com/jsherminator18/breezy-weather-radar/settings/secrets/actions)
+Use a permanent PKCS#12 signing key with the alias `windloop`. Store its base64-encoded keystore in the repository Actions secret `WINDLOOP_KEYSTORE_BASE64` and its password in `WINDLOOP_KEYSTORE_PASSWORD`. Keep a separate secure backup of the keystore and password. [Repository Actions secrets](https://github.com/jsherminator18/windloop-weather/settings/secrets/actions)
 
 From a terminal you control, you can create the keystore and upload it with GitHub CLI. Both password prompts should use the same password.
 
@@ -26,8 +26,8 @@ From a terminal you control, you can create the keystore and upload it with GitH
 umask 077
 keytool -genkeypair -storetype PKCS12 -keystore windloop-release.p12 -alias windloop \
   -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Windloop Weather'
-base64 < windloop-release.p12 | tr -d '\n' | gh secret set WINDLOOP_KEYSTORE_BASE64 --repo jsherminator18/breezy-weather-radar
-gh secret set WINDLOOP_KEYSTORE_PASSWORD --repo jsherminator18/breezy-weather-radar
+base64 < windloop-release.p12 | tr -d '\n' | gh secret set WINDLOOP_KEYSTORE_BASE64 --repo jsherminator18/windloop-weather
+gh secret set WINDLOOP_KEYSTORE_PASSWORD --repo jsherminator18/windloop-weather
 ```
 
 | Channel | Source branch | Example tag | Release asset |
@@ -35,7 +35,7 @@ gh secret set WINDLOOP_KEYSTORE_PASSWORD --repo jsherminator18/breezy-weather-ra
 | Stable | `main` | `windloop-v60205` | `windloop-weather.apk` |
 | Beta | `beta` | `windloop-beta-60205` | `windloop-weather-beta.apk` |
 
-Push the tested commit to its branch, then tag and push that commit. The numeric tag suffix becomes the Android version code. Use a larger code than the previous release in the same channel. GitHub Actions checks the tagged commit’s branch, builds and verifies the signed APK, and publishes it with a SHA-256 checksum. Beta tags produce prereleases. Branch pushes to `beta` produce development artifacts with test signatures. [Public releases](https://github.com/jsherminator18/breezy-weather-radar/releases)
+Push the tested commit to its branch, then tag and push that commit. The numeric tag suffix becomes the Android version code. Use a larger code than the previous release in the same channel. GitHub Actions checks the tagged commit’s branch, builds and verifies the signed APK, and publishes it with a SHA-256 checksum. Beta tags produce prereleases. Branch pushes to `beta` produce development artifacts with test signatures. [Public releases](https://github.com/jsherminator18/windloop-weather/releases)
 
 ## Bring in upstream updates
 
