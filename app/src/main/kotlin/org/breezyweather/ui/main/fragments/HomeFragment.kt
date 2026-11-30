@@ -242,7 +242,7 @@ class HomeFragment : MainModuleFragment() {
             listAnimationEnabled,
             itemAnimationEnabled
         ).apply {
-            itemTouchHelper.attachToRecyclerView(binding.recyclerView)
+            attachDragHandling(binding.recyclerView)
         }
 
         binding.recyclerView.adapter = adapter
