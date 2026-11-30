@@ -48,7 +48,9 @@ class RadarViewModel @Inject constructor(
     private val sourceManager: SourceManager,
     savedStateHandle: SavedStateHandle,
 ) : AndroidViewModel(application) {
-    private val formattedId: String? = savedStateHandle.get<String>(RadarActivity.KEY_FORMATTED_ID)
+    private val selectedLocation = savedStateHandle.get<Location>(RadarActivity.KEY_LOCATION)
+    private val formattedId = selectedLocation?.formattedId
+        ?: savedStateHandle.get<String>(RadarActivity.KEY_FORMATTED_ID)
 
     private val _uiState = MutableStateFlow(RadarUiState())
     val uiState: StateFlow<RadarUiState> = _uiState.asStateFlow()
@@ -67,28 +69,24 @@ class RadarViewModel @Inject constructor(
                         it !is RemovedSource &&
                             (BuildConfig.FLAVOR != "freenet" || it !is NonFreeNetSource)
                     }
+                    .sortedBy { it.id != BuildConfig.DEFAULT_RADAR_SOURCE }
             )
         }
     }
 
     private fun reloadLocation() {
         viewModelScope.launch {
-            var locationC: Location? = null
-            if (!formattedId.isNullOrEmpty()) {
-                locationC = locationRepository.getLocation(formattedId, withParameters = false)
-            }
-            if (locationC == null) {
-                locationC = locationRepository.getFirstLocation(withParameters = false)
-            }
-            if (locationC == null) {
-                // The database is empty; we should never have entered alert screen
-                return@launch
-            }
+            val location = selectedLocation?.takeIf { it.isUsable }
+                ?: formattedId?.takeIf { it.isNotEmpty() }?.let {
+                    locationRepository.getLocation(it, withParameters = false)
+                }
+                ?: locationRepository.getFirstLocation(withParameters = false)
+                ?: return@launch
 
             // Daily weather data is needed to check if the sun is still up or if it has set when
             // day/night mode per location is enabled.
             val weather = weatherRepository.getWeatherByLocationId(
-                locationC.formattedId,
+                location.formattedId,
                 withDaily = true,
                 withHourly = false,
                 withMinutely = false,
@@ -97,7 +95,7 @@ class RadarViewModel @Inject constructor(
             )
 
             _uiState.value = _uiState.value.copy(
-                location = locationC.copy(weather = weather)
+                location = location.copy(weather = weather)
             )
         }
     }
@@ -125,7 +123,11 @@ class RadarViewModel @Inject constructor(
             is RadarWebViewSource -> {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    webViewUrl = radarSource.getWebViewUrl(context, location.longitude, location.latitude)
+                    webViewUrl = radarSource.getWebViewUrl(
+                        context,
+                        longitude = location.longitude,
+                        latitude = location.latitude
+                    )
                         .takeIf { it.isNotBlank() },
                     allowedDomains = radarSource.allowedDomains,
                     blockedUrls = radarSource.blockedUrls

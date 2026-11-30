@@ -17,6 +17,7 @@
 package org.breezyweather.sources.windy
 
 import android.content.Context
+import android.net.Uri
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.radar.INITIAL_ZOOM_LEVEL
 import org.breezyweather.unit.precipitation.PrecipitationUnit
@@ -61,18 +62,21 @@ class WindyService @Inject constructor() : WindyServiceStub() {
             else -> "default"
         }
 
-        return "https://embed.windy.com/embed.html" +
-            "?type=map" +
-            "&location=coordinates" +
-            "&metricRain=$metricRain" +
-            "&metricTemp=$metricTemp" +
-            "&metricWind=$metricWind" +
-            "&zoom=$INITIAL_ZOOM_LEVEL" +
-            "&overlay=radar" +
-            "&product=radar" +
-            "&level=surface" +
-            "&lat=$latitude" +
-            "&lon=$longitude" +
-            "&message=true"
+        return Uri.parse("https://embed.windy.com/embed.html").buildUpon()
+            .appendQueryParameter("type", "map")
+            .appendQueryParameter("location", "coordinates")
+            .appendQueryParameter("lat", latitude.toString())
+            .appendQueryParameter("lon", longitude.toString())
+            .appendQueryParameter("detailLat", latitude.toString())
+            .appendQueryParameter("detailLon", longitude.toString())
+            .appendQueryParameter("metricRain", metricRain)
+            .appendQueryParameter("metricTemp", metricTemp)
+            .appendQueryParameter("metricWind", metricWind)
+            .appendQueryParameter("zoom", INITIAL_ZOOM_LEVEL.toString())
+            .appendQueryParameter("overlay", "radar")
+            .appendQueryParameter("product", "radar")
+            .appendQueryParameter("level", "surface")
+            .appendQueryParameter("message", "true")
+            .toString()
     }
 }

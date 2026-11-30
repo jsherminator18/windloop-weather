@@ -38,5 +38,6 @@ class RadarActivity : BreezyActivity() {
 
     companion object {
         const val KEY_FORMATTED_ID = "formatted_id"
+        const val KEY_LOCATION = "location"
     }
 }

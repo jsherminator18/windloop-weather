@@ -128,10 +128,10 @@ object IntentHelper {
         )
     }
 
-    fun startRadarActivity(activity: Activity, formattedId: String?) {
+    fun startRadarActivity(activity: Activity, location: Location) {
         activity.startActivity(
             Intent(activity, RadarActivity::class.java).apply {
-                putExtra(RadarActivity.KEY_FORMATTED_ID, formattedId)
+                putExtra(RadarActivity.KEY_LOCATION, location)
             }
         )
     }

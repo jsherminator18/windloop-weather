@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -38,15 +40,19 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.RasterLayer
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.RenderStats
 import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.sources.GeoJsonData
+import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.sources.rememberRasterTileSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.TransitionOptions
+import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
 import kotlin.time.Duration
 
@@ -117,6 +123,17 @@ internal fun RadarMap(
                     )
                 }
             }
+            if (location?.isUsable == true) {
+                val marker = remember(center) { GeoJsonData.Features(Point(center)) }
+                CircleLayer(
+                    id = "radar-location-dot",
+                    source = rememberGeoJsonSource(data = marker),
+                    color = const(Color(0xFF1976D2)),
+                    radius = const(5.dp),
+                    strokeColor = const(Color.White),
+                    strokeWidth = const(2.dp)
+                )
+            }
         }
         LaunchedEffect(mapState, buffered) {
             loaded = loaded.intersect(buffered.toSet())
@@ -139,14 +156,18 @@ internal fun RadarMap(
             if (timeline.playing) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     try {
+                        val playbackReady = snapshotFlow { loaded.containsAll(playbackUrls) }
+                        if (!loaded.containsAll(playbackUrls)) {
+                            timeline.buffering = true
+                            playbackReady.first { it }
+                            timeline.buffering = false
+                        }
+
                         while (timeline.playing) {
-                            if (!loaded.containsAll(playbackUrls)) {
-                                timeline.buffering = true
-                                snapshotFlow { loaded.containsAll(playbackUrls) }.first { it }
-                                timeline.buffering = false
-                            }
                             delay(timeline.playbackDelayMillis)
-                            if (loaded.containsAll(playbackUrls)) timeline.advance()
+                            // Let the frame interval elapse while new viewport tiles are loading.
+                            if (!loaded.containsAll(playbackUrls)) playbackReady.first { it }
+                            timeline.advance()
                         }
                     } finally {
                         timeline.buffering = false

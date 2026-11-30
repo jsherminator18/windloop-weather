@@ -64,7 +64,6 @@ import org.breezyweather.domain.source.resourceName
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.main.MainActivity
-import org.breezyweather.ui.radar.components.RadarAttribution
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
@@ -107,11 +106,30 @@ class FooterViewHolder(
         val moreClickableLinkAnnotation = remember {
             LinkAnnotation.Clickable(
                 tag = context.getString(R.string.data_sources),
-                styles = TextLinkStyles(style = SpanStyle(textDecoration = TextDecoration.Underline)),
                 linkInteractionListener = {
                     dialogOpenState.value = true
                 }
             )
+        }
+
+        fun linkedAttribution(attribution: String, links: Map<String, String>) = buildAnnotatedString {
+            attribution.splitKeeping(*links.keys.toTypedArray()).forEach { part ->
+                val url = links[part]
+                if (url == null) {
+                    append(part)
+                } else {
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = part,
+                            styles = TextLinkStyles(style = SpanStyle(textDecoration = TextDecoration.Underline)),
+                            linkInteractionListener = {
+                                linkToOpen.value = url
+                                dialogLinkOpenState.value = true
+                            }
+                        )
+                    ) { append(part) }
+                }
+            }
         }
 
         Row(
@@ -124,29 +142,8 @@ class FooterViewHolder(
             Text(
                 text = buildAnnotatedString {
                     forecastSource?.supportedFeatures?.getOrElse(SourceFeature.FORECAST) { null }?.let {
-                        if (forecastSource is HttpSource && forecastSource.attributionLinks.isNotEmpty()) {
-                            val splits = it.splitKeeping(*forecastSource.attributionLinks.keys.toTypedArray())
-                            splits.forEach { split ->
-                                forecastSource.attributionLinks.getOrElse(split) { null }?.let { link ->
-                                    withLink(
-                                        LinkAnnotation.Clickable(
-                                            tag = split,
-                                            styles = TextLinkStyles(
-                                                style = SpanStyle(textDecoration = TextDecoration.Underline)
-                                            ),
-                                            linkInteractionListener = {
-                                                linkToOpen.value = link
-                                                dialogLinkOpenState.value = true
-                                            }
-                                        )
-                                    ) {
-                                        append(split)
-                                    }
-                                } ?: append(split)
-                            }
-                        } else {
-                            append(it)
-                        }
+                        val attributionLinks = (forecastSource as? HttpSource)?.attributionLinks.orEmpty()
+                        append(linkedAttribution(it, attributionLinks))
                         append(stringResource(R.string.dot_separator))
                         withLink(moreClickableLinkAnnotation) { append(stringResource(R.string.action_more)) }
                     } ?: withLink(moreClickableLinkAnnotation) { append(stringResource(R.string.data_sources)) }
@@ -230,41 +227,10 @@ class FooterViewHolder(
                                     },
                                     supportingContent = {
                                         Text(
-                                            text = buildAnnotatedString {
-                                                source.supportedFeatures[sourceFeature]!!.let {
-                                                    if (source is HttpSource &&
-                                                        source.attributionLinks.isNotEmpty()
-                                                    ) {
-                                                        val splits = it.splitKeeping(
-                                                            *source.attributionLinks.keys.toTypedArray()
-                                                        )
-                                                        splits.forEach { split ->
-                                                            source.attributionLinks.getOrElse(split) { null }
-                                                                ?.let { link ->
-                                                                    withLink(
-                                                                        LinkAnnotation.Clickable(
-                                                                            tag = split,
-                                                                            styles = TextLinkStyles(
-                                                                                style = SpanStyle(
-                                                                                    textDecoration = TextDecoration
-                                                                                        .Underline
-                                                                                )
-                                                                            ),
-                                                                            linkInteractionListener = {
-                                                                                linkToOpen.value = link
-                                                                                dialogLinkOpenState.value = true
-                                                                            }
-                                                                        )
-                                                                    ) {
-                                                                        append(split)
-                                                                    }
-                                                                } ?: append(split)
-                                                        }
-                                                    } else {
-                                                        append(it)
-                                                    }
-                                                }
-                                            }
+                                            text = linkedAttribution(
+                                                source.supportedFeatures.getValue(sourceFeature),
+                                                (source as? HttpSource)?.attributionLinks.orEmpty()
+                                            )
                                         )
                                     },
                                     trailingContent = if (source is HttpSource &&
@@ -294,8 +260,28 @@ class FooterViewHolder(
                             item {
                                 ListItem(
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                    headlineContent = { Text(stringResource(R.string.map_radar)) },
-                                    supportingContent = { RadarAttribution() }
+                                    headlineContent = {
+                                        Text(
+                                            stringResource(R.string.map_radar),
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    },
+                                    supportingContent = {
+                                        val radarCredit = stringResource(R.string.radar_data_attribution)
+                                        val separator = stringResource(R.string.dot_separator)
+                                        val attributionLinks = mapOf(
+                                            radarCredit to "https://librewxr.net/#licensing",
+                                            "OpenFreeMap" to "https://openfreemap.org/",
+                                            "© OpenMapTiles" to "https://openmaptiles.org/",
+                                            "© OpenStreetMap" to "https://www.openstreetmap.org/copyright"
+                                        )
+                                        Text(
+                                            text = linkedAttribution(
+                                                attributionLinks.keys.joinToString(separator),
+                                                attributionLinks
+                                            )
+                                        )
+                                    }
                                 )
                             }
                         }

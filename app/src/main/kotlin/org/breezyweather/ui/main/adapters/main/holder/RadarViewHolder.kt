@@ -16,6 +16,7 @@
 
 package org.breezyweather.ui.main.adapters.main.holder
 
+import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,8 +26,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,19 +41,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.radar.model.RadarInfo
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
+import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.source.RadarTileSource
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.ui.main.MainActivity
@@ -64,12 +71,12 @@ import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 
 class RadarViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
-    ComposeView(parent.context).apply {
-        layoutParams =
-            RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    LayoutInflater.from(parent.context).inflate(R.layout.container_main_radar_card, parent, false)
+) {
+    private val content = itemView.findViewById<ComposeView>(R.id.radar_card_content).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
     }
-) {
+
     override fun onBindView(
         activity: BreezyActivity,
         location: Location,
@@ -80,11 +87,11 @@ class RadarViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
         val source = (activity as MainActivity).sourceManager.getRadarSource("librewxr") as? RadarTileSource
         val isLightTheme = ThemeManager.isLightTheme(activity, location)
-        (itemView as ComposeView).setContent {
+        content.setContent {
             BreezyWeatherTheme(!isLightTheme) {
                 key(location.formattedId, location.latitude, location.longitude) {
                     RadarCard(location, source, isLightTheme) {
-                        IntentHelper.startRadarActivity(activity, location.formattedId)
+                        IntentHelper.startRadarActivity(activity, location)
                     }
                 }
             }
@@ -93,7 +100,7 @@ class RadarViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
 
     override fun onRecycleView() {
         super.onRecycleView()
-        (itemView as ComposeView).disposeComposition()
+        content.disposeComposition()
     }
 }
 
@@ -122,41 +129,59 @@ private fun RadarCard(
         }
     }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(
+                start = dimensionResource(R.dimen.large_margin),
+                end = dimensionResource(R.dimen.small_margin)
+            ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val titleColor = Color(context.getThemeColor(com.google.android.material.R.attr.colorSurfaceInverse))
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.map_radar), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = openRadar) { Text(openLabel) }
+                Icon(
+                    painter = painterResource(R.drawable.ic_map),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = titleColor
+                )
+                Text(
+                    text = stringResource(R.string.map_radar),
+                    modifier = Modifier.semantics { heading() },
+                    color = titleColor,
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
-                    .clickable(onClickLabel = openLabel, onClick = openRadar),
-                contentAlignment = Alignment.Center
-            ) {
-                if (timeline.frame != null) {
-                    RadarMap(
-                        location = location,
-                        timeline = timeline,
-                        palette = radar?.preferredRadarPalette(),
-                        isLightTheme = isLightTheme,
-                        modifier = Modifier.matchParentSize(),
-                        interactive = false
-                    )
-                } else if (loading) {
-                    CircularProgressIndicator()
-                } else {
-                    Text(stringResource(R.string.message_radar_unavailable), modifier = Modifier.padding(16.dp))
-                }
-            }
+            TextButton(onClick = openRadar) { Text(openLabel) }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .clickable(onClickLabel = openLabel, onClick = openRadar),
+            contentAlignment = Alignment.Center
+        ) {
             if (timeline.frame != null) {
-                RadarTimeline(timeline, location)
+                RadarMap(
+                    location = location,
+                    timeline = timeline,
+                    palette = radar?.preferredRadarPalette(),
+                    isLightTheme = isLightTheme,
+                    modifier = Modifier.matchParentSize(),
+                    interactive = false
+                )
+            } else if (loading) {
+                CircularProgressIndicator()
+            } else {
+                Text(stringResource(R.string.message_radar_unavailable), modifier = Modifier.padding(16.dp))
             }
+        }
+        if (timeline.frame != null) {
+            RadarTimeline(timeline, location)
         }
     }
 }
