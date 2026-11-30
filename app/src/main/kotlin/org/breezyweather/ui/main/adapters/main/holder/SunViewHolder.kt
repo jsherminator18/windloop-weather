@@ -22,7 +22,7 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.OvershootInterpolator
+import android.view.animation.DecelerateInterpolator
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Weather
 import org.breezyweather.R
@@ -90,7 +90,7 @@ class SunViewHolder(parent: ViewGroup) : AstroViewHolder(parent, isSun = true) {
             }
             mAttachAnimatorSets[0] = AnimatorSet().apply {
                 playTogether(timeDay, rotateDay)
-                interpolator = OvershootInterpolator(1f)
+                interpolator = DecelerateInterpolator()
                 duration = getPathAnimatorDuration()
             }.also { it.start() }
         }
