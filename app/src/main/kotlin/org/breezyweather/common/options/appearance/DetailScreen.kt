@@ -24,6 +24,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.breezyweather.R
 import org.breezyweather.common.options.BaseEnum
+import org.breezyweather.domain.weather.model.isIndexValid
 
 enum class DetailScreen(
     override val id: String,
@@ -63,7 +64,7 @@ enum class DetailScreen(
                         } == true ||
                             location.weather?.hourlyForecast?.any { it.wind?.speed != null } == true
                         TAG_AIR_QUALITY -> !location.airQualitySource.isNullOrEmpty()
-                        TAG_POLLEN -> !location.pollenSource.isNullOrEmpty()
+                        TAG_POLLEN -> location.weather?.dailyForecast?.any { it.pollen?.isIndexValid == true } == true
                         TAG_UV_INDEX -> location.weather?.dailyForecast?.any {
                             (it.uV?.index ?: 0.0) > 0.0
                         } == true ||

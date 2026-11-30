@@ -24,12 +24,14 @@ import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.areBlocksSquished
 import org.breezyweather.common.extensions.formatMeasure
+import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.toCalendarWithTimeZone
 import org.breezyweather.common.options.appearance.DetailScreen
 import org.breezyweather.common.utils.UnitUtils
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import org.breezyweather.unit.formatting.UnitWidth
+import org.breezyweather.unit.precipitation.Precipitation.Companion.micrometers
 import java.util.Calendar
 import java.util.Date
 
@@ -49,7 +51,31 @@ class PrecipitationViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
         val talkBackBuilder = StringBuilder(context.getString(R.string.precipitation))
-        location.weather?.let { weather ->
+        val day = forecastDay
+        val weather = location.weather
+        if (day != null) {
+            val totals = listOfNotNull(day.day?.precipitation?.total, day.night?.precipitation?.total)
+            val total = totals.takeIf { it.isNotEmpty() }?.sumOf { it.inMicrometers }?.micrometers
+            val chance = listOfNotNull(
+                day.day?.precipitationProbability?.total,
+                day.night?.precipitationProbability?.total
+            ).maxByOrNull { it.inPercent }
+            precipitationValueView.text = total?.let {
+                UnitUtils.formatUnitsHalfSize(it.formatMeasure(context))
+            } ?: "—"
+            precipitationAmountView.text = chance?.let {
+                context.getString(R.string.precipitation_probability) +
+                    context.getString(R.string.colon_separator) + it.formatPercent(context)
+            }
+            total?.let {
+                talkBackBuilder.append(context.getString(R.string.colon_separator))
+                talkBackBuilder.append(it.formatMeasure(context, unitWidth = UnitWidth.LONG))
+            }
+            chance?.let {
+                talkBackBuilder.append(context.getString(R.string.colon_separator))
+                talkBackBuilder.append(precipitationAmountView.text)
+            }
+        } else if (weather != null) {
             val cal = Date().toCalendarWithTimeZone(location.timeZone)
             val currentHour = cal[Calendar.HOUR_OF_DAY]
 
@@ -93,8 +119,6 @@ class PrecipitationViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                     if (isDay) R.string.precipitation_total_day else R.string.precipitation_total_night
                 )
             }
-            precipitationAmountView.maxLines = if (itemView.context.areBlocksSquished) 2 else 3
-
             precipitation?.total?.let { total ->
                 precipitationValueView.text = UnitUtils.formatUnitsHalfSize(total.formatMeasure(context))
 
@@ -107,6 +131,7 @@ class PrecipitationViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
             }
         }
 
+        precipitationAmountView.maxLines = if (itemView.context.areBlocksSquished) 2 else 3
         itemView.contentDescription = talkBackBuilder.toString()
         itemView.setOnClickListener {
             IntentHelper.startDailyWeatherActivity(

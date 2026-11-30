@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.Size
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Hourly
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.formatMeasure
@@ -51,10 +52,11 @@ class HourlyTemperatureAdapter(
     provider: ResourceProvider,
     private val temperatureUnit: TemperatureUnit,
     private val showPrecipitationProbability: Boolean = true,
-) : AbsHourlyTrendAdapter(activity, location) {
+    hourlyForecast: List<Hourly> = location.weather!!.nextHourlyForecast,
+) : AbsHourlyTrendAdapter(activity, location, hourlyForecast) {
     private val mResourceProvider: ResourceProvider = provider
     private val mTemperatures: Array<Float?>
-    private val windLabels = location.weather!!.nextHourlyForecast.map { it.wind?.getTrendLabel(activity) }
+    private val windLabels = hourlyForecast.map { it.wind?.getTrendLabel(activity) }
     private val hasWindLabels = windLabels.any { it != null }
     private var mHighestTemperature: Float? = null
     private var mLowestTemperature: Float? = null
@@ -68,9 +70,8 @@ class HourlyTemperatureAdapter(
 
         fun onBindView(activity: BreezyActivity, location: Location, position: Int) {
             val talkBackBuilder = StringBuilder(activity.getString(R.string.tag_temperature))
-            super.onBindView(activity, location, talkBackBuilder, position)
-            val weather = location.weather!!
-            val hourly = weather.nextHourlyForecast[position]
+            super.onBindView(activity, location, talkBackBuilder, position, hourlyForecast[position])
+            val hourly = hourlyForecast[position]
             hourly.temperature?.temperature?.let {
                 talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
                     .append(it.formatMeasure(activity, temperatureUnit, unitWidth = UnitWidth.LONG))
@@ -144,7 +145,9 @@ class HourlyTemperatureAdapter(
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 0.2f else 0.5f)
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
-                onItemClicked(activity, location, bindingAdapterPosition, DetailScreen.TAG_CONDITIONS)
+                onItemClicked(
+                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_CONDITIONS
+                )
             }
         }
 
@@ -167,13 +170,12 @@ class HourlyTemperatureAdapter(
     }
 
     init {
-        val weather = location.weather!!
-        mTemperatures = arrayOfNulls(max(0, weather.nextHourlyForecast.size * 2 - 1))
+        mTemperatures = arrayOfNulls(max(0, hourlyForecast.size * 2 - 1))
         run {
             var i = 0
             while (i < mTemperatures.size) {
                 mTemperatures[i] =
-                    weather.nextHourlyForecast.getOrNull(i / 2)?.temperature?.temperature?.value?.toFloat()
+                    hourlyForecast.getOrNull(i / 2)?.temperature?.temperature?.value?.toFloat()
                 i += 2
             }
         }
@@ -188,11 +190,12 @@ class HourlyTemperatureAdapter(
                 i += 2
             }
         }
-        weather.normals.getOrElse(Date().getCalendarMonth(location)) { null }?.let { normals ->
+        val month = (hourlyForecast.firstOrNull()?.date ?: Date()).getCalendarMonth(location)
+        location.weather?.normals?.get(month)?.let { normals ->
             mHighestTemperature = normals.daytimeTemperature?.value?.toFloat()
             mLowestTemperature = normals.nighttimeTemperature?.value?.toFloat()
         }
-        weather.nextHourlyForecast
+        hourlyForecast
             .forEach { hourly ->
                 hourly.temperature?.temperature?.value?.let {
                     if (mHighestTemperature == null || it > mHighestTemperature!!) {
@@ -214,7 +217,7 @@ class HourlyTemperatureAdapter(
         (holder as ViewHolder).onBindView(activity, location, position)
     }
 
-    override fun getItemCount() = location.weather!!.nextHourlyForecast.size
+    override fun getItemCount() = hourlyForecast.size
 
     // FIXME
     override fun isValid(location: Location) = true
@@ -222,7 +225,8 @@ class HourlyTemperatureAdapter(
     override fun getDisplayName(context: Context) = context.getString(R.string.tag_temperature)
 
     override fun bindBackgroundForHost(host: TrendRecyclerView) {
-        val normals = location.weather?.normals?.getOrElse(Date().getCalendarMonth(location)) { null }
+        val month = (hourlyForecast.firstOrNull()?.date ?: Date()).getCalendarMonth(location)
+        val normals = location.weather?.normals?.get(month)
         if (normals?.daytimeTemperature == null || normals.nighttimeTemperature == null) {
             host.setData(null, 0f, 0f)
         } else {

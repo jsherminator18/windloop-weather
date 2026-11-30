@@ -51,7 +51,8 @@ class UvViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
         val weather = location.weather!!
-        val uv = weather.current?.uV?.takeIf { it.index != null }
+        val day = forecastDay
+        val uv = (if (day != null) day.uV else weather.current?.uV)?.takeIf { it.index != null }
         val unavailable = context.getString(R.string.uv_index_unavailable)
         sunShapeView.setImageDrawable(
             AppCompatResources.getDrawable(

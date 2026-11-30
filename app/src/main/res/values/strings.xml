@@ -45,7 +45,6 @@
     <string name="chart_not_enough_hourly_data">Not enough hourly data available to display a chart for this day.</string>
     <string name="chart_average">Average</string>
     <string name="chart_maximum_value">Maximum value</string>
-    <string name="day_forecast_minimum">Minimum</string>
     <!-- Conditions -->
     <string name="conditions">Conditions</string>
     <!-- Temperature -->
@@ -243,6 +242,7 @@
     <string name="air_quality_co_sources">Typically originates from incomplete combustion of carbon fuels, such as that which occurs in car engines and power plants.</string>
     <!-- Pollen -->
     <string name="pollen_primary">Primary pollen</string>
+    <string name="pollen_unavailable">Unavailable</string>
     <string name="pollen_details">Pollen details</string>
     <string name="pollen_tree">Tree</string>
     <string name="pollen_mold">Mold</string>

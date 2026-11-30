@@ -66,14 +66,14 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
     ) {
         super.onBindView(context, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
-        if (BreezyWeather.instance.debugMode) {
+        if (forecastDay == null && BreezyWeather.instance.debugMode) {
             timezoneText.visibility = View.VISIBLE
             timezoneText.text = arrayOf(location.countryCode, location.timeZone.id).joinToString(
                 context.getString(R.string.dot_separator)
             )
         }
 
-        location.weather?.base?.refreshTime?.let {
+        location.weather?.base?.refreshTime?.takeIf { forecastDay == null }?.let {
             refreshTimeText.visibility = View.VISIBLE
             refreshTimeText.setDate(it)
         } ?: run {
@@ -81,61 +81,71 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
         }
 
         val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
-        location.weather?.current?.let { current ->
-            if (!current.weatherText.isNullOrEmpty()) {
-                mWeatherText.visibility = View.VISIBLE
-                mWeatherText.text = current.weatherText
-            } else {
-                mWeatherText.visibility = View.GONE
-            }
-            current.temperature?.temperature?.let {
-                mTemperatureContainer.visibility = View.VISIBLE
-                mTemperatureContainer.contentDescription = it.formatMeasure(
-                    context,
-                    temperatureUnit,
-                    unitWidth = UnitWidth.LONG
-                )
-                mTemperatureFrom = mTemperatureTo
-                mTemperatureTo = it.toDouble(temperatureUnit).roundToInt()
-                mTemperature.isAnimEnabled = itemAnimationEnabled
-                mTemperature.duration = (abs(mTemperatureTo - mTemperatureFrom) * 20.0)
-                    .coerceAtLeast(1000.0) // at least 1 second
-                    .coerceAtMost(2000.0) // no longer than 2 seconds
-                    .milliseconds
-                mTemperatureUnitView.text = temperatureUnit.getNominativeUnit(context)
-            } ?: run {
-                mTemperatureContainer.visibility = View.GONE
-            }
-            current.temperature?.feelsLikeTemperature?.let { feelsLike ->
-                if (current.temperature!!.temperature?.toDouble(temperatureUnit)?.roundToInt() !=
-                    feelsLike.toDouble(temperatureUnit).roundToInt()
-                ) {
-                    mFeelsLike.visibility = View.VISIBLE
-                    mFeelsLike.text = context.getString(
-                        R.string.temperature_feels_like_with_unit,
-                        feelsLike.formatMeasure(
-                            context,
-                            temperatureUnit,
-                            valueWidth = UnitWidth.NARROW,
-                            unitWidth = UnitWidth.NARROW
-                        )
+        val day = forecastDay
+        val weatherText = if (day != null) {
+            day.day?.weatherText ?: day.night?.weatherText
+                ?: context.getString(R.string.chart_no_daily_data).takeIf { day.day == null && day.night == null }
+        } else {
+            location.weather?.current?.weatherText
+        }
+        val temperature = if (day != null) {
+            day.day?.temperature?.takeIf { it.temperature != null } ?: day.night?.temperature
+        } else {
+            location.weather?.current?.temperature
+        }
+        if (!weatherText.isNullOrEmpty()) {
+            mWeatherText.visibility = View.VISIBLE
+            mWeatherText.text = weatherText
+        } else {
+            mWeatherText.visibility = View.GONE
+        }
+        temperature?.temperature?.let {
+            mTemperatureContainer.visibility = View.VISIBLE
+            mTemperatureContainer.contentDescription = it.formatMeasure(
+                context,
+                temperatureUnit,
+                unitWidth = UnitWidth.LONG
+            )
+            mTemperatureFrom = mTemperatureTo
+            mTemperatureTo = it.toDouble(temperatureUnit).roundToInt()
+            mTemperature.isAnimEnabled = itemAnimationEnabled
+            mTemperature.duration = (abs(mTemperatureTo - mTemperatureFrom) * 20.0)
+                .coerceAtLeast(1000.0) // at least 1 second
+                .coerceAtMost(2000.0) // no longer than 2 seconds
+                .milliseconds
+            mTemperatureUnitView.text = temperatureUnit.getNominativeUnit(context)
+        } ?: run {
+            mTemperatureContainer.visibility = View.GONE
+        }
+        temperature?.feelsLikeTemperature?.let { feelsLike ->
+            if (temperature.temperature?.toDouble(temperatureUnit)?.roundToInt() !=
+                feelsLike.toDouble(temperatureUnit).roundToInt()
+            ) {
+                mFeelsLike.visibility = View.VISIBLE
+                mFeelsLike.text = context.getString(
+                    R.string.temperature_feels_like_with_unit,
+                    feelsLike.formatMeasure(
+                        context,
+                        temperatureUnit,
+                        valueWidth = UnitWidth.NARROW,
+                        unitWidth = UnitWidth.NARROW
                     )
-                    mFeelsLike.contentDescription = context.getString(R.string.temperature_feels_like) +
-                        context.getString(R.string.colon_separator) +
-                        feelsLike.formatMeasure(
-                            context,
-                            temperatureUnit,
-                            unitWidth = UnitWidth.LONG
-                        )
-                } else {
-                    mFeelsLike.visibility = View.GONE
-                }
-            } ?: run {
+                )
+                mFeelsLike.contentDescription = context.getString(R.string.temperature_feels_like) +
+                    context.getString(R.string.colon_separator) +
+                    feelsLike.formatMeasure(
+                        context,
+                        temperatureUnit,
+                        unitWidth = UnitWidth.LONG
+                    )
+            } else {
                 mFeelsLike.visibility = View.GONE
             }
+        } ?: run {
+            mFeelsLike.visibility = View.GONE
         }
 
-        location.weather!!.getTemperatureRangeSummary(context, location, temperatureUnit)?.let {
+        location.weather!!.getTemperatureRangeSummary(context, location, temperatureUnit, forecastDay)?.let {
             mTemperatureRange.visibility = View.VISIBLE
             mTemperatureRange.text = it.first
             mTemperatureRange.contentDescription = it.second

@@ -30,7 +30,6 @@ import org.breezyweather.common.extensions.toCalendarWithTimeZone
 import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.hasMinutelyPrecipitation
-import org.breezyweather.domain.weather.model.isIndexValid
 import org.breezyweather.domain.weather.model.validAirQuality
 import org.breezyweather.ui.main.MainActivity
 import org.breezyweather.ui.main.adapters.main.holder.AbstractMainCardViewHolder
@@ -149,11 +148,6 @@ class MainAdapter(
                 if (c === CardDisplay.CARD_AIR_QUALITY && weather.validAirQuality == null) {
                     continue
                 }
-                if (c === CardDisplay.CARD_POLLEN &&
-                    (weather.dailyForecast.isEmpty() || weather.today?.pollen?.isIndexValid != true)
-                ) {
-                    continue
-                }
                 if (c === CardDisplay.CARD_HUMIDITY && weather.current?.relativeHumidity == null) {
                     continue
                 }
@@ -182,26 +176,9 @@ class MainAdapter(
         }
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder = when (viewType) {
-        ViewType.HEADER -> HeaderViewHolder(parent)
-        ViewType.ALERT -> AlertViewHolder(parent)
-        ViewType.PRECIPITATION_NOWCAST -> PrecipitationNowcastViewHolder(parent)
-        ViewType.DAILY -> DailyViewHolder(parent)
-        ViewType.HOURLY -> HourlyViewHolder(parent)
-        ViewType.PRECIPITATION -> PrecipitationViewHolder(parent)
-        ViewType.WIND -> WindViewHolder(parent)
-        ViewType.HUMIDITY -> HumidityViewHolder(parent)
-        ViewType.UV -> UvViewHolder(parent)
-        ViewType.AIR_QUALITY -> AirQualityViewHolder(parent)
-        ViewType.POLLEN -> PollenViewHolder(parent)
-        ViewType.VISIBILITY -> VisibilityViewHolder(parent)
-        ViewType.PRESSURE -> PressureViewHolder(parent)
-        ViewType.SUN -> SunViewHolder(parent)
-        ViewType.MOON -> MoonViewHolder(parent)
-        ViewType.CLOCK -> ClockViewHolder(parent)
-        ViewType.RADAR -> RadarViewHolder(parent)
-        else -> FooterViewHolder(ComposeView(parent.context)) { mViewTypeList.mapNotNull(::getCardDisplay) }
-    }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder =
+        createWeatherHolder(parent, viewType)
+            ?: FooterViewHolder(ComposeView(parent.context)) { mViewTypeList.mapNotNull(::getCardDisplay) }
 
     override fun onBindViewHolder(holder: AbstractMainViewHolder, position: Int) {
         mLocation?.let {
@@ -365,7 +342,29 @@ class MainAdapter(
     })
 
     companion object {
-        private fun getViewType(cardDisplay: CardDisplay): Int = when (cardDisplay) {
+        internal fun createWeatherHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder? =
+            when (viewType) {
+                ViewType.HEADER -> HeaderViewHolder(parent)
+                ViewType.ALERT -> AlertViewHolder(parent)
+                ViewType.PRECIPITATION_NOWCAST -> PrecipitationNowcastViewHolder(parent)
+                ViewType.DAILY -> DailyViewHolder(parent)
+                ViewType.HOURLY -> HourlyViewHolder(parent)
+                ViewType.PRECIPITATION -> PrecipitationViewHolder(parent)
+                ViewType.WIND -> WindViewHolder(parent)
+                ViewType.HUMIDITY -> HumidityViewHolder(parent)
+                ViewType.UV -> UvViewHolder(parent)
+                ViewType.AIR_QUALITY -> AirQualityViewHolder(parent)
+                ViewType.POLLEN -> PollenViewHolder(parent)
+                ViewType.VISIBILITY -> VisibilityViewHolder(parent)
+                ViewType.PRESSURE -> PressureViewHolder(parent)
+                ViewType.SUN -> SunViewHolder(parent)
+                ViewType.MOON -> MoonViewHolder(parent)
+                ViewType.CLOCK -> ClockViewHolder(parent)
+                ViewType.RADAR -> RadarViewHolder(parent)
+                else -> null
+            }
+
+        internal fun getViewType(cardDisplay: CardDisplay): Int = when (cardDisplay) {
             CardDisplay.CARD_RADAR -> ViewType.RADAR
             CardDisplay.CARD_NOWCAST -> ViewType.PRECIPITATION_NOWCAST
             CardDisplay.CARD_DAILY_FORECAST -> ViewType.DAILY

@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.Size
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Hourly
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.formatMeasure
@@ -44,7 +45,8 @@ class HourlyVisibilityAdapter(
     activity: BreezyActivity,
     location: Location,
     provider: ResourceProvider,
-) : AbsHourlyTrendAdapter(activity, location) {
+    hourlyForecast: List<Hourly> = location.weather!!.nextHourlyForecast,
+) : AbsHourlyTrendAdapter(activity, location, hourlyForecast) {
     private val mResourceProvider: ResourceProvider = provider
     private val mVisibilities: Array<Float?>
     private var mHighestVisibility: Float? = null
@@ -59,9 +61,8 @@ class HourlyVisibilityAdapter(
 
         fun onBindView(activity: BreezyActivity, location: Location, position: Int) {
             val talkBackBuilder = StringBuilder(activity.getString(R.string.tag_visibility))
-            super.onBindView(activity, location, talkBackBuilder, position)
-            val weather = location.weather!!
-            val hourly = weather.nextHourlyForecast[position]
+            super.onBindView(activity, location, talkBackBuilder, position, hourlyForecast[position])
+            val hourly = hourlyForecast[position]
             hourly.visibility?.let {
                 talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
                     .append(it.formatMeasure(activity, unitWidth = UnitWidth.LONG))
@@ -111,7 +112,9 @@ class HourlyVisibilityAdapter(
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 0.2f else 0.5f)
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
-                onItemClicked(activity, location, bindingAdapterPosition, DetailScreen.TAG_VISIBILITY)
+                onItemClicked(
+                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_VISIBILITY
+                )
             }
         }
 
@@ -134,12 +137,11 @@ class HourlyVisibilityAdapter(
     }
 
     init {
-        val weather = location.weather!!
-        mVisibilities = arrayOfNulls(max(0, weather.nextHourlyForecast.size * 2 - 1))
+        mVisibilities = arrayOfNulls(max(0, hourlyForecast.size * 2 - 1))
         run {
             var i = 0
             while (i < mVisibilities.size) {
-                mVisibilities[i] = weather.nextHourlyForecast.getOrNull(i / 2)?.visibility?.value?.toFloat()
+                mVisibilities[i] = hourlyForecast.getOrNull(i / 2)?.visibility?.value?.toFloat()
                 i += 2
             }
         }
@@ -154,7 +156,7 @@ class HourlyVisibilityAdapter(
                 i += 2
             }
         }
-        weather.nextHourlyForecast
+        hourlyForecast
             .forEach { hourly ->
                 hourly.visibility?.value?.let {
                     if (mHighestVisibility == null || it > mHighestVisibility!!) {
@@ -173,7 +175,7 @@ class HourlyVisibilityAdapter(
         (holder as ViewHolder).onBindView(activity, location, position)
     }
 
-    override fun getItemCount() = location.weather!!.nextHourlyForecast.size
+    override fun getItemCount() = hourlyForecast.size
 
     override fun isValid(location: Location): Boolean {
         return mHighestVisibility != null

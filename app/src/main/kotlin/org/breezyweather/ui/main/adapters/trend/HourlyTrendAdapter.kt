@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Hourly
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.options.appearance.HourlyTrendDisplay
 import org.breezyweather.domain.settings.SettingsManager
@@ -54,22 +55,42 @@ class HourlyTrendAdapter(
         }
     private var selectedIndexCache = -1
 
-    fun bindData(location: Location) {
+    fun bindData(location: Location, hourlyForecast: List<Hourly> = location.weather!!.nextHourlyForecast) {
         val provider = ResourcesProviderFactory.newInstance
         val tempUnit = SettingsManager.getInstance(activity).getTemperatureUnit(activity)
 
         adapters = SettingsManager.getInstance(activity).hourlyTrendDisplayList.map {
             when (it) {
-                HourlyTrendDisplay.TAG_TEMPERATURE -> HourlyTemperatureAdapter(activity, location, provider, tempUnit)
-                HourlyTrendDisplay.TAG_AIR_QUALITY -> HourlyAirQualityAdapter(activity, location)
-                HourlyTrendDisplay.TAG_WIND -> HourlyWindAdapter(activity, location)
-                HourlyTrendDisplay.TAG_UV_INDEX -> HourlyUVAdapter(activity, location)
-                HourlyTrendDisplay.TAG_PRECIPITATION -> HourlyPrecipitationAdapter(activity, location, provider)
-                HourlyTrendDisplay.TAG_FEELS_LIKE -> HourlyFeelsLikeAdapter(activity, location, provider, tempUnit)
-                HourlyTrendDisplay.TAG_HUMIDITY -> HourlyHumidityAdapter(activity, location, provider, tempUnit)
-                HourlyTrendDisplay.TAG_PRESSURE -> HourlyPressureAdapter(activity, location, provider)
-                HourlyTrendDisplay.TAG_CLOUD_COVER -> HourlyCloudCoverAdapter(activity, location)
-                HourlyTrendDisplay.TAG_VISIBILITY -> HourlyVisibilityAdapter(activity, location, provider)
+                HourlyTrendDisplay.TAG_TEMPERATURE -> HourlyTemperatureAdapter(
+                    activity, location, provider, tempUnit, hourlyForecast = hourlyForecast
+                )
+                HourlyTrendDisplay.TAG_AIR_QUALITY -> HourlyAirQualityAdapter(
+                    activity, location, hourlyForecast = hourlyForecast
+                )
+                HourlyTrendDisplay.TAG_WIND -> HourlyWindAdapter(
+                    activity, location, hourlyForecast = hourlyForecast
+                )
+                HourlyTrendDisplay.TAG_UV_INDEX -> HourlyUVAdapter(
+                    activity, location, hourlyForecast = hourlyForecast
+                )
+                HourlyTrendDisplay.TAG_PRECIPITATION -> HourlyPrecipitationAdapter(
+                    activity, location, provider, hourlyForecast = hourlyForecast
+                )
+                HourlyTrendDisplay.TAG_FEELS_LIKE -> HourlyFeelsLikeAdapter(
+                    activity, location, provider, tempUnit, hourlyForecast = hourlyForecast
+                )
+                HourlyTrendDisplay.TAG_HUMIDITY -> HourlyHumidityAdapter(
+                    activity, location, provider, tempUnit, hourlyForecast = hourlyForecast
+                )
+                HourlyTrendDisplay.TAG_PRESSURE -> HourlyPressureAdapter(
+                    activity, location, provider, hourlyForecast = hourlyForecast
+                )
+                HourlyTrendDisplay.TAG_CLOUD_COVER -> HourlyCloudCoverAdapter(
+                    activity, location, hourlyForecast = hourlyForecast
+                )
+                HourlyTrendDisplay.TAG_VISIBILITY -> HourlyVisibilityAdapter(
+                    activity, location, provider, hourlyForecast = hourlyForecast
+                )
             }
         }.filter {
             it.isValid(location)

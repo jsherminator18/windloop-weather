@@ -52,7 +52,8 @@ class MoonViewHolder(parent: ViewGroup) : AstroViewHolder(parent, isSun = false)
 
         if (itemView.context.areBlocksSquished) bottomGuideline.setGuidelinePercent(0.95f)
 
-        mWeather?.today?.moonPhase?.let { moonPhase ->
+        val day = forecastDay ?: mWeather?.today
+        day?.moonPhase?.let { moonPhase ->
             if (moonPhase.isValid) {
                 descriptionView.visibility = View.VISIBLE
                 descriptionIconView.visibility = View.VISIBLE
@@ -71,9 +72,9 @@ class MoonViewHolder(parent: ViewGroup) : AstroViewHolder(parent, isSun = false)
             descriptionIconView.visibility = View.GONE
         }
 
-        mWeather?.today?.moon?.let { moon ->
+        day?.moon?.let { moon ->
             if (moon.isValid) {
-                val validatedMoon = if (Date().time < moon.riseDate!!.time) {
+                val validatedMoon = if (forecastDay == null && Date().time < moon.riseDate!!.time) {
                     val yesterdayMoon =
                         mWeather!!.dailyForecast.getOrElse(mWeather!!.todayIndex!!.minus(1)) { null }?.moon
                     if (yesterdayMoon?.isValid == true && yesterdayMoon.setDate!!.time > Date().time) {
@@ -133,6 +134,6 @@ class MoonViewHolder(parent: ViewGroup) : AstroViewHolder(parent, isSun = false)
     }
 
     override fun ensurePhaseAngle(weather: Weather) {
-        mPhaseAngle = weather.today?.moonPhase?.angle ?: 0
+        mPhaseAngle = (forecastDay ?: weather.today)?.moonPhase?.angle ?: 0
     }
 }

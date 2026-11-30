@@ -23,6 +23,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Hourly
 import breezyweather.domain.weather.model.UV
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
@@ -44,7 +45,8 @@ import kotlin.math.roundToInt
 class HourlyUVAdapter(
     activity: BreezyActivity,
     location: Location,
-) : AbsHourlyTrendAdapter(activity, location) {
+    hourlyForecast: List<Hourly> = location.weather!!.nextHourlyForecast,
+) : AbsHourlyTrendAdapter(activity, location, hourlyForecast) {
     private var mHighestIndex = UV.UV_INDEX_HIGH.toFloat()
 
     inner class ViewHolder(itemView: View) : AbsHourlyTrendAdapter.ViewHolder(itemView) {
@@ -57,8 +59,8 @@ class HourlyUVAdapter(
         @SuppressLint("SetTextI18n, InflateParams", "DefaultLocale")
         fun onBindView(activity: BreezyActivity, location: Location, position: Int) {
             val talkBackBuilder = StringBuilder(activity.getString(R.string.tag_uv))
-            super.onBindView(activity, location, talkBackBuilder, position)
-            val hourly = location.weather!!.nextHourlyForecast[position]
+            super.onBindView(activity, location, talkBackBuilder, position, hourlyForecast[position])
+            val hourly = hourlyForecast[position]
 
             val index = hourly.uV?.index
             if (index != null) {
@@ -99,13 +101,15 @@ class HourlyUVAdapter(
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 1f else 0.5f)
             hourlyItem.contentDescription = talkBackBuilder.toString()
             hourlyItem.setOnClickListener {
-                onItemClicked(activity, location, bindingAdapterPosition, DetailScreen.TAG_UV_INDEX)
+                onItemClicked(
+                    activity, location, hourlyForecast.getOrNull(bindingAdapterPosition), DetailScreen.TAG_UV_INDEX
+                )
             }
         }
     }
 
     init {
-        location.weather!!.nextHourlyForecast
+        hourlyForecast
             .mapNotNull { it.uV?.index }
             .maxOrNull()
             ?.let {
@@ -124,9 +128,9 @@ class HourlyUVAdapter(
         (holder as ViewHolder).onBindView(activity, location, position)
     }
 
-    override fun getItemCount() = location.weather!!.nextHourlyForecast.size
+    override fun getItemCount() = hourlyForecast.size
 
-    override fun isValid(location: Location) = location.weather!!.nextHourlyForecast.any {
+    override fun isValid(location: Location) = hourlyForecast.any {
         it.uV?.index != null
     }
 

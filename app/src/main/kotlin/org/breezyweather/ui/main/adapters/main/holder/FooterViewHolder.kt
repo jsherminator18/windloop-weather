@@ -61,6 +61,7 @@ import org.breezyweather.common.extensions.splitKeeping
 import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.common.source.HttpSource
 import org.breezyweather.domain.source.resourceName
+import org.breezyweather.domain.weather.model.isIndexValid
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.main.MainActivity
@@ -190,8 +191,11 @@ class FooterViewHolder(
 
             val hasUvReading = location.weather?.current?.uV?.index != null
             val currentFeature = if (SourceFeature.CURRENT in sources) SourceFeature.CURRENT else SourceFeature.FORECAST
+            val hasPollenReading = location.weather?.today?.pollen?.isIndexValid == true
             val tilesByFeature = visibleCards
-                .filterNot { it == CardDisplay.CARD_UV && !hasUvReading }
+                .filterNot {
+                    (it == CardDisplay.CARD_UV && !hasUvReading) || (it == CardDisplay.CARD_POLLEN && !hasPollenReading)
+                }
                 .groupBy { card ->
                     when (card) {
                         CardDisplay.CARD_DAILY_FORECAST,

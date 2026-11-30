@@ -49,40 +49,46 @@ class HumidityViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
         val talkBackBuilder = StringBuilder(context.getString(R.string.humidity))
-        location.weather!!.current?.let { current ->
-            current.relativeHumidity?.let { relativeHumidity ->
-                humidityValueView.text = relativeHumidity.formatPercent(context, UnitWidth.NARROW)
+        val day = forecastDay
+        val current = location.weather!!.current
+        val relativeHumidity = if (day != null) {
+            day.relativeHumidity?.let { it.average ?: it.min ?: it.max }
+        } else {
+            current?.relativeHumidity
+        }
+        val dewPoint = if (day != null) day.dewPoint?.average else current?.dewPoint
+        relativeHumidity?.let { relativeHumidity ->
+            humidityValueView.text = relativeHumidity.formatPercent(context, UnitWidth.NARROW)
 
-                if (relativeHumidity.inPercent in 0.0..100.0) {
-                    wavesBackgroundView.setImageDrawable(
-                        AppCompatResources.getDrawable(
-                            context,
-                            when (relativeHumidity.inPercent) {
-                                in 0.0..20.0 -> R.drawable.humidity_percent_7
-                                in 20.0..40.0 -> R.drawable.humidity_percent_30
-                                in 60.0..80.0 -> R.drawable.humidity_percent_75
-                                in 80.0..100.0 -> R.drawable.humidity_percent_90
-                                else -> R.drawable.humidity_percent_50
-                            }
-                        )
+            if (relativeHumidity.inPercent in 0.0..100.0) {
+                wavesBackgroundView.setImageDrawable(
+                    AppCompatResources.getDrawable(
+                        context,
+                        when (relativeHumidity.inPercent) {
+                            in 0.0..20.0 -> R.drawable.humidity_percent_7
+                            in 20.0..40.0 -> R.drawable.humidity_percent_30
+                            in 60.0..80.0 -> R.drawable.humidity_percent_75
+                            in 80.0..100.0 -> R.drawable.humidity_percent_90
+                            else -> R.drawable.humidity_percent_50
+                        }
                     )
-                }
-                talkBackBuilder.append(context.getString(R.string.colon_separator))
-                talkBackBuilder.append(humidityValueView.text)
+                )
             }
-            dewPointValueView.text = current.dewPoint?.formatMeasure(
-                context,
-                SettingsManager.getInstance(context).getTemperatureUnit(context),
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW
-            )
+            talkBackBuilder.append(context.getString(R.string.colon_separator))
+            talkBackBuilder.append(humidityValueView.text)
+        }
+        dewPointValueView.text = dewPoint?.formatMeasure(
+            context,
+            SettingsManager.getInstance(context).getTemperatureUnit(context),
+            valueWidth = UnitWidth.NARROW,
+            unitWidth = UnitWidth.NARROW
+        )
 
-            current.dewPoint?.let {
-                talkBackBuilder.append(context.getString(org.breezyweather.unit.R.string.locale_separator))
-                talkBackBuilder.append(context.getString(R.string.dew_point))
-                talkBackBuilder.append(context.getString(R.string.colon_separator))
-                talkBackBuilder.append(dewPointValueView.text)
-            }
+        dewPoint?.let {
+            talkBackBuilder.append(context.getString(org.breezyweather.unit.R.string.locale_separator))
+            talkBackBuilder.append(context.getString(R.string.dew_point))
+            talkBackBuilder.append(context.getString(R.string.colon_separator))
+            talkBackBuilder.append(dewPointValueView.text)
         }
 
         itemView.contentDescription = talkBackBuilder.toString()

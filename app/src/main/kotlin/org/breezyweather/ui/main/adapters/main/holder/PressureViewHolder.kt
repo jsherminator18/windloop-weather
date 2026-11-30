@@ -52,7 +52,13 @@ class PressureViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
         val talkBackBuilder = StringBuilder(context.getString(R.string.pressure))
-        location.weather!!.current?.pressure?.let {
+        val day = forecastDay
+        val pressure = if (day != null) {
+            day.pressure?.let { it.average ?: it.min ?: it.max }
+        } else {
+            location.weather!!.current?.pressure
+        }
+        pressure?.let {
             val pressureUnit = SettingsManager.getInstance(context).getPressureUnit(context)
             mPressure = it.inHectopascals.toFloat()
             mEnable = true

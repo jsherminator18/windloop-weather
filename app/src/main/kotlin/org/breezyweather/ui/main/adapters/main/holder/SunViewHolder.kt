@@ -44,7 +44,7 @@ class SunViewHolder(parent: ViewGroup) : AstroViewHolder(parent, isSun = true) {
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
         mWeather = location.weather!!
 
-        mWeather?.today?.sun?.let { sun ->
+        (forecastDay ?: mWeather?.today)?.sun?.let { sun ->
             if (sun.isValid) {
                 if (sun.setDate!!.time == sun.riseDate!!.time + 1.days.inWholeMilliseconds - 1) {
                     riseTimeView.text = ""
