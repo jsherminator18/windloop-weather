@@ -200,8 +200,7 @@ class MainAdapter(
         ViewType.MOON -> MoonViewHolder(parent)
         ViewType.CLOCK -> ClockViewHolder(parent)
         ViewType.RADAR -> RadarViewHolder(parent)
-        ViewType.FOOTER -> FooterViewHolder(ComposeView(parent.context))
-        else -> FooterViewHolder(ComposeView(parent.context))
+        else -> FooterViewHolder(ComposeView(parent.context)) { mViewTypeList.mapNotNull(::getCardDisplay) }
     }
 
     override fun onBindViewHolder(holder: AbstractMainViewHolder, position: Int) {

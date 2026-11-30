@@ -22,6 +22,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import androidx.annotation.CallSuper
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,7 +60,6 @@ import org.breezyweather.R
 import org.breezyweather.common.extensions.splitKeeping
 import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.common.source.HttpSource
-import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.source.resourceName
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
@@ -71,6 +71,7 @@ import org.breezyweather.ui.theme.weatherView.WeatherViewController
 
 class FooterViewHolder(
     private val composeView: ComposeView,
+    private val getVisibleCards: () -> List<CardDisplay>,
 ) : AbstractMainViewHolder(composeView) {
 
     @SuppressLint("SetTextI18n")
@@ -84,9 +85,10 @@ class FooterViewHolder(
     ) {
         super.onBindView(context, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
+        val visibleCards = getVisibleCards()
         composeView.setContent {
             BreezyWeatherTheme(!ThemeManager.isLightTheme(context, location)) {
-                ComposeView(location)
+                ComposeView(location, visibleCards)
             }
         }
     }
@@ -94,6 +96,7 @@ class FooterViewHolder(
     @Composable
     fun ComposeView(
         location: Location,
+        visibleCards: List<CardDisplay>,
         modifier: Modifier = Modifier,
     ) {
         val delegate = remember { ThemeManager.getInstance(context).weatherThemeDelegate }
@@ -167,11 +170,11 @@ class FooterViewHolder(
 
         if (dialogOpenState.value) {
             val sources = mapOf(
-                SourceFeature.FORECAST to location.forecastSource,
                 SourceFeature.CURRENT to location.currentSource,
+                SourceFeature.FORECAST to location.forecastSource,
+                SourceFeature.MINUTELY to location.minutelySource,
                 SourceFeature.AIR_QUALITY to location.airQualitySource,
                 SourceFeature.POLLEN to location.pollenSource,
-                SourceFeature.MINUTELY to location.minutelySource,
                 SourceFeature.ALERT to location.alertSource,
                 SourceFeature.NORMALS to location.normalsSource,
                 SourceFeature.REVERSE_GEOCODING to location.reverseGeocodingSource
@@ -184,6 +187,37 @@ class FooterViewHolder(
                     }
                 }
             }.toMap()
+
+            val hasUvReading = location.weather?.current?.uV?.index != null
+            val currentFeature = if (SourceFeature.CURRENT in sources) SourceFeature.CURRENT else SourceFeature.FORECAST
+            val tilesByFeature = visibleCards
+                .filterNot { it == CardDisplay.CARD_UV && !hasUvReading }
+                .groupBy { card ->
+                    when (card) {
+                        CardDisplay.CARD_DAILY_FORECAST,
+                        CardDisplay.CARD_HOURLY_FORECAST,
+                        CardDisplay.CARD_PRECIPITATION,
+                        -> SourceFeature.FORECAST
+                        CardDisplay.CARD_WIND,
+                        CardDisplay.CARD_HUMIDITY,
+                        CardDisplay.CARD_UV,
+                        CardDisplay.CARD_VISIBILITY,
+                        CardDisplay.CARD_PRESSURE,
+                        -> currentFeature
+                        CardDisplay.CARD_NOWCAST -> SourceFeature.MINUTELY
+                        CardDisplay.CARD_AIR_QUALITY ->
+                            SourceFeature.AIR_QUALITY.takeIf { it in sources } ?: SourceFeature.FORECAST
+                        CardDisplay.CARD_POLLEN ->
+                            SourceFeature.POLLEN.takeIf { it in sources } ?: SourceFeature.FORECAST
+                        CardDisplay.CARD_RADAR,
+                        CardDisplay.CARD_CLOCK,
+                        CardDisplay.CARD_SUN,
+                        CardDisplay.CARD_MOON,
+                        -> null
+                    }
+                }
+            val separator = stringResource(org.breezyweather.unit.R.string.locale_separator)
+            val currentWeatherTitle = stringResource(R.string.current_weather)
 
             AlertDialogNoPadding(
                 onDismissRequest = {
@@ -208,7 +242,16 @@ class FooterViewHolder(
                 text = {
                     LazyColumn {
                         sources.forEach { (sourceFeature, source) ->
-                            item {
+                            item(key = sourceFeature.name) {
+                                val title = buildList {
+                                    if (location.weather != null && sourceFeature == currentFeature) {
+                                        add(currentWeatherTitle)
+                                    }
+                                    addAll(tilesByFeature[sourceFeature].orEmpty().map { it.getName(context) })
+                                }.joinToString(separator).ifEmpty { stringResource(sourceFeature.resourceName) }
+                                val supplementalForecast = forecastSource?.takeIf {
+                                    sourceFeature == SourceFeature.CURRENT && it.id != source.id
+                                }
                                 ListItem(
                                     colors = ListItemDefaults.colors(
                                         containerColor = Color.Transparent
@@ -226,17 +269,27 @@ class FooterViewHolder(
                                     },
                                     headlineContent = {
                                         Text(
-                                            stringResource(sourceFeature.resourceName),
+                                            title,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                     },
                                     supportingContent = {
-                                        Text(
-                                            text = linkedAttribution(
-                                                source.supportedFeatures.getValue(sourceFeature),
-                                                (source as? HttpSource)?.attributionLinks.orEmpty()
+                                        Column {
+                                            Text(
+                                                text = linkedAttribution(
+                                                    source.supportedFeatures.getValue(sourceFeature),
+                                                    (source as? HttpSource)?.attributionLinks.orEmpty()
+                                                )
                                             )
-                                        )
+                                            if (supplementalForecast != null) {
+                                                Text(
+                                                    stringResource(
+                                                        R.string.data_sources_current_forecast_backup,
+                                                        supplementalForecast.name
+                                                    )
+                                                )
+                                            }
+                                        }
                                     },
                                     trailingContent = if (source is HttpSource &&
                                         source.privacyPolicyUrl.isNotEmpty()
@@ -261,8 +314,8 @@ class FooterViewHolder(
                                 )
                             }
                         }
-                        if (CardDisplay.CARD_RADAR in SettingsManager.getInstance(context).cardDisplayList) {
-                            item {
+                        if (CardDisplay.CARD_RADAR in visibleCards) {
+                            item(key = "radar") {
                                 ListItem(
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                     headlineContent = {
@@ -273,7 +326,6 @@ class FooterViewHolder(
                                     },
                                     supportingContent = {
                                         val radarCredit = stringResource(R.string.radar_data_attribution)
-                                        val separator = stringResource(R.string.dot_separator)
                                         val attributionLinks = mapOf(
                                             radarCredit to "https://librewxr.net/#licensing",
                                             "OpenFreeMap" to "https://openfreemap.org/",
@@ -282,11 +334,30 @@ class FooterViewHolder(
                                         )
                                         Text(
                                             text = linkedAttribution(
-                                                attributionLinks.keys.joinToString(separator),
+                                                attributionLinks.keys.joinToString(stringResource(R.string.dot_separator)),
                                                 attributionLinks
                                             )
                                         )
                                     }
+                                )
+                            }
+                        }
+                        val deviceCards = tilesByFeature[null].orEmpty().filterNot { it == CardDisplay.CARD_RADAR }
+                        if (deviceCards.isNotEmpty()) {
+                            item(key = "device") {
+                                ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                    headlineContent = { Text(deviceCards.joinToString(separator) { it.getName(context) }) },
+                                    supportingContent = { Text(stringResource(R.string.data_sources_on_device)) }
+                                )
+                            }
+                        }
+                        if (CardDisplay.CARD_UV in visibleCards && !hasUvReading) {
+                            item(key = "uv_unavailable") {
+                                ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                    headlineContent = { Text(stringResource(R.string.uv_index)) },
+                                    supportingContent = { Text(stringResource(R.string.uv_index_unavailable)) }
                                 )
                             }
                         }

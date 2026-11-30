@@ -389,6 +389,8 @@
     <string name="ceiling_short">Ceiling</string>
     <!-- Weather sources -->
     <string name="data_sources">Data sources</string>
+    <string name="data_sources_current_forecast_backup">Missing readings may come from %s forecast data.</string>
+    <string name="data_sources_on_device">Calculated on your device</string>
     <!-- %s = Breezy Weather -->
     <string name="data_modified">This material has been modified from the original by %s mainly to compute or extrapolate missing data.</string>
     <string name="weather_message_data_refresh_failed">Data refresh failed</string>
