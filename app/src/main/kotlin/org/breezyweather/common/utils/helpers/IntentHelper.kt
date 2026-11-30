@@ -103,10 +103,12 @@ object IntentHelper {
         formattedId: String?,
         index: Int? = null,
         chart: DetailScreen? = null,
+        showDayOverview: Boolean = false,
     ) {
         activity.startActivity(
             Intent(activity, DetailsActivity::class.java).apply {
                 putExtra(DetailsActivity.KEY_FORMATTED_LOCATION_ID, formattedId)
+                if (showDayOverview) putExtra(DetailsActivity.KEY_SHOW_DAY_OVERVIEW, true)
                 if (index != null) {
                     putExtra(DetailsActivity.KEY_CURRENT_DAILY_INDEX, index)
                 }

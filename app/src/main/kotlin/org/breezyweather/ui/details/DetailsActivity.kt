@@ -29,6 +29,7 @@ class DetailsActivity : BreezyActivity() {
 
         setContent {
             DailyWeatherScreen(
+                startInOverview = intent.getBooleanExtra(KEY_SHOW_DAY_OVERVIEW, false),
                 onBackPressed = {
                     finish()
                 }
@@ -40,5 +41,6 @@ class DetailsActivity : BreezyActivity() {
         const val KEY_FORMATTED_LOCATION_ID = "FORMATTED_LOCATION_ID"
         const val KEY_CURRENT_DAILY_INDEX = "CURRENT_DAILY_INDEX"
         const val KEY_CURRENT_PAGE = "CURRENT_PAGE"
+        const val KEY_SHOW_DAY_OVERVIEW = "SHOW_DAY_OVERVIEW"
     }
 }

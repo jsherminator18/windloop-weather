@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
@@ -92,6 +93,7 @@ import org.breezyweather.domain.weather.model.getConcentration
 import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.insets.BWCenterAlignedTopAppBar
+import org.breezyweather.ui.details.components.DayForecastTiles
 import org.breezyweather.ui.details.components.DetailsAirQuality
 import org.breezyweather.ui.details.components.DetailsCloudCover
 import org.breezyweather.ui.details.components.DetailsConditions
@@ -111,9 +113,15 @@ import java.util.Date
 @Composable
 internal fun DailyWeatherScreen(
     onBackPressed: () -> Unit,
+    startInOverview: Boolean = false,
     detailsViewModel: DetailsViewModel = viewModel(),
 ) {
     val detailsUiState by detailsViewModel.uiState.collectAsState()
+    var showOverview by rememberSaveable { mutableStateOf(startInOverview) }
+    val goBack = {
+        if (startInOverview && !showOverview) showOverview = true else onBackPressed()
+    }
+    BackHandler(enabled = startInOverview && !showOverview, onBack = goBack)
 
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -130,12 +138,16 @@ internal fun DailyWeatherScreen(
         Material3Scaffold(
             topBar = {
                 BWCenterAlignedTopAppBar(
-                    title = detailsUiState.selectedChart.getName(context),
-                    onBackPressed = onBackPressed
+                    title = if (showOverview) {
+                        stringResource(R.string.daily_forecast)
+                    } else {
+                        detailsUiState.selectedChart.getName(context)
+                    },
+                    onBackPressed = goBack
                 )
             },
             floatingActionButton = {
-                detailsUiState.location?.let { loc ->
+                detailsUiState.location?.takeUnless { showOverview }?.let { loc ->
                     DetailsDropdownMenu(
                         location = loc,
                         selectedChart = detailsUiState.selectedChart,
@@ -177,15 +189,30 @@ internal fun DailyWeatherScreen(
                         todayIndex = loc.weather!!.todayIndex
                     )
                     HorizontalPager(state = pagerState) { page ->
-                        DailyPagerContent(
-                            location = loc,
-                            selected = page,
-                            selectedChart = detailsUiState.selectedChart,
-                            setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) },
-                            selectedPollutant = detailsUiState.selectedPollutant,
-                            setSelectedPollutant = { pollutant -> detailsViewModel.setSelectedPollutant(pollutant) },
-                            pollenIndexSource = detailsViewModel.getPollenIndexSource(loc)
-                        )
+                        val overviewScroll = rememberScrollState()
+                        if (showOverview) {
+                            DayForecastTiles(
+                                location = loc,
+                                daily = loc.weather!!.dailyForecast[page],
+                                pollenIndexSource = detailsViewModel.getPollenIndexSource(loc),
+                                scrollState = overviewScroll,
+                                bottomPadding = paddings.calculateBottomPadding(),
+                                onOpenChart = { chart ->
+                                    detailsViewModel.setSelectedChart(chart)
+                                    showOverview = false
+                                }
+                            )
+                        } else {
+                            DailyPagerContent(
+                                location = loc,
+                                selected = page,
+                                selectedChart = detailsUiState.selectedChart,
+                                setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) },
+                                selectedPollutant = detailsUiState.selectedPollutant,
+                                setSelectedPollutant = { pollutant -> detailsViewModel.setSelectedPollutant(pollutant) },
+                                pollenIndexSource = detailsViewModel.getPollenIndexSource(loc)
+                            )
+                        }
                     }
                 }
             }
