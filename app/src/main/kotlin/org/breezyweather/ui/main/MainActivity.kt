@@ -850,6 +850,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         val showAsDrawer = viewModel.validLocationList.value.isNotEmpty()
         val transaction = supportFragmentManager.beginTransaction().apply {
             if (showAsDrawer) {
+                // PushedManagementFragment animates the panel and scrim separately.
                 setCustomAnimations(android.R.anim.fade_in, 0, 0, android.R.anim.fade_out)
             } else {
                 setCustomAnimations(

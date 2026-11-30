@@ -17,6 +17,8 @@
 package org.breezyweather.ui.main.fragments
 
 import android.Manifest
+import android.animation.Animator
+import android.animation.ValueAnimator
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -67,6 +69,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -75,16 +78,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.os.bundleOf
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -141,6 +148,18 @@ class PushedManagementFragment : ManagementFragment() {
     override val showAsDrawer: Boolean
         get() = arguments?.getBoolean(ARG_SHOW_AS_DRAWER) == true
 
+    override fun onCreateAnimator(transit: Int, enter: Boolean, nextAnim: Int): Animator? {
+        if (!showAsDrawer || nextAnim == 0) return super.onCreateAnimator(transit, enter, nextAnim)
+
+        val startProgress = if (enter) 0f else drawerProgress
+        drawerProgress = startProgress
+        return ValueAnimator.ofFloat(startProgress, if (enter) 1f else 0f).apply {
+            duration = resources.getInteger(android.R.integer.config_shortAnimTime).toLong()
+            interpolator = FastOutSlowInInterpolator()
+            addUpdateListener { drawerProgress = it.animatedValue as Float }
+        }
+    }
+
     override fun setSystemBarStyle() {
         requireActivity().window.setSystemBarStyle(!requireActivity().isDarkMode)
     }
@@ -149,6 +168,7 @@ class PushedManagementFragment : ManagementFragment() {
 open class ManagementFragment : MainModuleFragment(), TouchReactor {
 
     protected open val showAsDrawer = false
+    protected var drawerProgress by mutableFloatStateOf(1f)
 
     protected lateinit var viewModel: MainActivityViewModel
 
@@ -190,10 +210,12 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
     @Composable
     private fun DrawerContent() {
         val mainActivity = requireActivity() as MainActivity
-        Box(modifier = Modifier.fillMaxSize()) {
+        val slideDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1 else -1
+        Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
+                    .graphicsLayer { alpha = drawerProgress }
                     .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.40f))
                     .clickable(
                         interactionSource = null,
@@ -207,7 +229,8 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                     .align(Alignment.CenterStart)
                     .widthIn(max = 400.dp)
                     .fillMaxWidth(0.86f)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .graphicsLayer { translationX = slideDirection * size.width * (1f - drawerProgress) },
                 shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
             ) {
                 ContentView()
