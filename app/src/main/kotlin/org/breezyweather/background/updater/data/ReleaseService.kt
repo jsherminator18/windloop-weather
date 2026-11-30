@@ -31,12 +31,33 @@ class ReleaseService @Inject constructor(
     @Named("JsonClient") val client: Retrofit.Builder,
 ) {
 
-    suspend fun latest(org: String, repository: String): Release {
-        return client
-            .baseUrl("https://api.github.com/")
-            .build()
-            .create(GithubApi::class.java)
-            .getLatest(org, repository)
-            .let(releaseMapper)
+    private fun api(): GithubApi = client
+        .baseUrl("https://api.github.com/")
+        .build()
+        .create(GithubApi::class.java)
+
+    suspend fun latest(org: String, repository: String): Release =
+        releaseMapper(api().getLatest(org, repository))
+
+    suspend fun latestWindloop(org: String, repository: String, channel: String, installedCode: Int): Release? {
+        val beta = channel == "beta"
+        val prefix = if (beta) "windloop-beta-" else "windloop-v"
+        val asset = if (beta) "windloop-weather-beta.apk" else "windloop-weather.apk"
+        val api = api()
+        var page = 1
+        var candidate: GithubRelease? = null
+        var candidateCode = installedCode
+        do {
+            val releases = api.getReleases(org, repository, page = page++)
+            for (release in releases) {
+                if (release.draft || release.prerelease != beta || !release.version.startsWith(prefix)) continue
+                val code = release.version.removePrefix(prefix).toIntOrNull() ?: continue
+                if (code <= candidateCode) continue
+                if (release.assets.none { it.downloadLink.substringAfterLast('/') == asset }) continue
+                candidate = release
+                candidateCode = code
+            }
+        } while (releases.size == 100)
+        return candidate?.let(releaseMapper)
     }
 }

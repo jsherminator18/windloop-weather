@@ -1,12 +1,15 @@
-# Install Windloop Weather Beta
+# Install Windloop Weather
 
-1. Open the newest prerelease on the fork’s [GitHub Releases page](https://github.com/jsherminator18/breezy-weather-radar/releases).
-2. Under **Assets**, download `windloop-weather-beta.apk`.
-3. Open the APK on your Android device. The Standard build appears as **Windloop Weather Beta** and can run alongside the official app.
+Open the fork’s [GitHub Releases page](https://github.com/jsherminator18/breezy-weather-radar/releases), choose your channel, and open its APK on your Android device.
 
-Each beta release uses a separate test signing key. If Android rejects an update, uninstall the previous **Windloop Weather Beta** or **Weather Radar Preview** first. This clears that app’s locations, API keys, and other settings. Check the Releases page for updates.
+- **Windloop Weather** uses `windloop-weather.apk` from the latest stable release.
+- **Windloop Weather Beta** uses `windloop-weather-beta.apk` from the newest beta prerelease.
 
-See the [beta guide](docs/radar-preview.md) for using the radar and building an APK yourself.
+The two apps install separately and can run alongside official Breezy Weather. Each app checks its own channel when **App update checks** is enabled in Notifications settings. Tap the notification to open the release, then install the APK through Android.
+
+Beta releases with a numeric Android version code in the tag use the permanent Windloop signing key. If you installed an older beta or a development artifact signed with a temporary key, Android requires a one-time uninstall before you install the permanently signed beta. Uninstalling clears that app’s saved locations, API keys, and settings.
+
+See the [build and release guide](docs/radar-preview.md) for instructions on building an APK yourself.
 
 ---
 

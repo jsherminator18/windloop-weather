@@ -53,7 +53,9 @@ class AppUpdateChecker @Inject constructor(
                     BuildConfig.VERSION_NAME,
                     BuildConfig.GITHUB_ORG,
                     BuildConfig.GITHUB_REPO,
-                    forceCheck
+                    forceCheck,
+                    windloopChannel = BuildConfig.WINDLOOP_UPDATE_CHANNEL,
+                    versionCode = BuildConfig.VERSION_CODE
                 )
             )
 

@@ -48,6 +48,14 @@ class GetApplicationRelease @Inject constructor(
             return Result.NoNewUpdate
         }
 
+        if (arguments.windloopChannel.isNotEmpty()) {
+            val release = service.latestWindloop(
+                arguments.org, arguments.repository, arguments.windloopChannel, arguments.versionCode
+            )
+            SettingsManager.getInstance(context).appUpdateCheckLastTimestamp = now
+            return release?.let { Result.NewUpdate(it) } ?: Result.NoNewUpdate
+        }
+
         val release = service.latest(arguments.org, arguments.repository)
 
         SettingsManager.getInstance(context).appUpdateCheckLastTimestamp = now
@@ -92,6 +100,8 @@ class GetApplicationRelease @Inject constructor(
         val org: String,
         val repository: String,
         val forceCheck: Boolean = false,
+        val windloopChannel: String = "",
+        val versionCode: Int = 0,
     )
 
     sealed interface Result {

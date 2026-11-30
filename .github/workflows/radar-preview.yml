@@ -1,4 +1,4 @@
-name: Windloop Weather Beta APK
+name: Windloop Weather APK
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - radar-dev
     tags:
       - windloop-beta-*
+      - windloop-v*
 
 permissions:
   contents: read
@@ -13,12 +14,38 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-26.04
+    outputs:
+      asset: ${{ steps.channel.outputs.asset }}
+      channel: ${{ steps.channel.outputs.channel }}
     steps:
-      - name: Check out the beta
+      - name: Check out the source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Select release channel
+        id: channel
+        run: |
+          channel=beta
+          asset=windloop-weather-beta
+          version_code=
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            case "$GITHUB_REF_NAME" in
+              windloop-beta-*) version_code=${GITHUB_REF_NAME#windloop-beta-}; branch=radar-dev ;;
+              windloop-v*) version_code=${GITHUB_REF_NAME#windloop-v}; branch=main; channel=stable; asset=windloop-weather ;;
+              *) exit 1 ;;
+            esac
+            if [[ ! "$version_code" =~ ^[1-9][0-9]{0,9}$ ]]; then
+              echo "A release tag must end in a numeric Android version code."
+              exit 1
+            fi
+            git merge-base --is-ancestor HEAD "origin/$branch"
+          fi
+          echo "WINDLOOP_CHANNEL=$channel" >> "$GITHUB_ENV"
+          echo "WINDLOOP_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
 
       - name: Set toolchain and cache paths
         run: |
@@ -30,14 +57,17 @@ jobs:
         with:
           cache-read-only: false
 
-      - name: Package and verify the release APK
+      - name: Package and verify the APK
+        env:
+          WINDLOOP_KEYSTORE_BASE64: ${{ github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_BASE64 || '' }}
+          WINDLOOP_KEYSTORE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_PASSWORD || '' }}
         run: bash scripts/package-radar-preview.sh
 
       - name: Upload universal APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: windloop-weather-beta
-          path: app/build/outputs/apk/basic/release/windloop-weather-beta.apk
+          name: ${{ steps.channel.outputs.asset }}
+          path: app/build/outputs/apk/basic/release/${{ steps.channel.outputs.asset }}.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -82,7 +112,7 @@ jobs:
           PY
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/windloop-beta-')
+    if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-26.04
     permissions:
@@ -91,15 +121,23 @@ jobs:
       - name: Download verified APK
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: windloop-weather-beta
+          name: ${{ needs.build.outputs.asset }}
 
-      - name: Publish public beta release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_CHANNEL: ${{ needs.build.outputs.channel }}
+          RELEASE_ASSET: ${{ needs.build.outputs.asset }}.apk
         run: |
-          sha256sum windloop-weather-beta.apk > windloop-weather-beta.apk.sha256
-          gh release create "$RELEASE_TAG" windloop-weather-beta.apk windloop-weather-beta.apk.sha256 \
-            --verify-tag --prerelease --title "Windloop Weather Beta ${RELEASE_TAG#windloop-beta-}" \
-            --notes 'Download and open `windloop-weather-beta.apk` on Android. This Standard beta installs alongside official Breezy Weather. Each build uses a separate test signing key. If Android rejects an update, uninstall the previous Windloop Weather Beta or Weather Radar Preview first. Uninstalling clears that app’s settings.'
+          flags=()
+          title="Windloop Weather ${RELEASE_TAG#windloop-v}"
+          if [[ "$RELEASE_CHANNEL" == beta ]]; then
+            flags+=(--prerelease)
+            title="Windloop Weather Beta ${RELEASE_TAG#windloop-beta-}"
+          fi
+          sha256sum "$RELEASE_ASSET" > "$RELEASE_ASSET.sha256"
+          gh release create "$RELEASE_TAG" "$RELEASE_ASSET" "$RELEASE_ASSET.sha256" \
+            --verify-tag "${flags[@]}" --title "$title" \
+            --notes "Download and open \`$RELEASE_ASSET\` on Android. Updates preserve settings for installs signed with the permanent Windloop key."

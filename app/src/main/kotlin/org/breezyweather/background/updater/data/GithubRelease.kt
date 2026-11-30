@@ -33,9 +33,11 @@ import org.breezyweather.background.updater.model.Release
 @Serializable
 data class GithubRelease(
     @SerialName("tag_name") val version: String,
-    @SerialName("body") val info: String,
+    @SerialName("body") val info: String?,
     @SerialName("html_url") val releaseLink: String,
     @SerialName("assets") val assets: List<GitHubAssets>,
+    val prerelease: Boolean = false,
+    val draft: Boolean = false,
 )
 
 /**
@@ -49,7 +51,7 @@ data class GitHubAssets(
 val releaseMapper: (GithubRelease) -> Release = {
     Release(
         it.version,
-        it.info,
+        it.info.orEmpty(),
         it.releaseLink,
         it.assets.map(GitHubAssets::downloadLink)
     )

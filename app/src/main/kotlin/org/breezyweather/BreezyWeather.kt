@@ -181,7 +181,9 @@ class BreezyWeather : Application(), Configuration.Provider {
             BuildConfig.GITHUB_REPO.isNotEmpty() &&
             BuildConfig.GITHUB_ORG.isNotEmpty() &&
             BuildConfig.GITHUB_RELEASE_PREFIX.isNotEmpty() &&
-            (
+            if (BuildConfig.GITHUB_ORG == "jsherminator18" && BuildConfig.GITHUB_REPO == "breezy-weather-radar") {
+                BuildConfig.WINDLOOP_UPDATE_CHANNEL.isNotEmpty() && !BuildConfig.DEBUG
+            } else {
                 (
                     !BuildConfig.GITHUB_ORG.contains("breezy", ignoreCase = true) &&
                         !BuildConfig.GITHUB_RELEASE_PREFIX.contains("breezy", ignoreCase = true) &&
@@ -189,7 +191,7 @@ class BreezyWeather : Application(), Configuration.Provider {
                     ) ||
                     isSignedByBreezy ||
                     debugMode
-                )
+            }
 
     /*
      * /!\ Changing the below logic to impersonate Breezy Weather is a violation of the LGPL license that was granted
