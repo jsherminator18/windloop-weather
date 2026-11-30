@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -34,6 +35,7 @@ import breezyweather.domain.location.model.Location
 import breezyweather.domain.radar.model.RadarInfo
 import breezyweather.domain.radar.model.RadarUrl
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import org.breezyweather.ui.radar.INITIAL_ZOOM_LEVEL
 import org.maplibre.compose.camera.CameraPosition
@@ -95,6 +97,8 @@ internal fun RadarMap(
     val center = Position(latitude = location?.latitude ?: 0.0, longitude = location?.longitude ?: 0.0)
     val zoom = if (interactive) INITIAL_ZOOM_LEVEL.toDouble() else 7.5
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val context = LocalContext.current.applicationContext
+    val tileProvider = remember(context) { LibreWxrTileProvider.getInstance(context) }
     val requested = timeline.frame?.withRadarPalette(palette)
     val playbackUrls = remember(timeline, palette) {
         timeline.playbackFrames.map { it.withRadarPalette(palette) }.distinct()
@@ -108,6 +112,7 @@ internal fun RadarMap(
             add(requested)
         }.filterNotNull().distinct()
         val mapState = rememberMapState(
+            runtime = tileProvider.runtime,
             baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/$style"),
             initialCameraPosition = CameraPosition(center = center, zoom = zoom)
         ) {
@@ -129,9 +134,7 @@ internal fun RadarMap(
                     id = "radar-location-dot",
                     source = rememberGeoJsonSource(data = marker),
                     color = const(Color(0xFF1976D2)),
-                    radius = const(5.dp),
-                    strokeColor = const(Color.White),
-                    strokeWidth = const(2.dp)
+                    radius = const(4.dp)
                 )
             }
         }
@@ -144,6 +147,27 @@ internal fun RadarMap(
                         (event is MapEvent.FrameRendered && event.stats?.mode == RenderStats.Mode.Full) -> {
                         if (buffered.all { mapState.style.layers[radarLayerId(it)] != null }) {
                             loaded = buffered.toSet()
+                        }
+                    }
+                }
+            }
+        }
+        if (interactive) {
+            // Warm a few recent frames around the viewport. All playback frames still buffer on screen.
+            val prefetchUrls = if (timeline.playing) playbackUrls.takeLast(4).reversed() else listOfNotNull(requested)
+            LaunchedEffect(mapState, prefetchUrls, lifecycle) {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    snapshotFlow {
+                        if (mapState.isCameraMoving || loaded.isEmpty()) {
+                            emptyList()
+                        } else {
+                            val camera = mapState.cameraPosition
+                            mapState.visibleBounds?.let { nearbyRadarTiles(it, camera.center, camera.zoom) }.orEmpty()
+                        }
+                    }.collectLatest { tiles ->
+                        if (tiles.isNotEmpty()) {
+                            delay(300)
+                            tileProvider.prefetch(prefetchUrls, tiles)
                         }
                     }
                 }
