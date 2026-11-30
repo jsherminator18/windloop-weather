@@ -48,6 +48,7 @@ import kotlin.math.tan
 import kotlin.time.Instant
 
 private const val MAX_PREFETCH_ZOOM = 12
+private const val MAX_PREFETCH_REQUESTS = 48
 private const val RADAR_TILE_CACHE_BYTES = 16L * 1024 * 1024
 
 // Route the live map and speculative requests through the same HTTP cache.
@@ -66,10 +67,13 @@ internal class LibreWxrTileProvider private constructor(context: Context) : MapR
         fetch(request.url, cacheOnly = request.loadingMethod == MapResourceLoadRequest.LoadingMethod.CacheOnly)
 
     suspend fun prefetch(frameUrls: List<String>, tiles: List<RadarTileCoordinate>) {
-        for (template in frameUrls.filter(::isLibreWxrRadarUrl)) {
-            for (tile in tiles) {
-                if (fetch(tile.resolve(template)) is MapResourceLoad.Failed) return
-            }
+        val radarFrames = frameUrls.filter(::isLibreWxrRadarUrl)
+        // Cover each nearby spot across the loop before fetching the next spot.
+        val urls = tiles.asSequence()
+            .flatMap { tile -> radarFrames.asSequence().map(tile::resolve) }
+            .take(MAX_PREFETCH_REQUESTS)
+        for (url in urls) {
+            if (fetch(url) is MapResourceLoad.Failed) return
         }
     }
 

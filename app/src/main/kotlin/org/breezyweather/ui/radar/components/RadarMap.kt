@@ -37,6 +37,7 @@ import breezyweather.domain.radar.model.RadarUrl
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.breezyweather.ui.radar.INITIAL_ZOOM_LEVEL
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
@@ -59,6 +60,7 @@ import org.maplibre.spatialk.geojson.Position
 import kotlin.time.Duration
 
 private const val DEFAULT_RADAR_PALETTE = "6"
+private const val PLAYBACK_START_BUFFER_MILLIS = 1_500L
 
 internal fun RadarInfo.preferredRadarPalette(): String? {
     val palettes = colorSchemes.orEmpty()
@@ -106,6 +108,7 @@ internal fun RadarMap(
     key(style) {
         var displayed by remember(timeline, palette) { mutableStateOf(requested) }
         var loaded by remember(timeline, palette) { mutableStateOf(emptySet<String>()) }
+        var playbackStarted by remember(timeline, palette, timeline.playing) { mutableStateOf(false) }
         val buffered = buildList {
             if (timeline.playing) addAll(playbackUrls)
             add(displayed)
@@ -133,8 +136,8 @@ internal fun RadarMap(
                 CircleLayer(
                     id = "radar-location-dot",
                     source = rememberGeoJsonSource(data = marker),
-                    color = const(Color(0xFF1976D2)),
-                    radius = const(4.dp)
+                    color = const(if (isLightTheme) Color(0xFF627887) else Color(0xFF8298A6)),
+                    radius = const(3.dp)
                 )
             }
         }
@@ -153,8 +156,7 @@ internal fun RadarMap(
             }
         }
         if (interactive) {
-            // Warm a few recent frames around the viewport. All playback frames still buffer on screen.
-            val prefetchUrls = if (timeline.playing) playbackUrls.takeLast(4).reversed() else listOfNotNull(requested)
+            val prefetchUrls = if (timeline.playing) playbackUrls.asReversed() else listOfNotNull(requested)
             LaunchedEffect(mapState, prefetchUrls, lifecycle) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     snapshotFlow {
@@ -175,24 +177,28 @@ internal fun RadarMap(
                 }
             }
         }
-        LaunchedEffect(requested, loaded) {
-            if (requested in loaded) displayed = requested
+        // During playback, render each installed layer as its viewport tiles arrive.
+        // A manual seek still keeps the last frame visible until the selected frame has loaded.
+        val requestedLayerInstalled = requested?.let { mapState.style.layers[radarLayerId(it)] } != null
+        val canShowRequested = requested in loaded || (playbackStarted && requestedLayerInstalled)
+        LaunchedEffect(requested, canShowRequested) {
+            if (canShowRequested) displayed = requested
         }
         LaunchedEffect(timeline, timeline.playing, palette, lifecycle) {
             if (timeline.playing) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     try {
-                        val playbackReady = snapshotFlow { loaded.containsAll(playbackUrls) }
-                        if (!loaded.containsAll(playbackUrls)) {
+                        if (!playbackStarted && !loaded.containsAll(playbackUrls)) {
                             timeline.buffering = true
-                            playbackReady.first { it }
+                            withTimeoutOrNull(PLAYBACK_START_BUFFER_MILLIS) {
+                                snapshotFlow { loaded.containsAll(playbackUrls) }.first { it }
+                            }
                             timeline.buffering = false
                         }
+                        playbackStarted = true
 
                         while (timeline.playing) {
                             delay(timeline.playbackDelayMillis)
-                            // Let the frame interval elapse while new viewport tiles are loading.
-                            if (!loaded.containsAll(playbackUrls)) playbackReady.first { it }
                             timeline.advance()
                         }
                     } finally {
