@@ -162,7 +162,9 @@ internal fun RadarMap(
                             emptyList()
                         } else {
                             val camera = mapState.cameraPosition
-                            mapState.visibleBounds?.let { nearbyRadarTiles(it, camera.center, camera.zoom) }.orEmpty()
+                            mapState.getVisibleBounds()
+                                ?.let { nearbyRadarTiles(it, camera.center, camera.zoom) }
+                                .orEmpty()
                         }
                     }.collectLatest { tiles ->
                         if (tiles.isNotEmpty()) {
