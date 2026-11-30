@@ -18,8 +18,8 @@
                     android:startY="535"
                     android:endX="950"
                     android:endY="690"
-                    android:startColor="#9AFFE2"
-                    android:endColor="#84F8DB" />
+                    android:startColor="@color/ic_launcher_top_start"
+                    android:endColor="@color/ic_launcher_top_end" />
             </aapt:attr>
         </path>
         <path android:pathData="M132,677 C157,627 219,601 291,601 H667 C734,601 765,562 789,517 C815,469 856,447 908,447 C1004,447 1084,520 1084,615 C1084,730 997,809 871,809 C815,809 757,796 703,768 C713,784 716,800 716,817 C716,876 666,921 603,921 C556,921 515,894 497,858 C485,836 494,817 510,814 C521,811 531,816 538,825 C554,845 577,858 601,858 C631,858 653,837 653,808 C653,779 631,757 600,757 H350 C298,757 262,765 235,776 C265,727 326,702 391,702 H600 C654,702 701,715 753,721 C792,726 819,727 845,727 C943,727 1006,682 1006,615 C1006,564 961,521 907,521 C869,521 840,539 821,572 C781,635 730,658 666,658 H290 C239,658 184,656 132,677 Z">
@@ -30,8 +30,8 @@
                     android:startY="535"
                     android:endX="950"
                     android:endY="690"
-                    android:startColor="#50FBDD"
-                    android:endColor="#20DDCB" />
+                    android:startColor="@color/ic_launcher_wind_start"
+                    android:endColor="@color/ic_launcher_wind_end" />
             </aapt:attr>
         </path>
     </group>

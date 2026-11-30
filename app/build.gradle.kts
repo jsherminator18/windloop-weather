@@ -25,6 +25,14 @@ val windloopVersionCode = providers.environmentVariable("WINDLOOP_VERSION_CODE")
     requireNotNull(it.toIntOrNull()?.takeIf { code -> code in 60205..2100000000 }) { "Invalid Windloop version code" }
 }
 val windloopStable = windloopChannel == "stable"
+val windloopVersion = "6.2.4"
+val firstSignedBetaCode = 60207
+val windloopVersionName = if (!windloopStable && windloopVersionCode != null) {
+    require(windloopVersionCode >= firstSignedBetaCode) { "Invalid Windloop beta version code" }
+    "$windloopVersion-beta.${windloopVersionCode - firstSignedBetaCode + 1}"
+} else {
+    windloopVersion
+}
 
 val supportedAbi = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 
@@ -38,7 +46,7 @@ configure<ApplicationExtension> {
             "io.github.jsherminator18.weatherradarpreview"
         }
         versionCode = windloopVersionCode ?: 60204
-        versionName = "6.2.3"
+        versionName = windloopVersionName
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")

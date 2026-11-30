@@ -83,4 +83,9 @@ if not menu or set(re.findall(r"^\s+\((|w640dp)\) \(file\)", menu[1], re.M)) != 
     raise SystemExit("The packaged APK is missing a home toolbar layout")
 print("Verified the home toolbar layouts and Radar tile labels")
 PY
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+    version_name=$("$analyzer" manifest version-name "$signed")
+    [[ "$version_name" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]*)?$ ]]
+    printf 'version_name=%s\n' "$version_name" >> "$GITHUB_OUTPUT"
+fi
 sha256sum "$signed"

@@ -17,6 +17,7 @@ jobs:
     outputs:
       asset: ${{ steps.channel.outputs.asset }}
       channel: ${{ steps.channel.outputs.channel }}
+      version_name: ${{ steps.package.outputs.version_name }}
     steps:
       - name: Check out the source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,6 +59,7 @@ jobs:
           cache-read-only: false
 
       - name: Package and verify the APK
+        id: package
         env:
           WINDLOOP_KEYSTORE_BASE64: ${{ github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_BASE64 || '' }}
           WINDLOOP_KEYSTORE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_PASSWORD || '' }}
@@ -115,9 +117,17 @@ jobs:
     if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-26.04
+    concurrency:
+      group: windloop-publish-${{ needs.build.outputs.channel }}
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
+      - name: Check out release tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Download verified APK
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -130,14 +140,5 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
           RELEASE_CHANNEL: ${{ needs.build.outputs.channel }}
           RELEASE_ASSET: ${{ needs.build.outputs.asset }}.apk
-        run: |
-          flags=()
-          title="Windloop Weather ${RELEASE_TAG#windloop-v}"
-          if [[ "$RELEASE_CHANNEL" == beta ]]; then
-            flags+=(--prerelease)
-            title="Windloop Weather Beta ${RELEASE_TAG#windloop-beta-}"
-          fi
-          sha256sum "$RELEASE_ASSET" > "$RELEASE_ASSET.sha256"
-          gh release create "$RELEASE_TAG" "$RELEASE_ASSET" "$RELEASE_ASSET.sha256" \
-            --verify-tag "${flags[@]}" --title "$title" \
-            --notes "Download and open \`$RELEASE_ASSET\` on Android. Updates preserve settings for installs signed with the permanent Windloop key."
+          RELEASE_VERSION: ${{ needs.build.outputs.version_name }}
+        run: bash scripts/publish-windloop-release.sh
