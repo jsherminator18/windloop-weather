@@ -32,10 +32,10 @@ gh secret set WINDLOOP_KEYSTORE_PASSWORD --repo jsherminator18/windloop-weather
 
 | Channel | Source branch | Example tag | Release asset |
 | --- | --- | --- | --- |
-| Stable | `main` | `windloop-v60205` | `windloop-weather.apk` |
+| Stable | `main` | `windloop-v60208` | `windloop-weather.apk` |
 | Beta | `beta` | `windloop-beta-60207` | `windloop-weather-beta.apk` |
 
-Push the tested commit to its branch, then tag and push that commit. The numeric tag suffix becomes the Android version code. The release title uses the version name embedded in the APK, such as `6.2.4` or `6.2.4-beta.1`. Use a larger code than the previous release in the same channel. GitHub Actions checks the tagged commit’s branch, builds and verifies the signed APK, and publishes it with a SHA-256 checksum. Beta tags produce prereleases. Once the new beta publishes, the workflow removes older Windloop beta entries from Releases and keeps their Git tags. Branch pushes to `beta` produce development artifacts with test signatures. [Public releases](https://github.com/jsherminator18/windloop-weather/releases)
+Tag a tested commit on the appropriate branch and push the tag. Use an Android version code higher than the last release in that channel. The release title uses the version shown in the app. GitHub Actions publishes the signed APK and a SHA-256 checksum. A new beta replaces the previous beta on Releases. A push to `beta` without a tag produces a development APK. [Public releases](https://github.com/jsherminator18/windloop-weather/releases)
 
 ## Bring in upstream updates
 
