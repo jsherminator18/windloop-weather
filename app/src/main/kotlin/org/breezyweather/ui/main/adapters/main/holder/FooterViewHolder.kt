@@ -103,16 +103,27 @@ class FooterViewHolder(
         val forecastSource = remember(location) {
             (context as MainActivity).sourceManager.getWeatherSource(location.forecastSource)
         }
-        val moreClickableLinkAnnotation = remember {
-            LinkAnnotation.Clickable(
-                tag = context.getString(R.string.data_sources),
-                linkInteractionListener = {
-                    dialogOpenState.value = true
-                }
+        val footerColor = Color(
+            delegate.getOnBackgroundColor(
+                context,
+                WeatherViewController.getWeatherKind(location),
+                WeatherViewController.isDaylight(location)
             )
-        }
+        ).copy(alpha = 0.8f)
+        val footerLinkStyles = TextLinkStyles(
+            style = SpanStyle(color = footerColor, textDecoration = TextDecoration.None)
+        )
+        val moreClickableLinkAnnotation = LinkAnnotation.Clickable(
+            tag = stringResource(R.string.data_sources),
+            styles = footerLinkStyles,
+            linkInteractionListener = { dialogOpenState.value = true }
+        )
 
-        fun linkedAttribution(attribution: String, links: Map<String, String>) = buildAnnotatedString {
+        fun linkedAttribution(
+            attribution: String,
+            links: Map<String, String>,
+            styles: TextLinkStyles = TextLinkStyles(style = SpanStyle(textDecoration = TextDecoration.Underline)),
+        ) = buildAnnotatedString {
             attribution.splitKeeping(*links.keys.toTypedArray()).forEach { part ->
                 val url = links[part]
                 if (url == null) {
@@ -121,7 +132,7 @@ class FooterViewHolder(
                     withLink(
                         LinkAnnotation.Clickable(
                             tag = part,
-                            styles = TextLinkStyles(style = SpanStyle(textDecoration = TextDecoration.Underline)),
+                            styles = styles,
                             linkInteractionListener = {
                                 linkToOpen.value = url
                                 dialogLinkOpenState.value = true
@@ -143,18 +154,12 @@ class FooterViewHolder(
                 text = buildAnnotatedString {
                     forecastSource?.supportedFeatures?.getOrElse(SourceFeature.FORECAST) { null }?.let {
                         val attributionLinks = (forecastSource as? HttpSource)?.attributionLinks.orEmpty()
-                        append(linkedAttribution(it, attributionLinks))
+                        append(linkedAttribution(it, attributionLinks, footerLinkStyles))
                         append(stringResource(R.string.dot_separator))
                         withLink(moreClickableLinkAnnotation) { append(stringResource(R.string.action_more)) }
                     } ?: withLink(moreClickableLinkAnnotation) { append(stringResource(R.string.data_sources)) }
                 },
-                color = Color(
-                    delegate.getOnBackgroundColor(
-                        context,
-                        WeatherViewController.getWeatherKind(location),
-                        WeatherViewController.isDaylight(location)
-                    )
-                ).copy(alpha = 0.8f),
+                color = footerColor,
                 style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center
             )

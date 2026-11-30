@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,7 +94,11 @@ internal fun RadarTimeline(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(enabled = timeline.canPlay, onClick = timeline::togglePlayback) {
+        IconButton(
+            enabled = timeline.canPlay,
+            onClick = timeline::togglePlayback,
+            colors = IconButtonDefaults.iconButtonColors(contentColor = LocalContentColor.current)
+        ) {
             Icon(
                 painterResource(if (timeline.playing) R.drawable.ic_radar_pause else R.drawable.ic_radar_play),
                 contentDescription = stringResource(

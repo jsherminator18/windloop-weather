@@ -25,14 +25,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -59,6 +61,7 @@ import breezyweather.domain.radar.model.RadarInfo
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.getThemeColor
+import org.breezyweather.common.extensions.isDarkMode
 import org.breezyweather.common.source.RadarTileSource
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.ui.main.MainActivity
@@ -87,11 +90,15 @@ class RadarViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
         val source = (activity as MainActivity).sourceManager.getRadarSource("librewxr") as? RadarTileSource
         val isLightTheme = ThemeManager.isLightTheme(activity, location)
+        val cardContext = itemView.context
+        val cardContentColor = Color(cardContext.getThemeColor(com.google.android.material.R.attr.colorOnSurface))
         content.setContent {
-            BreezyWeatherTheme(!isLightTheme) {
-                key(location.formattedId, location.latitude, location.longitude) {
-                    RadarCard(location, source, isLightTheme) {
-                        IntentHelper.startRadarActivity(activity, location)
+            BreezyWeatherTheme(cardContext.isDarkMode) {
+                CompositionLocalProvider(LocalContentColor provides cardContentColor) {
+                    key(location.formattedId, location.latitude, location.longitude) {
+                        RadarCard(location, source, isLightTheme) {
+                            IntentHelper.startRadarActivity(activity, location)
+                        }
                     }
                 }
             }
@@ -131,32 +138,23 @@ private fun RadarCard(
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(
-                start = dimensionResource(R.dimen.large_margin),
-                end = dimensionResource(R.dimen.small_margin)
-            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(horizontal = dimensionResource(R.dimen.large_margin)),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val titleColor = Color(context.getThemeColor(com.google.android.material.R.attr.colorSurfaceInverse))
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_map),
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = titleColor
-                )
-                Text(
-                    text = stringResource(R.string.map_radar),
-                    modifier = Modifier.semantics { heading() },
-                    color = titleColor,
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-            TextButton(onClick = openRadar) { Text(openLabel) }
+            Icon(
+                painter = painterResource(R.drawable.ic_map),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+            Text(
+                text = stringResource(R.string.map_radar),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium
+            )
         }
         Box(
             modifier = Modifier

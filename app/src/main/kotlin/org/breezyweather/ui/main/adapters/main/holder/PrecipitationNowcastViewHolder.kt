@@ -22,9 +22,6 @@ import android.text.SpannableStringBuilder
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Precipitation
@@ -71,7 +68,6 @@ import org.breezyweather.ui.common.charts.views.SpecificHorizontalAxisItemPlacer
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import org.breezyweather.ui.theme.weatherView.WeatherView
-import org.breezyweather.ui.theme.weatherView.WeatherViewController
 import org.breezyweather.unit.precipitation.Precipitation.Companion.micrometers
 import org.breezyweather.unit.precipitation.Precipitation.Companion.millimeters
 import java.util.Date
@@ -148,15 +144,9 @@ class PrecipitationNowcastViewHolder(parent: ViewGroup) : AbstractMainCardViewHo
         }
 
         val isTrendHorizontalLinesEnabled = SettingsManager.getInstance(context).isTrendHorizontalLinesEnabled
-        val lineColor = Color(context.getThemeColor(com.google.android.material.R.attr.colorOutline))
-        val labelColor = ContextCompat.getColor(
-            context,
-            if (ThemeManager.isLightTheme(context, location)) {
-                R.color.colorTextGrey
-            } else {
-                R.color.colorTextGrey2nd
-            }
-        )
+        val cardContext = itemView.context
+        val lineColor = cardContext.getThemeColor(com.google.android.material.R.attr.colorOutline)
+        val labelColor = cardContext.getThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
 
         val cartesianLayerRangeProvider = CartesianLayerRangeProvider.fixed(
             minX = minX.toDouble(),
@@ -203,7 +193,7 @@ class PrecipitationNowcastViewHolder(parent: ViewGroup) : AbstractMainCardViewHo
                                 .getThemeColors(
                                     context,
                                     WeatherView.WEATHER_KIND_RAINY,
-                                    WeatherViewController.isDaylight(location) && !context.isDarkMode
+                                    !cardContext.isDarkMode
                                 )[0]
                         ),
                         thicknessDp = 500f,
@@ -213,13 +203,13 @@ class PrecipitationNowcastViewHolder(parent: ViewGroup) : AbstractMainCardViewHo
                 rangeProvider = cartesianLayerRangeProvider
             ),
             bottomAxis = HorizontalAxis.bottom(
-                line = LineComponent(fill = Fill(lineColor.toArgb())),
+                line = LineComponent(fill = Fill(lineColor)),
                 label = TextComponent(
                     color = labelColor,
                     padding = Insets(4f, 2f)
                 ),
                 valueFormatter = timeValueFormatter,
-                tick = LineComponent(fill = Fill(lineColor.toArgb())),
+                tick = LineComponent(fill = Fill(lineColor)),
                 guideline = null,
                 itemPlacer = SpecificHorizontalAxisItemPlacer(
                     timeWithTicks,
@@ -232,7 +222,7 @@ class PrecipitationNowcastViewHolder(parent: ViewGroup) : AbstractMainCardViewHo
                     HorizontalLine(
                         y = { line.key.millimeters.inMicrometers },
                         verticalLabelPosition = Position.Vertical.Bottom,
-                        line = LineComponent(fill = Fill(lineColor.toArgb())),
+                        line = LineComponent(fill = Fill(lineColor)),
                         labelComponent = TextComponent(color = labelColor),
                         label = { line.value }
                     )
