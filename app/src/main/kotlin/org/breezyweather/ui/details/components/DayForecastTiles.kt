@@ -139,7 +139,12 @@ internal fun DayForecastTiles(
                 layoutManager = MainLayoutManager(context, GRID_SPAN_COUNT).apply {
                     spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
                         override fun getSpanSize(position: Int): Int {
-                            val viewType = recycler.adapter?.getItemViewType(position) ?: ViewType.HEADER
+                            val adapter = recycler.adapter
+                            val viewType = if (adapter != null && position in 0 until adapter.itemCount) {
+                                adapter.getItemViewType(position)
+                            } else {
+                                ViewType.HEADER
+                            }
                             return if (ViewType.isHalfSizeableBlock(viewType) == true) {
                                 GRID_SPAN_COUNT / context.getBlocksPerRow(width.toFloat() / context.density)
                             } else {
@@ -156,6 +161,8 @@ internal fun DayForecastTiles(
             }
         },
         onRelease = { view ->
+            view.clearOnScrollListeners()
+            view.stopScroll()
             onSaveLayout(view.layoutManager?.onSaveInstanceState())
             view.adapter = null
         },

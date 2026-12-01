@@ -23,7 +23,6 @@ import android.annotation.SuppressLint
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
 import androidx.core.content.ContextCompat
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Weather
@@ -105,18 +104,13 @@ class MoonViewHolder(parent: ViewGroup) : AstroViewHolder(parent, isSun = false)
                 mAnimCurrentTime = animation.animatedValue as Long
                 mSunMoonView.setTime(mStartTime, mEndTime, mAnimCurrentTime)
             }
-            val totalRotationNight = 360.0 * 4 * (mCurrentTime - mStartTime) / (mEndTime - mStartTime)
-            val rotateNight = ValueAnimator.ofObject(
-                FloatEvaluator(),
-                0,
-                (totalRotationNight - totalRotationNight % 360).toInt()
-            )
+            val rotateNight = ValueAnimator.ofFloat(90f, 0f)
             rotateNight.addUpdateListener { animation: ValueAnimator ->
-                mSunMoonView.setIndicatorRotation(-1 * animation.animatedValue as Float)
+                mSunMoonView.setIndicatorRotation(animation.animatedValue as Float)
             }
             mAttachAnimatorSets[0] = AnimatorSet().apply {
                 playTogether(timeNight, rotateNight)
-                interpolator = OvershootInterpolator(1f)
+                interpolator = DecelerateInterpolator()
                 duration = getPathAnimatorDuration()
             }.also { it.start() }
             if (mPhaseAngle > 0) {
