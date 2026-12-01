@@ -950,6 +950,16 @@
     <!-- About -->
     <string name="about_app">About app</string>
     <string name="about_check_for_app_updates">Check for app updates</string>
+    <string name="beta_update_install">Install update</string>
+    <string name="beta_update_auto_install">Install Beta updates automatically</string>
+    <string name="beta_update_auto_install_summary">After you allow installs from Windloop, updates download on unmetered networks. Android may ask you to confirm.</string>
+    <string name="beta_update_downloading">Downloading the update…</string>
+    <string name="beta_update_installing">Installing the update…</string>
+    <string name="beta_update_ready">Update ready to install</string>
+    <string name="beta_update_failed">Couldn’t install the update</string>
+    <string name="beta_update_permission">To install updates in Windloop, allow installs from this app in Android settings.</string>
+    <string name="beta_update_open_settings">Open Android settings</string>
+    <string name="beta_update_open_release">Open GitHub release</string>
     <string name="about_no_new_updates">No new updates available</string>
     <string name="about_update_check_eol">This Android version is no longer supported</string>
     <string name="about_contact">Contact</string>

@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
+import org.breezyweather.background.updater.BetaAppUpdate
 import org.breezyweather.background.updater.interactor.GetApplicationRelease
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.plus
@@ -230,13 +231,26 @@ internal fun AboutScreen(
                                                     }
                                                 ) {
                                                     is GetApplicationRelease.Result.NewUpdate -> {
+                                                        val betaVersion = BetaAppUpdate.versionCode(result.release)
                                                         SnackbarHelper.showSnackbar(
                                                             context.getString(
                                                                 R.string.notification_app_update_available
                                                             ),
-                                                            context.getString(R.string.action_download)
+                                                            context.getString(
+                                                                if (betaVersion == null) {
+                                                                    R.string.action_download
+                                                                } else {
+                                                                    R.string.beta_update_install
+                                                                }
+                                                            )
                                                         ) {
-                                                            uriHandler.openUri(result.release.releaseLink)
+                                                            if (betaVersion == null) {
+                                                                uriHandler.openUri(result.release.releaseLink)
+                                                            } else {
+                                                                context.startActivity(
+                                                                    BetaAppUpdate.activityIntent(context, betaVersion)
+                                                                )
+                                                            }
                                                         }
                                                     }
 

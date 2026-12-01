@@ -94,6 +94,12 @@ class SettingsManager private constructor(
         }
         get() = config.getBoolean("app_update_check_switch", false)
 
+    var isBetaAutoInstallEnabled: Boolean
+        set(value) {
+            config.edit().putBoolean("beta_auto_install", value).apply()
+        }
+        get() = config.getBoolean("beta_auto_install", false)
+
     var isAppUpdateCheckPromptAlreadyAsked: Boolean
         set(value) {
             config.edit().putBoolean("app_update_check_prompt", value).apply()

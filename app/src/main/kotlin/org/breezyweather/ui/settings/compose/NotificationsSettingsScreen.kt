@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -32,6 +36,7 @@ import org.breezyweather.BreezyWeather
 import org.breezyweather.R
 import org.breezyweather.background.forecast.TodayForecastNotificationJob
 import org.breezyweather.background.forecast.TomorrowForecastNotificationJob
+import org.breezyweather.background.updater.BetaAppUpdate
 import org.breezyweather.common.extensions.plus
 import org.breezyweather.common.options.UpdateInterval
 import org.breezyweather.domain.settings.SettingsManager
@@ -63,6 +68,9 @@ fun NotificationsSettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = generateCollapsedScrollBehavior()
+    val settings = SettingsManager.getInstance(context)
+    val betaUpdaterEnabled = BetaAppUpdate.enabled
+    var updateChecksEnabled by remember(settings) { mutableStateOf(settings.isAppUpdateCheckEnabled) }
 
     Material3Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -113,14 +121,29 @@ fun NotificationsSettingsScreen(
                         titleId = id,
                         summaryOnId = R.string.settings_enabled,
                         summaryOffId = R.string.settings_disabled,
-                        checked = SettingsManager.getInstance(context).isAppUpdateCheckEnabled,
+                        checked = updateChecksEnabled,
                         enabled = hasNotificationPermission,
                         isFirst = true,
-                        isLast = true,
+                        isLast = !betaUpdaterEnabled,
                         onValueChanged = {
-                            SettingsManager.getInstance(context).isAppUpdateCheckEnabled = it
+                            settings.isAppUpdateCheckEnabled = it
+                            updateChecksEnabled = it
                         }
                     )
+                }
+                if (betaUpdaterEnabled) {
+                    smallSeparatorItem()
+                    switchPreferenceItem(R.string.beta_update_auto_install) { id ->
+                        SwitchPreferenceView(
+                            titleId = id,
+                            summaryOnId = R.string.beta_update_auto_install_summary,
+                            summaryOffId = R.string.beta_update_auto_install_summary,
+                            checked = settings.isBetaAutoInstallEnabled,
+                            enabled = hasNotificationPermission && updateChecksEnabled,
+                            isLast = true,
+                            onValueChanged = { settings.isBetaAutoInstallEnabled = it }
+                        )
+                    }
                 }
                 sectionFooterItem(R.string.notification_channel_app_updates)
             }
