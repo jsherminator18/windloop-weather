@@ -17,12 +17,7 @@
 package org.breezyweather.ui.details.components
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -60,7 +54,6 @@ import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.roundDownToNearestMultiplier
 import org.breezyweather.common.extensions.roundUpToNearestMultiplier
 import org.breezyweather.common.extensions.toDate
-import org.breezyweather.common.options.appearance.DetailScreen
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.getFullLabel
 import org.breezyweather.domain.weather.model.getRangeContentDescriptionSummary
@@ -145,32 +138,16 @@ fun DetailsHumidity(
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = dimensionResource(R.dimen.normal_margin),
-            vertical = dimensionResource(R.dimen.small_margin)
-        )
-    ) {
+    DetailsChartList(modifier) {
         item {
-            HumidityHeader(location, daily, activeHumidityItem, defaultHumidityValue)
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        if (mappedHumidityValues.size >= DetailScreen.CHART_MIN_COUNT) {
-            item {
-                HumidityChart(location, mappedHumidityValues, daily, humidityMarkerVisibilityListener)
-            }
-        } else {
-            item {
-                UnavailableChart(mappedHumidityValues.size)
+            DetailsChartCard {
+                HumidityHeader(location, daily, activeHumidityItem, defaultHumidityValue)
+                DetailsChart(mappedHumidityValues.size) {
+                    HumidityChart(location, mappedHumidityValues, daily, humidityMarkerVisibilityListener)
+                }
             }
         }
         // TODO: Daily summary
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
         item {
             DetailsSectionHeader(stringResource(R.string.humidity_about))
         }
@@ -178,34 +155,12 @@ fun DetailsHumidity(
             DetailsCardText(stringResource(R.string.humidity_about_description))
         }
         item {
-            DetailsSectionDivider()
-        }
-        item {
-            Text(
-                text = stringResource(R.string.dew_point),
-                style = MaterialTheme.typography.headlineSmall
-            )
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        item {
-            DewPointHeader(location, daily, activeDewPointItem, defaultDewPointValue, temperatureUnit)
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        if (mappedDewPointValues.size >= DetailScreen.CHART_MIN_COUNT) {
-            item {
-                DewPointChart(location, mappedDewPointValues, daily, temperatureUnit, dewPointMarkerVisibilityListener)
+            DetailsChartCard(title = stringResource(R.string.dew_point)) {
+                DewPointHeader(location, daily, activeDewPointItem, defaultDewPointValue, temperatureUnit)
+                DetailsChart(mappedDewPointValues.size) {
+                    DewPointChart(location, mappedDewPointValues, daily, temperatureUnit, dewPointMarkerVisibilityListener)
+                }
             }
-        } else {
-            item {
-                UnavailableChart(mappedDewPointValues.size)
-            }
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
         }
         item {
             DetailsSectionHeader(stringResource(R.string.dew_point_about))
@@ -218,7 +173,6 @@ fun DetailsHumidity(
                 )
             )
         }
-        bottomDetailsInset()
     }
 }
 

@@ -18,14 +18,9 @@ package org.breezyweather.ui.details.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,7 +65,6 @@ import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.roundUpToNearestMultiplier
 import org.breezyweather.common.extensions.toDate
-import org.breezyweather.common.options.appearance.DetailScreen
 import org.breezyweather.common.utils.UnitUtils
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.charts.compose.BreezyBarChart
@@ -153,98 +147,50 @@ fun DetailsPrecipitation(
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = dimensionResource(R.dimen.normal_margin),
-            vertical = dimensionResource(R.dimen.small_margin)
-        )
-    ) {
+    DetailsChartList(modifier) {
         item {
-            PrecipitationHeader(location, daily, activeQuantityItem)
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        if (mappedQuantityValues.size >= DetailScreen.CHART_MIN_COUNT) {
-            item {
-                PrecipitationChart(location, mappedQuantityValues, daily, quantityMarkerVisibilityListener)
+            DetailsChartCard {
+                PrecipitationHeader(location, daily, activeQuantityItem)
+                DetailsChart(mappedQuantityValues.size) {
+                    PrecipitationChart(location, mappedQuantityValues, daily, quantityMarkerVisibilityListener)
+                }
+                PrecipitationDetails(daily.day?.precipitation, daily.night?.precipitation)
             }
-        } else {
-            item {
-                UnavailableChart(mappedQuantityValues.size)
-            }
-        }
-        item {
-            PrecipitationDetails(daily.day?.precipitation, daily.night?.precipitation)
         }
         if (daily.day?.precipitationProbability != null ||
             daily.night?.precipitationProbability != null ||
             mappedProbabilityValues.isNotEmpty()
         ) {
             item {
-                DetailsSectionDivider()
-            }
-            item {
-                Text(
-                    text = stringResource(R.string.precipitation_probability),
-                    style = MaterialTheme.typography.headlineSmall
-                )
-            }
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.small_margin)))
-            }
-            item {
-                PrecipitationProbabilityHeader(location, daily, activeProbabilityItem)
-            }
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-            }
-            if (mappedProbabilityValues.size >= DetailScreen.CHART_MIN_COUNT) {
-                item {
-                    PrecipitationProbabilityChart(
-                        location,
-                        mappedProbabilityValues,
-                        daily,
-                        probabilityMarkerVisibilityListener
+                DetailsChartCard(title = stringResource(R.string.precipitation_probability)) {
+                    PrecipitationProbabilityHeader(location, daily, activeProbabilityItem)
+                    DetailsChart(mappedProbabilityValues.size) {
+                        PrecipitationProbabilityChart(
+                            location,
+                            mappedProbabilityValues,
+                            daily,
+                            probabilityMarkerVisibilityListener
+                        )
+                    }
+                    PrecipitationProbabilityDetails(
+                        daily.day?.precipitationProbability,
+                        daily.night?.precipitationProbability
                     )
                 }
-            } else {
-                item {
-                    UnavailableChart(mappedProbabilityValues.size)
-                }
-            }
-            // TODO: Short explanation
-            item {
-                PrecipitationProbabilityDetails(
-                    daily.day?.precipitationProbability,
-                    daily.night?.precipitationProbability
-                )
             }
         }
         if ((daily.day?.precipitationDuration?.total?.inWholeMinutes ?: 0) > 0 ||
             (daily.night?.precipitationDuration?.total?.inWholeMinutes ?: 0) > 0
         ) {
             item {
-                DetailsSectionDivider()
-            }
-            item {
-                Text(
-                    text = stringResource(R.string.precipitation_duration),
-                    style = MaterialTheme.typography.headlineSmall
-                )
-            }
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.small_margin)))
-            }
-            item {
-                PrecipitationDurationSummary(
-                    daily.day?.precipitationDuration,
-                    daily.night?.precipitationDuration
-                )
+                DetailsChartCard(title = stringResource(R.string.precipitation_duration)) {
+                    PrecipitationDurationSummary(
+                        daily.day?.precipitationDuration,
+                        daily.night?.precipitationDuration
+                    )
+                }
             }
         }
-        bottomDetailsInset()
     }
 }
 

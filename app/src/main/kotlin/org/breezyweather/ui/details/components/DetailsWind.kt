@@ -19,15 +19,10 @@ package org.breezyweather.ui.details.components
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,7 +75,6 @@ import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.roundUpToNearestMultiplier
 import org.breezyweather.common.extensions.toBitmap
 import org.breezyweather.common.extensions.toDate
-import org.breezyweather.common.options.appearance.DetailScreen
 import org.breezyweather.common.utils.UnitUtils
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.drawableArrow
@@ -132,35 +126,28 @@ fun DetailsWind(
             }
 
             override fun onHidden(marker: CartesianMarker) {
-                activeItem = defaultValue
+                activeItem = null
             }
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = dimensionResource(R.dimen.normal_margin),
-            vertical = dimensionResource(R.dimen.small_margin)
-        )
-    ) {
+    val context = LocalContext.current
+    val hasGusts = remember(mappedValues) { mappedValues.values.any { it.gusts != null } }
+    DetailsChartList(modifier) {
         item {
-            WindHeader(location, daily, activeItem, defaultValue)
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        if (mappedValues.size >= DetailScreen.CHART_MIN_COUNT) {
-            item {
-                WindChart(location, mappedValues, daily, markerVisibilityListener)
+            DetailsChartCard {
+                WindHeader(location, daily, activeItem, defaultValue)
+                DetailsChart(mappedValues.size) {
+                    WindChart(location, mappedValues, daily, markerVisibilityListener)
+                    if (hasGusts) {
+                        val windColor = context.getColorResource(R.color.windStrength_bf4)
+                        DetailsChartLegend(
+                            stringResource(R.string.wind) to windColor,
+                            stringResource(R.string.wind_gusts_short) to windColor.copy(alpha = 160f / 255f)
+                        )
+                    }
+                }
             }
-        } else {
-            item {
-                UnavailableChart(mappedValues.size)
-            }
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
         }
         // TODO: Daily summary
         item {
@@ -170,15 +157,11 @@ fun DetailsWind(
             DetailsCardText(stringResource(R.string.wind_speed_about_description))
         }
         item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        item {
             DetailsSectionHeader(stringResource(R.string.wind_strength_scale))
         }
         item {
             WindScale()
         }
-        bottomDetailsInset()
     }
 }
 
@@ -211,7 +194,7 @@ fun WindHeader(
                     style = MaterialTheme.typography.labelMedium
                 )
             },
-            activeItem?.second
+            defaultValue?.second
         )
     }
 }
@@ -282,7 +265,7 @@ private fun WindItem(
                     }
                 }
             },
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier
                 .clearAndSetSemantics {
                     wind?.speed?.let { speed ->
@@ -296,11 +279,12 @@ private fun WindItem(
                     }
                 }
         )
-        if (wind?.gusts != null && wind.speed != null && wind.gusts!! > wind.speed!!) {
+        val gusts = wind?.gusts
+        if (gusts != null) {
             TextFixedHeight(
                 text = stringResource(R.string.wind_gusts_short) +
                     stringResource(R.string.colon_separator) +
-                    wind.gusts!!.formatMeasure(context),
+                    gusts.formatMeasure(context),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 overflow = TextOverflow.StartEllipsis,
@@ -308,7 +292,7 @@ private fun WindItem(
                     .clearAndSetSemantics {
                         contentDescription = context.getString(R.string.wind_gusts_short) +
                             context.getString(R.string.colon_separator) +
-                            wind.gusts!!.formatMeasure(context, unitWidth = UnitWidth.LONG)
+                            gusts.formatMeasure(context, unitWidth = UnitWidth.LONG)
                     }
             )
         } else {

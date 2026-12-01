@@ -21,23 +21,22 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -125,23 +124,20 @@ fun DetailsConditions(
     val temperatureUnit = remember {
         SettingsManager.getInstance(context).getTemperatureUnit(context)
     }
-    val mappedValues = remember(hourlyList, selectedChart) {
+    val showRealTemp = selectedChart != DetailScreen.TAG_FEELS_LIKE
+    val mappedValues = remember(hourlyList, showRealTemp) {
         buildMap(hourlyList.size) {
             hourlyList.forEach { hourly ->
                 val isValid = hourly.temperature?.temperature != null &&
-                    if (selectedChart != DetailScreen.TAG_FEELS_LIKE) {
-                        true
-                    } else {
-                        hourly.temperature?.feelsLikeTemperature != null
-                    }
+                    (showRealTemp || hourly.temperature?.feelsLikeTemperature != null)
                 if (isValid) {
                     put(hourly.date.time, hourly)
                 }
             }
         }.toImmutableMap()
     }
-    var activeItem: Pair<Date, Hourly>? by remember { mutableStateOf(null) }
-    val markerVisibilityListener = remember {
+    var activeItem: Pair<Date, Hourly>? by remember(mappedValues) { mutableStateOf(null) }
+    val markerVisibilityListener = remember(mappedValues) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeItem = targets.firstOrNull()?.let { target ->
@@ -193,65 +189,41 @@ fun DetailsConditions(
     val tooltipState = rememberTooltipState(isPersistent = true)
     val coroutineScope = rememberCoroutineScope()
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = dimensionResource(R.dimen.normal_margin),
-            vertical = dimensionResource(R.dimen.small_margin)
-        )
-    ) {
+    DetailsChartList(modifier) {
         item {
-            TemperatureHeader(
-                location,
-                daily,
-                activeItem,
-                selectedChart != DetailScreen.TAG_FEELS_LIKE,
-                normals,
-                temperatureUnit
-            )
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        if (mappedValues.size >= DetailScreen.CHART_MIN_COUNT) {
-            item {
-                TemperatureChart(
-                    location,
-                    mappedValues,
-                    selectedChart != DetailScreen.TAG_FEELS_LIKE,
-                    normals,
-                    daily,
-                    temperatureUnit,
-                    markerVisibilityListener
-                )
-            }
-        } else {
-            item {
-                UnavailableChart(mappedValues.size)
-            }
-        }
-        item {
-            TemperatureSwitcher(setShowRealTemp, selectedChart != DetailScreen.TAG_FEELS_LIKE)
-        }
-        item {
-            Text(
-                text = stringResource(
-                    if (selectedChart != DetailScreen.TAG_FEELS_LIKE) {
-                        R.string.temperature_real_details
-                    } else {
-                        R.string.temperature_feels_like_details
+            DetailsChartCard {
+                TemperatureHeader(location, daily, activeItem, showRealTemp, normals, temperatureUnit)
+                TemperatureSwitcher(setShowRealTemp, showRealTemp)
+                DetailsChart(mappedValues.size) {
+                    TemperatureChart(
+                        location,
+                        mappedValues,
+                        showRealTemp,
+                        normals,
+                        daily,
+                        temperatureUnit,
+                        markerVisibilityListener
+                    )
+                    if (!showRealTemp) {
+                        DetailsChartLegend(
+                            stringResource(R.string.temperature_feels_like) to Color(243, 183, 4),
+                            stringResource(R.string.temperature_real) to Color(128, 128, 128, 160)
+                        )
                     }
-                ),
-                style = MaterialTheme.typography.bodySmall
-            )
+                }
+                if (!showRealTemp) {
+                    Text(
+                        text = stringResource(R.string.temperature_feels_like_details),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
         // TODO: Short explanation
         if ((daily.day?.weatherSummary != null && daily.day!!.weatherText != daily.day!!.weatherSummary) ||
             (daily.night?.weatherSummary != null && daily.night!!.weatherText != daily.night!!.weatherSummary)
         ) {
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.small_margin)))
-            }
             item {
                 DetailsSectionHeader(stringResource(R.string.daily_summary))
             }
@@ -279,9 +251,6 @@ fun DetailsConditions(
         }
         // TODO: Make a better design for degree day
         if (daily.degreeDay?.isValid == true) {
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.small_margin)))
-            }
             if ((daily.degreeDay!!.heating?.value ?: 0) > 0) {
                 item {
                     TooltipBox(
@@ -359,49 +328,23 @@ fun DetailsConditions(
             mappedProbabilityValues.isNotEmpty()
         ) {
             item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.small_margin)))
-            }
-            item {
-                DetailsSectionDivider()
-            }
-            item {
-                Text(
-                    text = stringResource(R.string.precipitation_probability),
-                    style = MaterialTheme.typography.headlineSmall
-                )
-            }
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.small_margin)))
-            }
-            item {
-                PrecipitationProbabilityHeader(location, daily, activeProbabilityItem)
-            }
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-            }
-            if (mappedProbabilityValues.size >= DetailScreen.CHART_MIN_COUNT) {
-                item {
-                    PrecipitationProbabilityChart(
-                        location,
-                        mappedProbabilityValues,
-                        daily,
-                        probabilityMarkerVisibilityListener
+                DetailsChartCard(title = stringResource(R.string.precipitation_probability)) {
+                    PrecipitationProbabilityHeader(location, daily, activeProbabilityItem)
+                    DetailsChart(mappedProbabilityValues.size) {
+                        PrecipitationProbabilityChart(
+                            location,
+                            mappedProbabilityValues,
+                            daily,
+                            probabilityMarkerVisibilityListener
+                        )
+                    }
+                    PrecipitationProbabilityDetails(
+                        daily.day?.precipitationProbability,
+                        daily.night?.precipitationProbability
                     )
                 }
-            } else {
-                item {
-                    UnavailableChart(mappedProbabilityValues.size)
-                }
-            }
-            // TODO: Short explanation
-            item {
-                PrecipitationProbabilityDetails(
-                    daily.day?.precipitationProbability,
-                    daily.night?.precipitationProbability
-                )
             }
         }
-        bottomDetailsInset()
     }
 }
 
@@ -449,25 +392,19 @@ private fun TemperatureSwitcher(
     onRealTempSwitch: (Boolean) -> Unit,
     showRealTemp: Boolean,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ToggleButton(
-            checked = showRealTemp,
-            onCheckedChange = { onRealTempSwitch(true) },
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(stringResource(R.string.temperature_real), textAlign = TextAlign.Center)
-        }
-        ToggleButton(
-            checked = !showRealTemp,
-            onCheckedChange = { onRealTempSwitch(false) },
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(stringResource(R.string.temperature_feels_like), textAlign = TextAlign.Center)
-        }
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        SegmentedButton(
+            selected = showRealTemp,
+            onClick = { onRealTempSwitch(true) },
+            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            label = { Text(stringResource(R.string.temperature_real), textAlign = TextAlign.Center) }
+        )
+        SegmentedButton(
+            selected = !showRealTemp,
+            onClick = { onRealTempSwitch(false) },
+            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            label = { Text(stringResource(R.string.temperature_feels_like), textAlign = TextAlign.Center) }
+        )
     }
 }
 

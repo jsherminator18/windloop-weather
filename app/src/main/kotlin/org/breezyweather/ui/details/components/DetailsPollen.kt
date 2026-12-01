@@ -16,12 +16,9 @@
 
 package org.breezyweather.ui.details.components
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -45,30 +42,17 @@ fun DetailsPollen(
     pollenIndexSource: PollenIndexSource?,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = dimensionResource(R.dimen.normal_margin),
-            vertical = dimensionResource(R.dimen.small_margin)
-        )
-    ) {
+    DetailsChartList(modifier) {
         if (pollen?.isIndexValid == true) {
-            pollen.getPollenWithMaxIndex()?.let {
-                item {
-                    DetailsSectionHeader(
-                        stringResource(R.string.pollen_primary),
-                        stringResource(it.pollenName)
-                    )
-                }
-                item {
-                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-                }
-            }
             item {
-                DetailsSectionHeader(stringResource(R.string.pollen_details))
-            }
-            item {
-                Material3ExpressiveCardListItem(isFirst = true, isLast = true) {
+                Material3ExpressiveCardListItem(modifier = Modifier.fillMaxWidth()) {
+                    pollen.getPollenWithMaxIndex()?.let {
+                        DetailsSectionHeader(
+                            sectionName = stringResource(R.string.pollen_primary),
+                            subtitle = stringResource(it.pollenName),
+                            modifier = Modifier.padding(top = dimensionResource(R.dimen.normal_margin))
+                        )
+                    }
                     PollenGrid(
                         pollen = pollen,
                         pollenIndexSource = pollenIndexSource
@@ -77,13 +61,14 @@ fun DetailsPollen(
             }
         } else {
             item {
-                Text(
-                    text = stringResource(R.string.chart_no_daily_data),
-                    fontStyle = FontStyle.Italic,
-                    modifier = Modifier.padding(dimensionResource(R.dimen.normal_margin))
-                )
+                DetailsChartCard {
+                    Text(
+                        text = stringResource(R.string.chart_no_daily_data),
+                        fontStyle = FontStyle.Italic,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
-        bottomDetailsInset()
     }
 }

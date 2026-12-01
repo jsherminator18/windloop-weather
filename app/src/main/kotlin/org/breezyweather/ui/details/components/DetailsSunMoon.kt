@@ -17,20 +17,16 @@
 package org.breezyweather.ui.details.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -49,7 +45,7 @@ import breezyweather.domain.weather.model.MoonPhase
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import kotlinx.collections.immutable.ImmutableMap
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.BreezyWeather
 import org.breezyweather.R
@@ -64,9 +60,7 @@ import org.breezyweather.common.extensions.toDate
 import org.breezyweather.common.extensions.toTimezoneSpecificHour
 import org.breezyweather.domain.weather.model.getDescription
 import org.breezyweather.ui.common.charts.compose.EphemerisChart
-import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.ui.common.widgets.astro.MoonPhaseView
-import org.breezyweather.ui.common.widgets.defaultCardListItemElevation
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.MaterialWeatherThemeDelegate
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.MeteorShowerImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.SunImplementor
@@ -86,49 +80,29 @@ fun DetailsSunMoon(
     moonTimes: List<Astro>,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = dimensionResource(R.dimen.normal_margin),
-            vertical = dimensionResource(R.dimen.small_margin)
-        )
-    ) {
-        if (today.sun?.isValid == true || today.moon?.isValid == true) {
-            item {
-                EphemerisChart(location, today, sunTimes, moonTimes)
-            }
-        }
+    val sun = today.sun?.takeIf { it.isValid }
+    val moon = today.moon?.takeIf { it.isValid }
+    val twilight = today.twilight?.takeIf { it.isValid }
+    val moonPhase = today.moonPhase?.takeIf { it.isValid }
+
+    DetailsChartList(modifier) {
         item {
-            if (today.sun?.isValid == true || today.moon?.isValid == true || today.moonPhase?.isValid == true) {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-                Material3ExpressiveCardListItem(
-                    elevation = defaultCardListItemElevation,
-                    isFirst = true,
-                    isLast = true
-                ) {
-                    if (today.sun?.isValid == true) {
-                        DailySun(location, today.sun!!)
-                    }
-                    if (today.twilight?.isValid == true) {
-                        DailyTwilight(location, today.twilight!!)
-                    }
-                    if (today.moon?.isValid == true) {
-                        DailyMoon(location, today.moon!!)
-                    }
-                    if (today.moonPhase?.isValid == true) {
-                        DailyMoonPhase(today.moonPhase!!)
-                    }
+            DetailsChartCard {
+                sun?.let { DailySun(location, it) }
+                moon?.let { DailyMoon(location, it) }
+                if (sun != null || moon != null) {
+                    EphemerisChart(location, today, sunTimes, moonTimes)
                 }
-            } else {
-                Text(
-                    text = stringResource(R.string.chart_no_daily_data),
-                    fontStyle = FontStyle.Italic,
-                    modifier = Modifier.padding(dimensionResource(R.dimen.normal_margin))
-                )
+                twilight?.let { DailyTwilight(location, it) }
+                moonPhase?.let { DailyMoonPhase(it) }
+                if (sun == null && moon == null && twilight == null && moonPhase == null) {
+                    Text(
+                        text = stringResource(R.string.chart_no_daily_data),
+                        fontStyle = FontStyle.Italic,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
         }
         item {
             DetailsSectionHeader(stringResource(R.string.ephemeris_about))
@@ -144,7 +118,6 @@ fun DetailsSunMoon(
                     stringResource(R.string.ephemeris_about_dusk)
             )
         }
-        bottomDetailsInset()
     }
 }
 
@@ -173,6 +146,19 @@ fun EphemerisChart(
     val mappedMoonValues = remember(today) {
         getMappedAstroValues(location, moonTimes, isSun = false, startingDate, endingDate)
     }
+
+    val seriesLabels = buildList {
+        if (mappedMoonValues.isNotEmpty()) {
+            add(
+                stringResource(R.string.ephemeris_moon) to
+                    MaterialWeatherThemeDelegate.getBrighterColor(MeteorShowerImplementor.themeColor)
+            )
+        }
+        if (mappedSunValues.isNotEmpty()) {
+            add(stringResource(R.string.ephemeris_sun) to SunImplementor.themeColor)
+        }
+    }
+    if (seriesLabels.isEmpty()) return
 
     val modelProducer = remember { CartesianChartModelProducer() }
 
@@ -208,19 +194,11 @@ fun EphemerisChart(
                 locale = context.currentLocale
             )
         },
-        lineColors = if (mappedMoonValues.isNotEmpty()) {
-            persistentListOf(
-                MaterialWeatherThemeDelegate.getBrighterColor(MeteorShowerImplementor.themeColor), // Moon
-                SunImplementor.themeColor // Sun
-            )
-        } else {
-            persistentListOf(
-                SunImplementor.themeColor // Sun
-            )
-        },
+        lineColors = seriesLabels.map { it.second }.toImmutableList(),
         startingDate = startingDate.time,
         endingDate = endingDate.time
     )
+    DetailsChartLegend(*seriesLabels.map { (label, color) -> label to Color(color) }.toTypedArray())
 }
 
 internal fun getMappedAstroValues(
@@ -372,7 +350,7 @@ fun DailySun(
                 color = MaterialTheme.colorScheme.onSurface
             )
         },
-        tonalElevation = defaultCardListItemElevation,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier
             .clearAndSetSemantics {
                 val talkBackBuilder = StringBuilder()
@@ -446,7 +424,7 @@ fun DailyTwilight(
                 color = MaterialTheme.colorScheme.onSurface
             )
         },
-        tonalElevation = defaultCardListItemElevation,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier
             .clearAndSetSemantics {
                 val talkBackBuilder = StringBuilder()
@@ -507,7 +485,7 @@ fun DailyMoon(
                 color = MaterialTheme.colorScheme.onSurface
             )
         },
-        tonalElevation = defaultCardListItemElevation,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier
             .clearAndSetSemantics {
                 val talkBackBuilder = StringBuilder()
@@ -553,7 +531,7 @@ fun DailyMoonPhase(
                 color = MaterialTheme.colorScheme.onSurface
             )
         },
-        tonalElevation = defaultCardListItemElevation,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier
     )
 }

@@ -21,15 +21,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -88,7 +85,6 @@ import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.roundUpToNearestMultiplier
 import org.breezyweather.common.extensions.toDate
-import org.breezyweather.common.options.appearance.DetailScreen
 import org.breezyweather.common.utils.UnitUtils
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.index.PollutantIndex
@@ -150,8 +146,8 @@ fun DetailsAirQuality(
             }
         }.toImmutableMap()
     }
-    var activeItem: Pair<Date, AirQuality>? by remember { mutableStateOf(null) }
-    val markerVisibilityListener = remember {
+    var activeItem: Pair<Date, AirQuality>? by remember(mappedValues) { mutableStateOf(null) }
+    val markerVisibilityListener = remember(mappedValues) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeItem = targets.firstOrNull()?.let { target ->
@@ -229,44 +225,19 @@ fun DetailsAirQuality(
         detailedPollutants.maxByOrNull { it.progress }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = dimensionResource(R.dimen.normal_margin),
-            vertical = dimensionResource(R.dimen.small_margin)
-        )
-    ) {
+    DetailsChartList(modifier) {
         item {
-            AirQualityHeader(location, daily, selectedPollutant, activeItem, defaultValue)
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        if (mappedValues.size >= DetailScreen.CHART_MIN_COUNT) {
-            item {
-                AirQualityChart(location, selectedPollutant, mappedValues, daily, markerVisibilityListener)
-            }
-        } else {
-            item {
-                UnavailableChart(mappedValues.size)
-            }
-        }
-        if (supportedPollutants.isNotEmpty()) {
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-            }
-            item {
-                AirQualitySwitcher(
-                    supportedPollutants,
-                    setSelectedPollutant,
-                    selectedPollutant
-                )
+            DetailsChartCard {
+                AirQualityHeader(location, daily, selectedPollutant, activeItem, defaultValue)
+                if (supportedPollutants.isNotEmpty()) {
+                    AirQualitySwitcher(supportedPollutants, setSelectedPollutant, selectedPollutant)
+                }
+                DetailsChart(mappedValues.size) {
+                    AirQualityChart(location, selectedPollutant, mappedValues, daily, markerVisibilityListener)
+                }
             }
         }
         selectedPollutant?.let { pollutant ->
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-            }
             item {
                 DetailsSectionHeader(
                     UnitUtils.formatPollutantName(
@@ -280,18 +251,12 @@ fun DetailsAirQuality(
         } ?: run {
             selectedAirQuality?.let { airQuality ->
                 item {
-                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-                }
-                item {
                     DetailsSectionHeader(stringResource(R.string.air_quality_health_information))
                 }
                 item {
                     DetailsCardText(airQuality.getDescription(context) ?: "")
                 }
                 primaryPollutant?.let {
-                    item {
-                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-                    }
                     item {
                         DetailsSectionHeader(
                             buildAnnotatedString { append(stringResource(R.string.air_quality_pollutant_primary)) },
@@ -309,18 +274,12 @@ fun DetailsAirQuality(
                     }
                 }
                 item {
-                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-                }
-                item {
                     DetailsSectionHeader(stringResource(R.string.air_quality_pollutant_details))
                 }
                 item {
                     AirQualityDetails(detailedPollutants)
                 }
             }
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
         }
         item {
             DetailsSectionHeader(stringResource(R.string.air_quality_index_about))
@@ -330,9 +289,6 @@ fun DetailsAirQuality(
                 stringResource(R.string.air_quality_index_about_description_1),
                 stringResource(R.string.air_quality_index_about_description_2)
             )
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
         }
         item {
             selectedPollutant?.aboutIndex?.let {
@@ -348,7 +304,6 @@ fun DetailsAirQuality(
         item {
             AirQualityScale(selectedPollutant)
         }
-        bottomDetailsInset()
     }
 }
 
