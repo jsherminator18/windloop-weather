@@ -129,7 +129,7 @@ fun Wind.getShortDescription(context: Context): String? {
 }
 
 fun Wind.getTrendLabel(context: Context): String? = listOfNotNull(
-    getDirection(context, short = true),
+    arrow,
     speed?.formatMeasure(context, valueWidth = UnitWidth.NARROW, unitWidth = UnitWidth.NARROW)
 ).joinToString(" ").ifEmpty { null }
 
