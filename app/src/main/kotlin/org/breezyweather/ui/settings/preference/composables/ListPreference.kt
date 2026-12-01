@@ -32,12 +32,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
@@ -57,16 +58,14 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.ImmutableMap
 import org.breezyweather.R
 import org.breezyweather.common.options.appearance.CalendarHelper
 import org.breezyweather.common.options.appearance.LocaleHelper
 import org.breezyweather.domain.settings.SettingsManager
-import org.breezyweather.domain.source.SelectableSource
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.ui.common.widgets.defaultCardListItemElevation
@@ -179,7 +178,6 @@ fun ListPreferenceView(
     withState: Boolean = true,
     dismissButton: @Composable (() -> Unit)? = null,
     trailingContent: @Composable ((String) -> Unit)? = null, // value -> trailing content
-    dividerBeforeKey: String? = null,
     onValueChanged: (String) -> Unit,
 ) {
     val listSelectedState = remember { mutableStateOf(selectedKey) }
@@ -288,14 +286,6 @@ fun ListPreferenceView(
                                 )
                             }
                         } else {
-                            if (i > 0 && it.first == dividerBeforeKey) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(
-                                        horizontal = dimensionResource(R.dimen.normal_margin),
-                                        vertical = dimensionResource(R.dimen.small_margin)
-                                    )
-                                )
-                            }
                             RadioButton(
                                 enabled = enableArray?.getOrNull(i) ?: true,
                                 selected = if (withState) {
@@ -335,96 +325,55 @@ fun ListPreferenceView(
 }
 
 @Composable
-fun ListPreferenceWithGroupsView(
-    title: String,
-    summary: (Context, String) -> String?, // value -> summary.
-    selectedKey: String,
-    values: ImmutableMap<String?, ImmutableList<SelectableSource>>,
-    modifier: Modifier = Modifier,
-    @DrawableRes iconId: Int? = null,
-    enabled: Boolean = true,
-    colors: ListItemColors = ListItemDefaults.colors(),
-    withState: Boolean = true,
-    card: Boolean = false,
-    dismissButton: @Composable (() -> Unit)? = null,
-    trailingContent: @Composable ((String) -> Unit)? = null, // value -> trailing content
-    dividerBeforeKey: String? = null,
-    onValueChanged: (String) -> Unit,
-) {
-    val keyList = mutableListOf<String>()
-    val nameList = mutableListOf<String>()
-    val enableList = mutableListOf<Boolean>()
-    for ((k1, v1) in values) {
-        if (k1 != null) {
-            // Typed array, so no null; we use an empty value
-            // Since it's possible to have empty keys, we must do it the other way around for the
-            // ListPreferenceView to recognize our group
-            keyList.add(k1)
-            nameList.add("")
-            enableList.add(false)
-        }
-        for (selectableSource in v1) {
-            keyList.add(selectableSource.id)
-            nameList.add(selectableSource.displayName)
-            enableList.add(selectableSource.enabled)
-        }
-    }
-
-    return ListPreferenceView(
-        modifier = modifier,
-        title = title,
-        iconId = iconId,
-        summary = summary,
-        selectedKey = selectedKey,
-        valueArray = keyList.toTypedArray(),
-        nameArray = nameList.toTypedArray(),
-        enableArray = enableList.toTypedArray(),
-        enabled = enabled,
-        card = card,
-        colors = colors,
-        withState = withState,
-        dismissButton = dismissButton,
-        trailingContent = trailingContent,
-        dividerBeforeKey = dividerBeforeKey,
-        onValueChanged = onValueChanged
-    )
-}
-
-@Composable
 internal fun RadioButton(
     selected: Boolean,
     onClick: () -> Unit,
     text: String,
     enabled: Boolean = true,
+    supportingText: String? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(
+            .heightIn(min = 48.dp)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = themeRipple(),
                 onClick = onClick
             )
             .padding(
-                horizontal = dimensionResource(R.dimen.small_margin)
+                horizontal = dimensionResource(R.dimen.normal_margin),
+                vertical = 4.dp
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         androidx.compose.material3.RadioButton(
             enabled = enabled,
             selected = selected,
-            onClick = onClick
+            onClick = null
         )
         Spacer(modifier = Modifier.width(dimensionResource(R.dimen.small_margin)))
-        Text(
-            text = text,
-            color = if (enabled) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-            },
-            style = MaterialTheme.typography.titleMedium
-        )
+        Column {
+            Text(
+                text = text,
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                },
+                style = MaterialTheme.typography.titleMedium
+            )
+            if (supportingText != null) {
+                Text(
+                    text = supportingText,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
     }
 }
 

@@ -387,6 +387,9 @@ configure<ApplicationExtension> {
     sourceSets {
         getByName("basic") {
             kotlin.directories += "src/src_nonfreenet"
+            if (!Config.isBreezy && !windloopStable && windloopVersionCode != null) {
+                manifest.srcFile("src/windloop_beta_updater/AndroidManifest.xml")
+            }
             res.directories += "src/res_nonfreenet"
             if (Config.isBreezy) {
                 res.directories += "src/res_breezy"

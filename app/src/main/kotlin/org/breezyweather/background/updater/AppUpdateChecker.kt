@@ -21,6 +21,7 @@ import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.background.updater.interactor.GetApplicationRelease
 import org.breezyweather.common.extensions.withIOContext
+import org.breezyweather.domain.settings.SettingsManager
 import javax.inject.Inject
 
 /**
@@ -60,7 +61,19 @@ class AppUpdateChecker @Inject constructor(
             )
 
             when (result) {
-                is GetApplicationRelease.Result.NewUpdate -> AppUpdateNotifier(context).promptUpdate(result.release)
+                is GetApplicationRelease.Result.NewUpdate -> {
+                    val betaVersion = BetaAppUpdate.versionCode(result.release)
+                    val settings = SettingsManager.getInstance(context)
+                    if (betaVersion != null &&
+                        !forceCheck &&
+                        settings.isAppUpdateCheckEnabled &&
+                        settings.isBetaAutoInstallEnabled &&
+                        BetaAppUpdate.canInstall(context)
+                    ) {
+                        BetaAppUpdate.enqueue(context, betaVersion, automatic = true)
+                    }
+                    AppUpdateNotifier(context).promptUpdate(result.release)
+                }
                 else -> {}
             }
 

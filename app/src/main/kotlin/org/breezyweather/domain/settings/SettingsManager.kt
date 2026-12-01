@@ -94,6 +94,12 @@ class SettingsManager private constructor(
         }
         get() = config.getBoolean("app_update_check_switch", false)
 
+    var isBetaAutoInstallEnabled: Boolean
+        set(value) {
+            config.edit().putBoolean("beta_auto_install", value).apply()
+        }
+        get() = config.getBoolean("beta_auto_install", false)
+
     var isAppUpdateCheckPromptAlreadyAsked: Boolean
         set(value) {
             config.edit().putBoolean("app_update_check_prompt", value).apply()
@@ -195,13 +201,14 @@ class SettingsManager private constructor(
 
     // Keep preferences separate from the provider IDs that describe cached weather.
     fun getWeatherSourceOverride(locationId: String, feature: SourceFeature): String? =
-        config.getString(weatherSourceOverrideKey(locationId, feature), null)
+        storedWeatherSourceOverride(locationId, feature)?.takeUnless { it == "auto" }
 
     @Synchronized
     fun setWeatherSourceOverride(locationId: String, feature: SourceFeature, sourceId: String?) {
-        if (getWeatherSourceOverride(locationId, feature) == sourceId) return
+        val override = sourceId?.takeUnless { it == "auto" }
+        if (storedWeatherSourceOverride(locationId, feature) == override) return
         config.edit().apply {
-            putString(weatherSourceOverrideKey(locationId, feature), sourceId)
+            putString(weatherSourceOverrideKey(locationId, feature), override)
             if (feature == SourceFeature.REVERSE_GEOCODING) {
                 putBoolean(addressRefreshKey(locationId), true)
             }
@@ -210,14 +217,24 @@ class SettingsManager private constructor(
     }
 
     fun needsLocationAddressRefresh(locationId: String): Boolean =
-        config.getBoolean(addressRefreshKey(locationId), false)
+        config.getBoolean(addressRefreshKey(locationId), false) ||
+            storedWeatherSourceOverride(locationId, SourceFeature.REVERSE_GEOCODING) == "auto"
 
     @Synchronized
     fun completeLocationAddressRefresh(locationId: String, addressOverride: String?) {
-        if (getWeatherSourceOverride(locationId, SourceFeature.REVERSE_GEOCODING) == addressOverride) {
-            config.edit().remove(addressRefreshKey(locationId)).apply()
+        val feature = SourceFeature.REVERSE_GEOCODING
+        if (getWeatherSourceOverride(locationId, feature) == addressOverride) {
+            config.edit().apply {
+                remove(addressRefreshKey(locationId))
+                if (storedWeatherSourceOverride(locationId, feature) == "auto") {
+                    remove(weatherSourceOverrideKey(locationId, feature))
+                }
+            }.apply()
         }
     }
+
+    private fun storedWeatherSourceOverride(locationId: String, feature: SourceFeature): String? =
+        config.getString(weatherSourceOverrideKey(locationId, feature), null)
 
     private fun addressRefreshKey(locationId: String): String = "location_address_refresh:$locationId"
 

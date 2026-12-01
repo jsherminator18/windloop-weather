@@ -16,7 +16,6 @@
 
 package org.breezyweather.background.updater
 
-import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -59,43 +58,30 @@ internal class AppUpdateNotifier(
         notificationBuilder.show()
     }
 
-    @SuppressLint("LaunchActivityFromNotification")
     fun promptUpdate(release: Release) {
-        /*val updateIntent = NotificationReceiver.downloadAppUpdatePendingBroadcast(
+        val betaVersion = BetaAppUpdate.versionCode(release)
+        val openUpdate = betaVersion?.let { BetaAppUpdate.activityIntent(context, it) }
+            ?: Intent(Intent.ACTION_VIEW, release.releaseLink.toUri()).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+        val openPendingIntent = PendingIntent.getActivity(
             context,
-            release.getDownloadLink(),
-            release.version,
-        )*/
-
-        val releaseIntent = Intent(Intent.ACTION_VIEW, release.releaseLink.toUri()).run {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            PendingIntent.getActivity(
-                context,
-                release.hashCode(),
-                this,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        }
+            release.hashCode(),
+            openUpdate,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         with(notificationBuilder) {
             setContentTitle(context.getString(R.string.notification_app_update_available))
-            setContentText(release.version)
+            setContentText(release.title ?: release.version)
             setSmallIcon(android.R.drawable.stat_sys_download_done)
-            // setContentIntent(updateIntent)
-            setContentIntent(releaseIntent)
-
-            clearActions()
+            setContentIntent(openPendingIntent)
+            if (betaVersion != null) setAutoCancel(true)
             addAction(
                 android.R.drawable.stat_sys_download_done,
-                context.getString(R.string.action_download),
-                // updateIntent,
-                releaseIntent
+                context.getString(if (betaVersion == null) R.string.action_download else R.string.beta_update_install),
+                openPendingIntent
             )
-            /*addAction(
-                R.drawable.ic_info_24dp,
-                context.getString(R.string.whats_new),
-                releaseIntent,
-            )*/
         }
         notificationBuilder.show()
     }

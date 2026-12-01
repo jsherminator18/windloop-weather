@@ -346,7 +346,7 @@ class WeatherUpdateJob @AssistedInject constructor(
             val errorFile = writeErrorFile(failedUpdates)
             notifier.showUpdateErrorNotification(
                 failedUpdates.groupBy { it.first }.size,
-                errorFile.getUriCompat(context)
+                errorFile?.getUriCompat(context)
             )
         }
         /*if (skippedUpdates.isNotEmpty()) {
@@ -425,7 +425,7 @@ class WeatherUpdateJob @AssistedInject constructor(
     /**
      * Writes basic file of update errors to cache dir.
      */
-    private fun writeErrorFile(errors: List<Pair<Location, String?>>): File {
+    private fun writeErrorFile(errors: List<Pair<Location, String?>>): File? {
         try {
             if (errors.isNotEmpty()) {
                 val file = context.createFileInCacheDir("breezyweather_update_errors.txt")
@@ -444,7 +444,7 @@ class WeatherUpdateJob @AssistedInject constructor(
                 return file
             }
         } catch (_: Exception) {}
-        return File("")
+        return null
     }
 
     companion object {

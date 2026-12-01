@@ -22,14 +22,12 @@ import android.annotation.SuppressLint
 import android.content.Context
 import androidx.annotation.CallSuper
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -190,7 +188,13 @@ class FooterViewHolder(
             }.toMap()
 
             val hasUvReading = location.weather?.current?.uV?.index != null
-            val currentFeature = if (SourceFeature.CURRENT in sources) SourceFeature.CURRENT else SourceFeature.FORECAST
+            val currentSource = sources[SourceFeature.CURRENT]
+            val currentFeature = if (currentSource != null) SourceFeature.CURRENT else SourceFeature.FORECAST
+            // Current readings may be completed from the forecast. Only credit individual tiles when both
+            // inputs come from the same provider or the forecast is the sole provider.
+            val currentTileFeature = currentFeature.takeIf {
+                currentSource == null || currentSource.id == sources[SourceFeature.FORECAST]?.id
+            }
             val hasPollenReading = location.weather?.today?.pollen?.isIndexValid == true
             val tilesByFeature = visibleCards
                 .filterNot {
@@ -207,7 +211,7 @@ class FooterViewHolder(
                         CardDisplay.CARD_UV,
                         CardDisplay.CARD_VISIBILITY,
                         CardDisplay.CARD_PRESSURE,
-                        -> currentFeature
+                        -> currentTileFeature
                         CardDisplay.CARD_NOWCAST -> SourceFeature.MINUTELY
                         CardDisplay.CARD_AIR_QUALITY ->
                             SourceFeature.AIR_QUALITY.takeIf { it in sources } ?: SourceFeature.FORECAST
@@ -253,9 +257,6 @@ class FooterViewHolder(
                                     }
                                     addAll(tilesByFeature[sourceFeature].orEmpty().map { it.getName(context) })
                                 }.joinToString(separator).ifEmpty { stringResource(sourceFeature.resourceName) }
-                                val supplementalForecast = forecastSource?.takeIf {
-                                    sourceFeature == SourceFeature.CURRENT && it.id != source.id
-                                }
                                 ListItem(
                                     colors = ListItemDefaults.colors(
                                         containerColor = Color.Transparent
@@ -278,42 +279,12 @@ class FooterViewHolder(
                                         )
                                     },
                                     supportingContent = {
-                                        Column {
-                                            Text(
-                                                text = linkedAttribution(
-                                                    source.supportedFeatures.getValue(sourceFeature),
-                                                    (source as? HttpSource)?.attributionLinks.orEmpty()
-                                                )
+                                        Text(
+                                            text = linkedAttribution(
+                                                source.supportedFeatures.getValue(sourceFeature),
+                                                (source as? HttpSource)?.attributionLinks.orEmpty()
                                             )
-                                            if (supplementalForecast != null) {
-                                                Text(
-                                                    stringResource(
-                                                        R.string.data_sources_current_forecast_backup,
-                                                        supplementalForecast.name
-                                                    )
-                                                )
-                                            }
-                                        }
-                                    },
-                                    trailingContent = if (source is HttpSource &&
-                                        source.privacyPolicyUrl.isNotEmpty()
-                                    ) {
-                                        {
-                                            IconButton(
-                                                onClick = {
-                                                    linkToOpen.value = source.privacyPolicyUrl
-                                                    dialogLinkOpenState.value = true
-                                                }
-                                            ) {
-                                                Icon(
-                                                    painterResource(R.drawable.ic_shield_lock),
-                                                    contentDescription = stringResource(R.string.about_privacy_policy),
-                                                    tint = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                        null
+                                        )
                                     }
                                 )
                             }
@@ -348,7 +319,9 @@ class FooterViewHolder(
                                 )
                             }
                         }
-                        val deviceCards = tilesByFeature[null].orEmpty().filterNot { it == CardDisplay.CARD_RADAR }
+                        val deviceCards = visibleCards.filter {
+                            it == CardDisplay.CARD_CLOCK || it == CardDisplay.CARD_SUN || it == CardDisplay.CARD_MOON
+                        }
                         if (deviceCards.isNotEmpty()) {
                             item(key = "device") {
                                 ListItem(

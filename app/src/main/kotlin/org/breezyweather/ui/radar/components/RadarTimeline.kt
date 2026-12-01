@@ -36,9 +36,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -57,15 +60,13 @@ internal class RadarTimelineState(
     nowMillis: Long = System.currentTimeMillis(),
 ) {
     private var frames by mutableStateOf(emptyList<RadarUrl>())
-    private var history by mutableStateOf(emptyList<Int>())
-    private var selectedFrame: RadarUrl? = null
+    private var selectedTime: Long? = null
     private var pausedIndex = 0
 
-    val canPlay get() = history.size > 1
+    val canPlay get() = frames.size > 1
     val lastIndex get() = frames.lastIndex
     val frame get() = frames.getOrNull(index)
-    val playbackDelayMillis get() = if (index == history.lastOrNull()) 1200L else 650L
-    val playbackFrames get() = history.map { frames[it] }
+    val playbackFrames get() = frames
 
     var buffering by mutableStateOf(false)
         internal set
@@ -80,29 +81,21 @@ internal class RadarTimelineState(
     }
 
     fun updateFrames(urls: List<RadarUrl>, nowMillis: Long) {
-        // An expired forecast is not an observation. Keep only the provider's observed frames in the past.
-        val available = urls
-            .filter { if (it.isNowcast) it.time.time > nowMillis else it.time.time <= nowMillis }
+        val observations = urls
+            .filter { !it.isNowcast && it.time.time <= nowMillis }
             .distinctBy { it.time }
             .sortedBy { it.time }
-        if (frames == available) return
+        if (frames == observations) return
 
-        val previousPlaybackFrame = frame
-        frames = available
-        history = frames.indices.filter { !frames[it].isNowcast }
-        val defaultIndex = frames.indexOfFirst { it.isNowcast }.takeIf { it >= 0 } ?: history.lastOrNull() ?: 0
-        pausedIndex = selectedFrame?.let { selected ->
-            val matchingFrames = if (selected.isNowcast && selected.time.time <= nowMillis) {
-                history
-            } else {
-                frames.indices.filter { frames[it].isNowcast == selected.isNowcast }
-            }
-            matchingFrames.minByOrNull { abs(frames[it].time.time - selected.time.time) }
-        } ?: defaultIndex
+        val previousPlaybackTime = frame?.time
+        frames = observations
+        pausedIndex = selectedTime?.let { time ->
+            frames.indices.minByOrNull { abs(frames[it].time.time - time) }
+        } ?: lastIndex.coerceAtLeast(0)
 
         if (!canPlay) playing = false
         index = if (playing) {
-            history.firstOrNull { frames[it].time == previousPlaybackFrame?.time } ?: history.first()
+            frames.indexOfFirst { it.time == previousPlaybackTime }.coerceAtLeast(0)
         } else {
             pausedIndex
         }
@@ -111,7 +104,7 @@ internal class RadarTimelineState(
     fun togglePlayback() {
         if (!canPlay) return
         playing = !playing
-        index = if (playing) index.takeIf { it in history } ?: history.first() else pausedIndex
+        if (!playing) index = pausedIndex
     }
 
     fun seek(position: Float) {
@@ -119,11 +112,19 @@ internal class RadarTimelineState(
         playing = false
         index = position.roundToInt().coerceIn(frames.indices)
         pausedIndex = index
-        selectedFrame = frames[index]
+        // Seeking to the end returns to following the newest observation as the feed updates.
+        selectedTime = frames[index].time.time.takeUnless { index == lastIndex }
     }
 
-    fun advance() {
-        if (playing) index = history.firstOrNull { it > index } ?: history.first()
+    fun advance(isReady: (RadarUrl) -> Boolean) {
+        if (!playing) return
+        for (step in 1..lastIndex) {
+            val next = (index + step) % frames.size
+            if (isReady(frames[next])) {
+                index = next
+                return
+            }
+        }
     }
 }
 
@@ -136,7 +137,9 @@ internal fun rememberRadarTimeline(urls: List<RadarUrl>, vararg keys: Any?): Rad
             var now = System.currentTimeMillis()
             while (true) {
                 timeline.updateFrames(urls, now)
-                val next = urls.asSequence().map { it.time.time }.filter { it > now }.minOrNull() ?: break
+                val next = urls.asSequence()
+                    .filter { !it.isNowcast && it.time.time > now }
+                    .minOfOrNull { it.time.time } ?: break
                 delay(next - now)
                 now = System.currentTimeMillis()
             }
@@ -150,11 +153,16 @@ internal fun RadarTimeline(
     timeline: RadarTimelineState,
     location: Location?,
     modifier: Modifier = Modifier,
+    showCurrentLabel: Boolean = true,
+    reserveSpace: Boolean = false,
 ) {
-    val frame = timeline.frame ?: return
+    val frame = timeline.frame
+    if (frame == null && !reserveSpace) return
     val context = LocalContext.current
+    val visibility = if (frame == null) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier
+    val maxLines = if (reserveSpace) 1 else Int.MAX_VALUE
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(visibility),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(
@@ -179,9 +187,21 @@ internal fun RadarTimeline(
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    if (timeline.buffering) stringResource(R.string.radar_buffering) else frame.label.orEmpty()
+                    when {
+                        timeline.buffering -> stringResource(R.string.radar_buffering)
+                        showCurrentLabel && timeline.index == timeline.lastIndex ->
+                            stringResource(R.string.map_current)
+                        else -> frame?.label.orEmpty()
+                    },
+                    modifier = if (reserveSpace) Modifier.weight(1f) else Modifier,
+                    maxLines = maxLines,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Text(frame.time.getFormattedTime(location, context, context.is12Hour))
+                Text(
+                    frame?.time?.getFormattedTime(location, context, context.is12Hour).orEmpty(),
+                    maxLines = maxLines,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

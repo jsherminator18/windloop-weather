@@ -140,6 +140,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.main.WeatherUpdateErrorsActivity"
+            android:exported="false"
+            android:theme="@style/BreezyWeatherTheme" />
+
+        <activity
             android:name=".ui.details.DetailsActivity"
             android:label="@string/daily_forecast"
             android:theme="@style/BreezyWeatherTheme" />

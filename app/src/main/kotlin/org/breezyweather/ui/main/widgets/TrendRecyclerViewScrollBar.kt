@@ -23,7 +23,6 @@ import android.graphics.Paint
 import android.graphics.Shader
 import androidx.annotation.ColorInt
 import androidx.core.graphics.ColorUtils
-import androidx.core.view.isNotEmpty
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ItemDecoration
 import org.breezyweather.R
@@ -62,10 +61,11 @@ class TrendRecyclerViewScrollBar : ItemDecoration() {
         parent: RecyclerView,
         state: RecyclerView.State,
     ) {
-        if (parent.isNotEmpty()) {
-            if (mScrollBarWidth == 0) mScrollBarWidth = parent.getChildAt(0).measuredWidth
-            if (mScrollBarHeight == 0) mScrollBarHeight = parent.getChildAt(0).measuredHeight
-        }
+        val child = parent.getChildAt(0) ?: return
+        val scrollRange = parent.computeHorizontalScrollRange() - parent.computeHorizontalScrollExtent()
+        if (scrollRange <= 0 || child.measuredWidth <= 0 || child.measuredHeight <= 0) return
+        if (mScrollBarWidth == 0) mScrollBarWidth = child.measuredWidth
+        if (mScrollBarHeight == 0) mScrollBarHeight = child.measuredHeight
         if (consumedThemeChanged()) {
             mPaint.setShader(
                 LinearGradient(
@@ -79,10 +79,7 @@ class TrendRecyclerViewScrollBar : ItemDecoration() {
                 )
             )
         }
-        val extent = parent.computeHorizontalScrollExtent()
-        val range = parent.computeHorizontalScrollRange()
-        val offset = parent.computeHorizontalScrollOffset()
-        val offsetPercent = 1f * offset / (range - extent)
+        val offsetPercent = parent.computeHorizontalScrollOffset().toFloat() / scrollRange
         val scrollBarOffsetX = offsetPercent * (parent.measuredWidth - mScrollBarWidth)
         c.drawRect(
             scrollBarOffsetX,

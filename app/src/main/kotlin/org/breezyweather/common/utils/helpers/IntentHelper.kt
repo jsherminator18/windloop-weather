@@ -161,17 +161,6 @@ object IntentHelper {
         activity.startActivity(Intent(activity, HourlyTrendDisplayManageActivity::class.java))
     }
 
-    fun startMainScreenSettingsActivity(activity: Activity) {
-        activity.startActivity(
-            Intent(activity, SettingsActivity::class.java).apply {
-                putExtra(
-                    SettingsActivity.KEY_SETTINGS_ACTIVITY_START_DESTINATION,
-                    SettingsScreenRouter.MainScreen.route
-                )
-            }
-        )
-    }
-
     fun startLocationProviderSettingsActivity(activity: Activity) {
         activity.startActivity(
             Intent(activity, SettingsActivity::class.java).apply {

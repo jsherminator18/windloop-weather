@@ -101,7 +101,6 @@ fun AppearanceSettingsScreen(
             FitStatusBarTopAppBar(
                 title = stringResource(R.string.settings_appearance),
                 onBackPressed = onNavigateBack,
-                actions = { AboutActivityIconButton(context) },
                 scrollBehavior = scrollBehavior
             )
         }

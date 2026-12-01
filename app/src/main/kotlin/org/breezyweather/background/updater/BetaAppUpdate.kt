@@ -1,0 +1,91 @@
+/*
+ * This file is part of Breezy Weather.
+ *
+ * Breezy Weather is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published by the
+ * Free Software Foundation, version 3 of the License.
+ *
+ * Breezy Weather is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Breezy Weather. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package org.breezyweather.background.updater
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.workDataOf
+import org.breezyweather.BreezyWeather
+import org.breezyweather.BuildConfig
+import org.breezyweather.background.updater.model.Release
+import org.breezyweather.common.extensions.workManager
+
+internal object BetaAppUpdate {
+    const val EXTRA_VERSION = "version"
+    const val EXTRA_AUTOMATIC = "automatic"
+    const val EXTRA_CONFIRMATION = "confirmation"
+    private const val TAG_PREFIX = "windloop-beta-"
+    private const val REPOSITORY = "https://github.com/jsherminator18/windloop-weather"
+    private const val APK_NAME = "windloop-weather-beta.apk"
+
+    val enabled: Boolean
+        get() = BuildConfig.WINDLOOP_UPDATE_CHANNEL == "beta" &&
+            BreezyWeather.instance.isGitHubUpdateCheckerEnabled
+
+    fun isNewVersion(code: Int): Boolean = code in (BuildConfig.VERSION_CODE + 1)..2100000000
+
+    fun versionCode(release: Release): Int? = release.version.takeIf { enabled && it.startsWith(TAG_PREFIX) }
+        ?.removePrefix(TAG_PREFIX)?.toIntOrNull()?.takeIf { isNewVersion(it) && release.version == "$TAG_PREFIX$it" }
+
+    fun canInstall(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+        context.packageManager.canRequestPackageInstalls()
+
+    fun releaseUrl(code: Int): String = "$REPOSITORY/releases/tag/$TAG_PREFIX$code"
+
+    fun apkUrl(code: Int): String = "$REPOSITORY/releases/download/$TAG_PREFIX$code/$APK_NAME"
+
+    fun activityIntent(context: Context, code: Int): Intent = Intent(context, BetaAppUpdateActivity::class.java)
+        .setData(Uri.fromParts("windloop-update", code.toString(), null))
+        .putExtra(EXTRA_VERSION, code)
+
+    fun confirmation(
+        context: Context,
+        code: Int,
+        installerIntent: Intent? = null,
+    ): PendingIntent? = PendingIntent.getActivity(
+        context,
+        code,
+        activityIntent(context, code)
+            .setAction("org.breezyweather.CONFIRM_BETA_UPDATE")
+            .putExtra(EXTRA_CONFIRMATION, installerIntent),
+        PendingIntent.FLAG_IMMUTABLE or
+            if (installerIntent == null) PendingIntent.FLAG_NO_CREATE else PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
+    fun enqueue(context: Context, code: Int, automatic: Boolean) {
+        val request = OneTimeWorkRequestBuilder<BetaAppUpdateWorker>()
+            .setInputData(workDataOf(EXTRA_VERSION to code, EXTRA_AUTOMATIC to automatic))
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(if (automatic) NetworkType.UNMETERED else NetworkType.CONNECTED)
+                    .build()
+            )
+            .build()
+        context.workManager.enqueueUniqueWork(
+            "windloop-beta-update-$code-${if (automatic) "automatic" else "manual"}",
+            ExistingWorkPolicy.KEEP,
+            request
+        )
+    }
+}

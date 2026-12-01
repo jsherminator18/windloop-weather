@@ -17,6 +17,7 @@
 package org.breezyweather.ui.main.adapters.main.holder
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -80,8 +81,18 @@ class RadarViewHolder(
 ) : AbstractMainCardViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_radar_card, parent, false)
 ) {
+    private var attached by mutableStateOf(false)
     private val content = itemView.findViewById<ComposeView>(R.id.radar_card_content).apply {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
+        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) {
+                attached = true
+            }
+
+            override fun onViewDetachedFromWindow(view: View) {
+                attached = false
+            }
+        })
     }
 
     override fun onBindView(
@@ -100,7 +111,7 @@ class RadarViewHolder(
             BreezyWeatherTheme(cardContext.isDarkMode) {
                 CompositionLocalProvider(LocalContentColor provides cardContentColor) {
                     key(location.formattedId, location.latitude, location.longitude) {
-                        RadarCard(location, source, isLightTheme, radarRefreshCount.intValue) {
+                        RadarCard(location, source, isLightTheme, radarRefreshCount.intValue, attached) {
                             IntentHelper.startRadarActivity(activity, location)
                         }
                     }
@@ -121,6 +132,7 @@ private fun RadarCard(
     source: RadarTileSource?,
     isLightTheme: Boolean,
     refreshCount: Int,
+    attached: Boolean,
     openRadar: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -174,7 +186,8 @@ private fun RadarCard(
                     palette = radar?.preferredRadarPalette(),
                     isLightTheme = isLightTheme,
                     modifier = Modifier.matchParentSize(),
-                    interactive = false
+                    interactive = false,
+                    playbackActive = attached
                 )
             } else if (loading) {
                 CircularProgressIndicator()
@@ -182,8 +195,6 @@ private fun RadarCard(
                 Text(stringResource(R.string.message_radar_unavailable), modifier = Modifier.padding(16.dp))
             }
         }
-        if (timeline.frame != null) {
-            RadarTimeline(timeline, location)
-        }
+        RadarTimeline(timeline, location, reserveSpace = true)
     }
 }

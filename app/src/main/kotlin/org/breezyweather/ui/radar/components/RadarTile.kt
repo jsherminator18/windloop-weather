@@ -97,7 +97,7 @@ internal fun RadarTile(
             isLightTheme = isLightTheme,
             modifier = Modifier.fillMaxWidth().weight(1f)
         )
-        RadarTimeline(timeline, radarUiState.location)
+        RadarTimeline(timeline, radarUiState.location, showCurrentLabel = selectedType == "radar")
     }
     if (dialogSettingsOpenState) {
         AlertDialogNoPadding(
