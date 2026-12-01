@@ -2,11 +2,10 @@ name: Windloop Weather APK
 
 on:
   push:
-    branches:
-      - beta
     tags:
       - windloop-beta-*
       - windloop-v*
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,6 +21,7 @@ jobs:
       - name: Check out the source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'refs/heads/beta' || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -31,7 +31,7 @@ jobs:
           channel=beta
           asset=windloop-weather-beta
           version_code=
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             case "$GITHUB_REF_NAME" in
               windloop-beta-*) version_code=${GITHUB_REF_NAME#windloop-beta-}; branch=beta ;;
               windloop-v*) version_code=${GITHUB_REF_NAME#windloop-v}; branch=main; channel=stable; asset=windloop-weather ;;
@@ -61,8 +61,8 @@ jobs:
       - name: Package and verify the APK
         id: package
         env:
-          WINDLOOP_KEYSTORE_BASE64: ${{ github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_BASE64 || '' }}
-          WINDLOOP_KEYSTORE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_PASSWORD || '' }}
+          WINDLOOP_KEYSTORE_BASE64: ${{ github.event_name == 'push' && github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_BASE64 || '' }}
+          WINDLOOP_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_PASSWORD || '' }}
         run: bash scripts/package-radar-preview.sh
 
       - name: Upload universal APK
@@ -114,7 +114,7 @@ jobs:
           PY
 
   publish:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-26.04
     concurrency:

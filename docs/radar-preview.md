@@ -16,6 +16,8 @@ In Codex Cloud, use a checkout of the [`beta` branch](https://github.com/jshermi
 
 Enable the tracked pre-push hook in each clone with `git config --local core.hooksPath .githooks`. It checks a clean checkout of the beta commit being pushed. GitHub Actions packages and signs the beta and verifies that the APK includes the Radar tile labels and both toolbar layouts. The workflow checks live tile delivery separately because it depends on external services. [Beta workflow](https://github.com/jsherminator18/windloop-weather/actions/workflows/radar-preview.yml)
 
+To build a development APK on GitHub, open **Actions → Windloop Weather APK → Run workflow**. The manual run builds the latest `beta` commit and uploads the APK as an Actions artifact. A push to `beta` without a release tag does not start an APK build.
+
 ## Publish a release
 
 Use a permanent PKCS#12 signing key with the alias `windloop`. Store its base64-encoded keystore in the repository Actions secret `WINDLOOP_KEYSTORE_BASE64` and its password in `WINDLOOP_KEYSTORE_PASSWORD`. Keep a separate secure backup of the keystore and password. [Repository Actions secrets](https://github.com/jsherminator18/windloop-weather/settings/secrets/actions)
@@ -35,7 +37,7 @@ gh secret set WINDLOOP_KEYSTORE_PASSWORD --repo jsherminator18/windloop-weather
 | Stable | `main` | `windloop-v60208` | `windloop-weather.apk` |
 | Beta | `beta` | `windloop-beta-60207` | `windloop-weather-beta.apk` |
 
-Tag a tested commit on the appropriate branch and push the tag. Use an Android version code higher than the last release in that channel. The release title uses the version shown in the app. GitHub Actions publishes the signed APK and a SHA-256 checksum. A new beta replaces the previous beta on Releases. A push to `beta` without a tag produces a development APK. [Public releases](https://github.com/jsherminator18/windloop-weather/releases)
+Tag a tested commit on the appropriate branch and push the tag. Use an Android version code higher than the last release in that channel. The release title uses the version shown in the app. GitHub Actions publishes the signed APK and a SHA-256 checksum. A new beta replaces the previous beta on Releases. [Public releases](https://github.com/jsherminator18/windloop-weather/releases)
 
 ## Bring in upstream updates
 
