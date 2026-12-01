@@ -118,13 +118,12 @@ fun LocationPreference(
         }
         PreferenceView(
             titleId = R.string.settings_global,
-            iconId = R.drawable.ic_home,
-            summaryId = R.string.settings_main_summary,
+            iconId = R.drawable.ic_settings,
             colors = ListItemDefaults.colors(
                 containerColor = Color.Transparent
             )
         ) {
-            IntentHelper.startMainScreenSettingsActivity(activity)
+            IntentHelper.startSettingsActivity(activity, location.formattedId)
             onClose(null)
         }
         PreferenceView(
