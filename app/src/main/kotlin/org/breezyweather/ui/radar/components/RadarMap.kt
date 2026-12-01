@@ -95,6 +95,7 @@ internal fun RadarMap(
     modifier: Modifier = Modifier,
     opacity: Float = 0.8f,
     interactive: Boolean = true,
+    playbackActive: Boolean = true,
 ) {
     val style = if (isLightTheme) "liberty" else "dark"
     val center = Position(latitude = location?.latitude ?: 0.0, longitude = location?.longitude ?: 0.0)
@@ -184,8 +185,8 @@ internal fun RadarMap(
         LaunchedEffect(requested, canShowRequested) {
             if (canShowRequested) displayed = requested
         }
-        LaunchedEffect(timeline, timeline.playing, palette, lifecycle) {
-            if (timeline.playing) {
+        LaunchedEffect(timeline, timeline.playing, palette, lifecycle, playbackActive) {
+            if (timeline.playing && playbackActive) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     try {
                         if (!playbackStarted && !loaded.containsAll(playbackUrls)) {
