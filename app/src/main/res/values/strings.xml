@@ -574,6 +574,7 @@
     <string name="map_satellite">Satellite</string>
     <string name="map_past">Past</string>
     <string name="map_nowcast">Nowcast</string>
+    <string name="map_current">Current</string>
     <!-- Widgets -->
     <string name="widget_day">Daily</string>
     <string name="widget_week">Weekly</string>

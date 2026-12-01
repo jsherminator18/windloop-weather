@@ -63,7 +63,6 @@ internal class RadarTimelineState(
     val canPlay get() = frames.size > 1
     val lastIndex get() = frames.lastIndex
     val frame get() = frames.getOrNull(index)
-    val playbackDelayMillis get() = if (index == lastIndex) 1200L else 650L
     val playbackFrames get() = frames
 
     var buffering by mutableStateOf(false)
@@ -114,8 +113,15 @@ internal class RadarTimelineState(
         selectedTime = frames[index].time.time.takeUnless { index == lastIndex }
     }
 
-    fun advance() {
-        if (playing) index = if (index == lastIndex) 0 else index + 1
+    fun advance(isReady: (RadarUrl) -> Boolean) {
+        if (!playing) return
+        for (step in 1..lastIndex) {
+            val next = (index + step) % frames.size
+            if (isReady(frames[next])) {
+                index = next
+                return
+            }
+        }
     }
 }
 
@@ -144,7 +150,7 @@ internal fun RadarTimeline(
     timeline: RadarTimelineState,
     location: Location?,
     modifier: Modifier = Modifier,
-    showNowcastLabel: Boolean = true,
+    showCurrentLabel: Boolean = true,
 ) {
     val frame = timeline.frame ?: return
     val context = LocalContext.current
@@ -176,7 +182,8 @@ internal fun RadarTimeline(
                 Text(
                     when {
                         timeline.buffering -> stringResource(R.string.radar_buffering)
-                        showNowcastLabel && timeline.index == timeline.lastIndex -> stringResource(R.string.map_nowcast)
+                        showCurrentLabel && timeline.index == timeline.lastIndex ->
+                            stringResource(R.string.map_current)
                         else -> frame.label.orEmpty()
                     }
                 )

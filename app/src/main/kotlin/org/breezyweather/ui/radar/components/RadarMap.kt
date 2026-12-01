@@ -61,6 +61,7 @@ import kotlin.time.Duration
 
 private const val DEFAULT_RADAR_PALETTE = "6"
 private const val PLAYBACK_START_BUFFER_MILLIS = 1_500L
+private const val PLAYBACK_FRAME_MILLIS = 650L
 
 internal fun RadarInfo.preferredRadarPalette(): String? {
     val palettes = colorSchemes.orEmpty()
@@ -178,10 +179,8 @@ internal fun RadarMap(
                 }
             }
         }
-        // During playback, render each installed layer as its viewport tiles arrive.
-        // A manual seek still keeps the last frame visible until the selected frame has loaded.
-        val requestedLayerInstalled = requested?.let { mapState.style.layers[radarLayerId(it)] } != null
-        val canShowRequested = requested == null || requested in loaded || (playbackStarted && requestedLayerInstalled)
+        // A layer can exist before its tiles are ready. Keep the previous frame visible until then.
+        val canShowRequested = requested == null || requested in loaded
         LaunchedEffect(requested, canShowRequested) {
             if (canShowRequested) displayed = requested
         }
@@ -199,8 +198,8 @@ internal fun RadarMap(
                         playbackStarted = true
 
                         while (timeline.playing) {
-                            delay(timeline.playbackDelayMillis)
-                            timeline.advance()
+                            delay(PLAYBACK_FRAME_MILLIS)
+                            timeline.advance { it.withRadarPalette(palette) in loaded }
                         }
                     } finally {
                         timeline.buffering = false

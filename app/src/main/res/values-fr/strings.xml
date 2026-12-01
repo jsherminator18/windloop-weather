@@ -546,6 +546,7 @@
     <string name="map_satellite">Satellite</string>
     <string name="map_past">Passé</string>
     <string name="map_nowcast">Temps réel</string>
+    <string name="map_current">Actuel</string>
     <!-- widget -->
     <string name="widget_day">Jour</string>
     <string name="widget_week">Semaine</string>
