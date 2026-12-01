@@ -19,6 +19,7 @@ package org.breezyweather.ui.details
 import android.os.Parcelable
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -32,8 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButtonMenu
@@ -55,13 +54,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -75,6 +76,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import breezyweather.domain.location.model.Location
@@ -82,7 +84,6 @@ import breezyweather.domain.weather.model.Daily
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.launch
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.getCalendarMonth
@@ -149,17 +150,17 @@ internal fun DailyWeatherScreen(
     BreezyWeatherTheme(!isLightTheme) {
         val location = detailsUiState.location
         val days = location?.weather?.dailyForecast.orEmpty()
-        val pagerState = if (days.isNotEmpty()) {
-            rememberPagerState(initialPage = detailsUiState.initialIndex.coerceIn(days.indices)) { days.size }
-        } else {
-            null
-        }
-        val pagerPage = pagerState?.currentPage?.coerceIn(days.indices) ?: 0
-        val overviewDay = pagerState?.settledPage?.let(days::getOrNull)?.takeIf { showOverview }
+        var selectedDate by rememberSaveable { mutableStateOf<Long?>(null) }
+        val selectedPage = days.indexOfFirst { it.date.time == selectedDate }.takeIf { it >= 0 }
+            ?: detailsUiState.initialIndex.coerceIn(0, days.lastIndex.coerceAtLeast(0))
+        val day = days.getOrNull(selectedPage)
+        val overviewDay = day.takeIf { showOverview }
         val forecastTextColor = overviewDay?.let {
             Color(context.getThemeColor(com.google.android.material.R.attr.colorSurfaceInverse))
         }
         val scrollOffsets = remember(location?.formattedId) { mutableStateMapOf<Long, Int>() }
+        val overviewLayouts = remember(location?.formattedId) { mutableMapOf<Long, Parcelable?>() }
+        val dayStateHolder = rememberSaveableStateHolder()
 
         Box(modifier = Modifier.fillMaxSize()) {
             if (overviewDay != null) {
@@ -197,8 +198,8 @@ internal fun DailyWeatherScreen(
                 },
                 floatingActionButtonPosition = FabPosition.End
             ) { paddings ->
-                if (location != null && pagerState != null) {
-                    val scope = rememberCoroutineScope()
+                if (location != null && day != null) {
+                    val layoutDirection = LocalLayoutDirection.current
                     val pages = remember(days) { days.map { it.date }.toImmutableList() }
                     val pollenIndexSource = remember(location) { detailsViewModel.getPollenIndexSource(location) }
                     Column(
@@ -212,54 +213,76 @@ internal fun DailyWeatherScreen(
                     ) {
                         DailyPagerIndicator(
                             pages = pages,
-                            selected = pagerPage,
+                            selected = selectedPage,
                             location = location,
-                            onClick = {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(it)
-                                }
-                            },
+                            onClick = { selectedDate = days[it].date.time },
                             todayIndex = location.weather?.todayIndex,
                             forecastTextColor = forecastTextColor
                         )
                         val backGestureExclusionHeight = with(LocalDensity.current) { 160.dp.toPx() }
-                        HorizontalPager(
-                            state = pagerState,
-                            key = { days[it].date.time },
-                            // Reserve the middle of the pager for swiping between days. Back still works at the
-                            // top and bottom edges and from the navigation button.
-                            modifier = Modifier.systemGestureExclusion { coordinates ->
-                                val height = coordinates.size.height.toFloat()
-                                val padding = ((height - backGestureExclusionHeight) / 2f).coerceAtLeast(0f)
-                                Rect(0f, padding, coordinates.size.width.toFloat(), height - padding)
-                            }
-                        ) { page ->
-                            val day = days.getOrNull(page) ?: return@HorizontalPager
-                            var overviewLayout by rememberSaveable { mutableStateOf<Parcelable?>(null) }
-                            if (showOverview) {
-                                DayForecastTiles(
-                                    location = location,
-                                    daily = day,
-                                    pollenIndexSource = pollenIndexSource,
-                                    bottomPadding = paddings.calculateBottomPadding(),
-                                    savedLayout = overviewLayout,
-                                    onSaveLayout = { overviewLayout = it },
-                                    onScroll = { scrollOffsets[day.date.time] = it },
-                                    onOpenChart = { chart ->
-                                        detailsViewModel.setSelectedChart(chart)
-                                        showOverview = false
-                                    }
-                                )
-                            } else {
-                                DailyPagerContent(
-                                    location = location,
-                                    daily = day,
-                                    selectedChart = detailsUiState.selectedChart,
-                                    setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) },
-                                    selectedPollutant = detailsUiState.selectedPollutant,
-                                    setSelectedPollutant = detailsViewModel::setSelectedPollutant,
-                                    pollenIndexSource = pollenIndexSource
-                                )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .clipToBounds()
+                                // Reserve the middle of the screen for changing days.
+                                .systemGestureExclusion { coordinates ->
+                                    val height = coordinates.size.height.toFloat()
+                                    val padding = ((height - backGestureExclusionHeight) / 2f).coerceAtLeast(0f)
+                                    Rect(0f, padding, coordinates.size.width.toFloat(), height - padding)
+                                }
+                                .pointerInput(days, selectedPage, layoutDirection, showOverview) {
+                                    if (days.size <= 1) return@pointerInput
+                                    var dragDistance = 0f
+                                    detectHorizontalDragGestures(
+                                        onDragStart = { dragDistance = 0f },
+                                        onHorizontalDrag = { _, amount -> dragDistance += amount },
+                                        onDragEnd = {
+                                            val threshold = minOf(size.width * 0.22f, 72.dp.toPx())
+                                            val distance = if (layoutDirection == LayoutDirection.Ltr) {
+                                                dragDistance
+                                            } else {
+                                                -dragDistance
+                                            }
+                                            val next = when {
+                                                distance < -threshold -> selectedPage + 1
+                                                distance > threshold -> selectedPage - 1
+                                                else -> selectedPage
+                                            }
+                                            if (next != selectedPage) {
+                                                days.getOrNull(next)?.let { selectedDate = it.date.time }
+                                            }
+                                        }
+                                    )
+                                }
+                        ) {
+                            val date = day.date.time
+                            dayStateHolder.SaveableStateProvider(date) {
+                                if (showOverview) {
+                                    DayForecastTiles(
+                                        location = location,
+                                        daily = day,
+                                        pollenIndexSource = pollenIndexSource,
+                                        bottomPadding = paddings.calculateBottomPadding(),
+                                        savedLayout = overviewLayouts[date],
+                                        onSaveLayout = { overviewLayouts[date] = it },
+                                        onScroll = { scrollOffsets[date] = it },
+                                        onOpenChart = { chart ->
+                                            detailsViewModel.setSelectedChart(chart)
+                                            showOverview = false
+                                        }
+                                    )
+                                } else {
+                                    DailyPagerContent(
+                                        location = location,
+                                        daily = day,
+                                        selectedChart = detailsUiState.selectedChart,
+                                        setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) },
+                                        selectedPollutant = detailsUiState.selectedPollutant,
+                                        setSelectedPollutant = detailsViewModel::setSelectedPollutant,
+                                        pollenIndexSource = pollenIndexSource
+                                    )
+                                }
                             }
                         }
                     }
