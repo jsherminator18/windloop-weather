@@ -25,6 +25,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import org.breezyweather.R
 import org.breezyweather.common.extensions.plus
+import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.generateCollapsedScrollBehavior
 import org.breezyweather.ui.common.widgets.insets.FitStatusBarTopAppBar
@@ -41,6 +42,7 @@ fun RootSettingsView(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val scrollBehavior = generateCollapsedScrollBehavior()
 
     Material3Scaffold(
@@ -49,7 +51,6 @@ fun RootSettingsView(
             FitStatusBarTopAppBar(
                 title = stringResource(R.string.action_settings),
                 onBackPressed = onNavigateBack,
-                actions = { AboutActivityIconButton(LocalContext.current) },
                 scrollBehavior = scrollBehavior
             )
         }
@@ -144,6 +145,18 @@ fun RootSettingsView(
                     isLast = true
                 ) {
                     onNavigateTo(SettingsScreenRouter.Debug.route)
+                }
+            }
+
+            largeSeparatorItem()
+            clickablePreferenceItem(R.string.action_about) { id ->
+                PreferenceViewWithCard(
+                    titleId = id,
+                    iconId = R.drawable.ic_about,
+                    isFirst = true,
+                    isLast = true
+                ) {
+                    IntentHelper.startAboutActivity(context)
                 }
             }
 

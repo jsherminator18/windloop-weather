@@ -99,7 +99,6 @@ fun LocationSettingsScreen(
             FitStatusBarTopAppBar(
                 title = stringResource(R.string.settings_location),
                 onBackPressed = onNavigateBack,
-                actions = { AboutActivityIconButton(context) },
                 scrollBehavior = scrollBehavior
             )
         }

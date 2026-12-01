@@ -93,7 +93,6 @@ fun BackgroundSettingsScreen(
             FitStatusBarTopAppBar(
                 title = stringResource(R.string.settings_background_updates),
                 onBackPressed = onNavigateBack,
-                actions = { AboutActivityIconButton(context) },
                 scrollBehavior = scrollBehavior
             )
         }
