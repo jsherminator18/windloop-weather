@@ -73,7 +73,7 @@ internal class AppUpdateNotifier(
 
         with(notificationBuilder) {
             setContentTitle(context.getString(R.string.notification_app_update_available))
-            setContentText(release.version)
+            setContentText(release.title ?: release.version)
             setSmallIcon(android.R.drawable.stat_sys_download_done)
             setContentIntent(openPendingIntent)
             if (betaVersion != null) setAutoCancel(true)

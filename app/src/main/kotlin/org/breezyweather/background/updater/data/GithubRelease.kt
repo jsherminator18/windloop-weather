@@ -38,6 +38,7 @@ data class GithubRelease(
     @SerialName("assets") val assets: List<GitHubAssets>,
     val prerelease: Boolean = false,
     val draft: Boolean = false,
+    @SerialName("name") val title: String? = null,
 )
 
 /**
@@ -53,6 +54,7 @@ val releaseMapper: (GithubRelease) -> Release = {
         it.version,
         it.info.orEmpty(),
         it.releaseLink,
-        it.assets.map(GitHubAssets::downloadLink)
+        it.assets.map(GitHubAssets::downloadLink),
+        title = it.title?.trim()?.takeIf { title -> title.isNotEmpty() }
     )
 }
