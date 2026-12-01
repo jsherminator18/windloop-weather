@@ -19,7 +19,11 @@ package org.breezyweather.ui.settings.compose
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,17 +37,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.source.SourceContinent
 import breezyweather.domain.source.SourceFeature
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
 import org.breezyweather.common.extensions.currentLocale
-import org.breezyweather.common.extensions.getCountryName
 import org.breezyweather.common.extensions.plus
 import org.breezyweather.common.preference.EditTextPreference
 import org.breezyweather.common.preference.ListPreference
@@ -55,10 +58,10 @@ import org.breezyweather.common.source.LocationSource
 import org.breezyweather.common.source.getName
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
-import org.breezyweather.domain.source.SelectableSource
 import org.breezyweather.domain.source.resourceName
 import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.common.composables.AlertDialogLink
+import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.generateCollapsedScrollBehavior
@@ -67,8 +70,9 @@ import org.breezyweather.ui.settings.preference.bottomInsetItem
 import org.breezyweather.ui.settings.preference.clickablePreferenceItem
 import org.breezyweather.ui.settings.preference.composables.EditTextPreferenceViewWithCard
 import org.breezyweather.ui.settings.preference.composables.ListPreferenceView
-import org.breezyweather.ui.settings.preference.composables.ListPreferenceWithGroupsView
 import org.breezyweather.ui.settings.preference.composables.PreferenceScreen
+import org.breezyweather.ui.settings.preference.composables.PreferenceView
+import org.breezyweather.ui.settings.preference.composables.RadioButton
 import org.breezyweather.ui.settings.preference.composables.SectionFooter
 import org.breezyweather.ui.settings.preference.composables.SectionHeader
 import org.breezyweather.ui.settings.preference.editTextPreferenceItem
@@ -196,7 +200,7 @@ fun WeatherSourcesSettingsScreen(
                             }
                         )
                     }
-                    val groups = weatherSourceGroups(
+                    val choices = weatherSourceChoices(
                         context,
                         sourceManager,
                         feature,
@@ -210,18 +214,10 @@ fun WeatherSourcesSettingsScreen(
                         isFirst = index == 0,
                         isLast = index == features.lastIndex
                     ) {
-                        ListPreferenceWithGroupsView(
+                        WeatherSourcePreference(
                             title = stringResource(id),
                             selectedKey = selectedSource,
-                            values = groups,
-                            dividerBeforeKey = "",
-                            summary = { _, key ->
-                                groups.values.firstNotNullOfOrNull { group ->
-                                    group.firstOrNull { it.id == key }?.displayName
-                                }
-                            },
-                            card = true,
-                            withState = false
+                            choices = choices
                         ) { sourceId ->
                             selectedSource = sourceId
                             if (overrideLocationId == null) {
@@ -313,7 +309,122 @@ fun WeatherSourcesSettingsScreen(
     }
 }
 
-private fun weatherSourceGroups(
+private data class WeatherSourceChoice(val id: String, val title: String, val detail: String? = null)
+
+private data class WeatherSourceChoices(
+    val modes: List<WeatherSourceChoice>,
+    val providers: Map<String, List<WeatherSourceChoice>>,
+    val unavailable: List<WeatherSourceChoice>,
+)
+
+@Composable
+private fun WeatherSourcePreference(
+    title: String,
+    selectedKey: String,
+    choices: WeatherSourceChoices,
+    onValueChanged: (String) -> Unit,
+) {
+    var dialogOpen by remember { mutableStateOf(false) }
+    val selected = choices.modes.firstOrNull { it.id == selectedKey }
+        ?: choices.providers.values.firstNotNullOfOrNull { group -> group.firstOrNull { it.id == selectedKey } }
+        ?: choices.unavailable.firstOrNull { it.id == selectedKey }
+    val separator = stringResource(R.string.dot_separator)
+    PreferenceView(
+        title = title,
+        summary = selected?.let { listOfNotNull(it.title, it.detail).joinToString(separator) },
+        card = true,
+        onClick = { dialogOpen = true }
+    )
+
+    if (dialogOpen) {
+        var showUnavailable by remember(selectedKey) {
+            mutableStateOf(choices.unavailable.any { it.id == selectedKey })
+        }
+        val select: (String) -> Unit = {
+            dialogOpen = false
+            onValueChanged(it)
+        }
+        AlertDialogNoPadding(
+            onDismissRequest = { dialogOpen = false },
+            title = { Text(title) },
+            text = {
+                LazyColumn(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+                    items(choices.modes, key = { it.id }) { choice ->
+                        WeatherSourceChoiceRow(choice, selectedKey, select)
+                    }
+                    choices.providers.forEach { (groupTitle, providers) ->
+                        item {
+                            Text(
+                                text = groupTitle,
+                                modifier = Modifier
+                                    .padding(
+                                        start = dimensionResource(R.dimen.normal_margin),
+                                        end = dimensionResource(R.dimen.normal_margin),
+                                        top = dimensionResource(R.dimen.normal_margin),
+                                        bottom = dimensionResource(R.dimen.small_margin)
+                                    )
+                                    .semantics { heading() },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                        items(providers, key = { it.id }) { choice ->
+                            WeatherSourceChoiceRow(choice, selectedKey, select)
+                        }
+                    }
+                    if (choices.unavailable.isNotEmpty()) {
+                        item {
+                            TextButton(
+                                modifier = Modifier.padding(
+                                    horizontal = dimensionResource(R.dimen.small_margin)
+                                ),
+                                onClick = { showUnavailable = !showUnavailable }
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (showUnavailable) {
+                                            R.string.settings_weather_sources_hide_unavailable
+                                        } else {
+                                            R.string.settings_weather_sources_show_unavailable
+                                        }
+                                    )
+                                )
+                            }
+                        }
+                        if (showUnavailable) {
+                            items(choices.unavailable, key = { it.id }) { choice ->
+                                WeatherSourceChoiceRow(choice, selectedKey, select, enabled = false)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { dialogOpen = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun WeatherSourceChoiceRow(
+    choice: WeatherSourceChoice,
+    selectedKey: String,
+    onSelect: (String) -> Unit,
+    enabled: Boolean = true,
+) {
+    RadioButton(
+        selected = choice.id == selectedKey,
+        onClick = { onSelect(choice.id) },
+        text = choice.title,
+        enabled = enabled,
+        supportingText = choice.detail
+    )
+}
+
+private fun weatherSourceChoices(
     context: Context,
     sourceManager: SourceManager,
     feature: SourceFeature,
@@ -322,21 +433,13 @@ private fun weatherSourceGroups(
     globalForecast: String,
     forecastOverride: String?,
     globalDefault: String?,
-) = buildMap<String?, ImmutableList<SelectableSource>> {
+): WeatherSourceChoices {
     val collator = Collator.getInstance(context.currentLocale)
     val sources = sourceManager.getSupportedFeatureSources(feature)
-        .sortedWith(
-            compareBy<FeatureSource> { !sourceManager.isWeatherSourceConfigured(it) }
-                .thenComparator { first, second -> collator.compare(first.name, second.name) }
-        )
+        .sortedWith { first, second -> collator.compare(first.name, second.name) }
     val location = recommendationLocation?.takeIf { it.isUsable }
-    val compatible = if (location != null) {
-        sources.filter {
-            sourceManager.isWeatherSourceConfigured(it) && it.isFeatureSupportedForLocation(location, feature)
-        }
-    } else {
-        emptyList()
-    }
+    val configured = sources.filter { sourceManager.isWeatherSourceConfigured(it) }
+    val compatible = configured.filter { location == null || it.isFeatureSupportedForLocation(location, feature) }
     val forecast = if (location != null && feature == SourceFeature.CURRENT) {
         sourceManager.resolvePreferredWeatherSource(location, SourceFeature.FORECAST, globalForecast, forecastOverride)
     } else {
@@ -353,90 +456,79 @@ private fun weatherSourceGroups(
     } else {
         emptyList()
     }
-    val country = location?.takeIf { it.hasValidCountryCode }?.countryCode?.let(context.currentLocale::getCountryName)
-    val nationalAndRegional = if (country != null) {
-        (compatible - recommended.toSet()).filter {
-            it is HttpSource && it.continent != SourceContinent.WORLDWIDE
-        }
-    } else {
-        emptyList()
-    }
 
-    fun selectable(source: FeatureSource) = SelectableSource(
-        source.id,
-        source.getName(context, feature, location.takeIf { globalDefault != null }),
-        sourceManager.isWeatherSourceConfigured(source),
-        null
-    )
-
-    val automaticLabel = context.getString(R.string.settings_automatic)
-    val automaticDetail = if (automatic != null) {
-        compatible.firstOrNull { it.id == automatic }?.getName(context)
+    fun providerDetail(id: String?): String? = id?.let {
+        compatible.firstOrNull { source -> source.id == it }?.getName(context)
             ?: context.getString(R.string.settings_weather_source_no_provider)
-    } else {
-        null
     }
-    val automaticDisplayName = automaticDetail?.let {
-        automaticLabel + context.getString(R.string.dot_separator) + it
-    } ?: automaticLabel
-    put(
-        context.getString(R.string.weather_source_recommended),
-        buildList {
-            if (globalDefault != null) {
-                val label = context.getString(R.string.settings_weather_source_use_global)
-                val effective = location?.let {
-                    sourceManager.resolveWeatherSource(it, feature, globalDefault, forecast)
-                }
-                val detail = if (globalDefault.isEmpty()) {
-                    context.getString(R.string.settings_weather_source_none)
-                } else if (effective == "") {
-                    context.getString(R.string.settings_weather_source_no_provider)
-                } else {
-                    compatible.firstOrNull { it.id == effective }?.getName(context)
-                }
-                val displayName = detail?.let { label + context.getString(R.string.dot_separator) + it } ?: label
-                add(SelectableSource(USE_GLOBAL_SOURCE, displayName, true, null))
+
+    val modes = buildList {
+        if (globalDefault != null) {
+            val effective = location?.let { sourceManager.resolveWeatherSource(it, feature, globalDefault, forecast) }
+            val detail = if (globalDefault.isEmpty()) {
+                context.getString(R.string.settings_disabled)
+            } else {
+                providerDetail(effective)
             }
-            add(SelectableSource("auto", automaticDisplayName, true, null))
-            addAll(recommended.map(::selectable))
-        }.toImmutableList()
+            add(
+                WeatherSourceChoice(
+                    USE_GLOBAL_SOURCE,
+                    context.getString(R.string.settings_weather_source_use_global),
+                    detail
+                )
+            )
+        }
+        val automaticTitle = if (globalDefault != null) {
+            R.string.settings_weather_sources_automatic_here
+        } else {
+            R.string.settings_automatic
+        }
+        add(WeatherSourceChoice("auto", context.getString(automaticTitle), providerDetail(automatic)))
+        add(WeatherSourceChoice("", context.getString(R.string.settings_weather_source_none)))
+    }
+
+    // App defaults can be selected for use in other regions. Location overrides are limited to local coverage.
+    val selectable = if (globalDefault == null) configured else compatible
+    fun providerChoice(source: FeatureSource) = WeatherSourceChoice(
+        source.id,
+        source.getName(context, feature, location.takeIf { globalDefault != null })
     )
-    put(
-        null,
-        buildList {
-            add(SelectableSource("", context.getString(R.string.settings_weather_source_none), true, null))
-            if (selectedSource.isNotEmpty() &&
-                selectedSource != "auto" && selectedSource != USE_GLOBAL_SOURCE &&
-                sources.none { it.id == selectedSource }
-            ) {
-                add(
-                    SelectableSource(
-                        selectedSource,
-                        context.getString(R.string.settings_weather_source_unavailable, selectedSource),
-                        false,
-                        null
-                    )
+
+    val otherProviders = selectable - recommended.toSet()
+    val providers = buildMap {
+        if (recommended.isNotEmpty()) {
+            put(context.getString(R.string.weather_source_recommended), recommended.map(::providerChoice))
+        }
+        if (globalDefault != null) {
+            if (otherProviders.isNotEmpty()) {
+                put(
+                    context.getString(R.string.settings_weather_sources_other_providers),
+                    otherProviders.map(::providerChoice)
                 )
             }
-        }.toImmutableList()
-    )
-    if (country != null && nationalAndRegional.isNotEmpty()) {
-        put(
-            context.getString(R.string.settings_weather_sources_in_country, country),
-            nationalAndRegional.map(::selectable).toImmutableList()
-        )
-    }
-
-    val byRegion = (sources - recommended.toSet() - nationalAndRegional.toSet()).groupBy {
-        (it as? HttpSource)?.continent ?: SourceContinent.WORLDWIDE
-    }
-    val regions = byRegion.keys.sortedWith(
-        compareBy<SourceContinent> { it != SourceContinent.WORLDWIDE }
-            .thenComparator { first, second ->
-                collator.compare(context.getString(first.resourceName), context.getString(second.resourceName))
+        } else {
+            val byRegion = otherProviders.groupBy { (it as? HttpSource)?.continent ?: SourceContinent.WORLDWIDE }
+            val regions = byRegion.keys.sortedWith(
+                compareBy<SourceContinent> { it != SourceContinent.WORLDWIDE }
+                    .thenComparator { first, second ->
+                        collator.compare(context.getString(first.resourceName), context.getString(second.resourceName))
+                    }
+            )
+            regions.forEach { region ->
+                put(context.getString(region.resourceName), byRegion.getValue(region).map(::providerChoice))
             }
-    )
-    regions.forEach { region ->
-        put(context.getString(region.resourceName), byRegion.getValue(region).map(::selectable).toImmutableList())
+        }
     }
-}.toImmutableMap()
+    val unavailable = buildList {
+        addAll((sources - selectable.toSet()).map(::providerChoice))
+        if (modes.none { it.id == selectedSource } && sources.none { it.id == selectedSource }) {
+            add(
+                WeatherSourceChoice(
+                    selectedSource,
+                    context.getString(R.string.settings_weather_source_no_longer_exists, selectedSource)
+                )
+            )
+        }
+    }
+    return WeatherSourceChoices(modes, providers, unavailable)
+}

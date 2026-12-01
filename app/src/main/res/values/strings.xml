@@ -725,7 +725,10 @@
     <string name="settings_weather_sources_summary">Preferred providers for all locations, API keys, and source settings</string>
     <string name="settings_weather_sources_section_general" translatable="false">@string/settings_section_general</string>
     <string name="settings_weather_sources_preferences_explanation">Automatic uses the recommended provider for each location. Selecting a provider prioritizes it wherever coverage is available.</string>
-    <string name="settings_weather_sources_in_country">Available in %s</string>
+    <string name="settings_weather_sources_automatic_here">Automatic for this location</string>
+    <string name="settings_weather_sources_other_providers">Other providers</string>
+    <string name="settings_weather_sources_show_unavailable">Show unavailable providers</string>
+    <string name="settings_weather_sources_hide_unavailable">Hide unavailable providers</string>
     <string name="settings_weather_sources_for_location">Weather sources for %s</string>
     <string name="settings_weather_sources_override_summary">Change providers for this location</string>
     <string name="settings_weather_sources_override_explanation">Overrides apply only to this location. If the provider you choose is unavailable here, Windloop disables that category.</string>
