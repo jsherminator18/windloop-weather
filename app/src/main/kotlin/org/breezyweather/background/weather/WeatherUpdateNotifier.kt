@@ -16,7 +16,9 @@
 
 package org.breezyweather.background.weather
 
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.core.app.NotificationCompat
 import breezyweather.domain.location.model.Location
@@ -27,6 +29,7 @@ import org.breezyweather.common.extensions.chop
 import org.breezyweather.common.extensions.notificationBuilder
 import org.breezyweather.common.extensions.notify
 import org.breezyweather.remoteviews.Notifications
+import org.breezyweather.ui.main.WeatherUpdateErrorsActivity
 
 /**
  * Based on Mihon
@@ -87,7 +90,7 @@ class WeatherUpdateNotifier(
      * @param failed Number of entries that failed to update.
      * @param uri Uri for error log file containing all titles that failed.
      */
-    fun showUpdateErrorNotification(failed: Int, uri: Uri) {
+    fun showUpdateErrorNotification(failed: Int, uri: Uri?) {
         if (failed == 0) {
             return
         }
@@ -100,7 +103,17 @@ class WeatherUpdateNotifier(
             setContentText(context.getString(R.string.action_show_errors))
             setSmallIcon(R.drawable.ic_running_in_background)
 
-            setContentIntent(NotificationReceiver.openErrorLogPendingActivity(context, uri))
+            setAutoCancel(true)
+            setContentIntent(
+                PendingIntent.getActivity(
+                    context,
+                    0,
+                    Intent(context, WeatherUpdateErrorsActivity::class.java)
+                        .setData(uri)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_IMMUTABLE
+                )
+            )
         }
     }
 
