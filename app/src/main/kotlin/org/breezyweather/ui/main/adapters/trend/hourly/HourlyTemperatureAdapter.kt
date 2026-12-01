@@ -58,6 +58,11 @@ class HourlyTemperatureAdapter(
     private val mTemperatures: Array<Float?>
     private val windLabels = hourlyForecast.map { it.wind?.getTrendLabel(activity) }
     private val hasWindLabels = windLabels.any { it != null }
+    private val precipitationChances = if (showPrecipitationProbability) {
+        hourlyForecast.map { it.precipitationProbability?.total }
+    } else {
+        emptyList()
+    }
     private var mHighestTemperature: Float? = null
     private var mLowestTemperature: Float? = null
 
@@ -94,12 +99,12 @@ class HourlyTemperatureAdapter(
                 },
                 missingIconVisibility = View.INVISIBLE
             )
-            val p = hourly.precipitationProbability?.total
-            if (showPrecipitationProbability && hourly.precipitationProbability?.total != null) {
+            val p = precipitationChances.getOrNull(position)
+            if (p != null) {
                 talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
                     .append(activity.getString(R.string.precipitation_probability))
                     .append(activity.getString(R.string.colon_separator))
-                    .append(hourly.precipitationProbability!!.total!!.formatPercent(activity, UnitWidth.NARROW))
+                    .append(p.formatPercent(activity, UnitWidth.NARROW))
             }
             mPolylineAndHistogramView.setData(
                 buildTemperatureArrayForItem(mTemperatures, position),
@@ -113,10 +118,15 @@ class HourlyTemperatureAdapter(
                 null,
                 mHighestTemperature,
                 mLowestTemperature,
-                p?.takeIf { it.value > 0 && showPrecipitationProbability }?.inPercent?.toFloat(),
-                p?.takeIf { it.value > 0 && showPrecipitationProbability }?.formatPercent(activity, UnitWidth.NARROW),
+                p?.takeIf { it.value > 0 }?.inPercent?.toFloat(),
+                p?.takeIf { it.value > 0 }?.formatPercent(activity, UnitWidth.NARROW),
                 100f,
-                0f
+                0f,
+                precipitationTrend = p?.let {
+                    (position - 1..position + 1).map { index ->
+                        precipitationChances.getOrNull(index)?.inPercent?.toFloat()?.coerceIn(0f, 100f)
+                    }
+                }
             )
             val themeColors = ThemeManager
                 .getInstance(itemView.context)

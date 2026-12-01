@@ -62,6 +62,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
     private var mHighestPolylineValue: Float? = null
     private var mLowestPolylineValue: Float? = null
     private var mHistogramValue: Float? = null
+    private var precipitationTrend: List<Float?>? = null
     private var mHistogramValueStr: String? = null
     private var mHighestHistogramValue: Float? = null
     private var mLowestHistogramValue: Float? = null
@@ -128,6 +129,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         ensureShader(mShaderWrapper.isLightTheme)
         computeCoordinates()
         drawTimeLine(canvas)
+        drawPrecipitationTrend(canvas)
         if (mSecondaryHistogramValue != null &&
             mHistogramValue != null &&
             mSecondaryHistogramValue!! > mHistogramValue!! &&
@@ -387,24 +389,68 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         mPaint.alpha = 255
     }
 
-    private fun drawHistogram(canvas: Canvas) {
-        assert(mHistogramValueStr != null)
+    private fun drawPrecipitationTrend(canvas: Canvas) {
+        val points = precipitationTrend ?: return
+        val current = points[1] ?: return
+        val bottom = (measuredHeight - marginBottom).toFloat()
+        val height = bottom - marginTop
+        if (height <= 0f) return
+
+        val center = measuredWidth / 2f
+        val left = if (points[0] != null) getRTLCompactX(0f) else center
+        val right = if (points[2] != null) getRTLCompactX(measuredWidth.toFloat()) else center
+        val y = bottom - height * current / 100f
+        val leftY = points[0]?.let { bottom - height * ((it + current) / 200f) } ?: y
+        val rightY = points[2]?.let { bottom - height * ((it + current) / 200f) } ?: y
+
+        mPath.reset()
+        mPath.moveTo(left, leftY)
+        mPath.lineTo(center, y)
+        mPath.lineTo(right, rightY)
         mPaint.apply {
-            color = mLineColors[1]
+            shader = null
+            color = mHistogramTextColor
             alpha = (255 * mHistogramAlpha).toInt()
             style = Paint.Style.FILL
         }
-        canvas.drawRoundRect(
-            RectF(
-                (measuredWidth / 2.0 - mHistogramWidth).toFloat(),
-                mHistogramY.toFloat(),
-                (measuredWidth / 2.0 + mHistogramWidth).toFloat(),
-                (measuredHeight - marginBottom).toFloat()
-            ),
-            mHistogramWidth.toFloat(),
-            mHistogramWidth.toFloat(),
-            mPaint
-        )
+        mPath.lineTo(right, bottom)
+        mPath.lineTo(left, bottom)
+        mPath.close()
+        canvas.drawPath(mPath, mPaint)
+
+        mPaint.apply {
+            alpha = 255
+            style = Paint.Style.STROKE
+            strokeWidth = mChartLineWidth * 2f
+        }
+        if (left == right) {
+            canvas.drawPoint(center, y, mPaint)
+        } else {
+            canvas.drawLine(left, leftY, center, y, mPaint)
+            canvas.drawLine(center, y, right, rightY, mPaint)
+        }
+    }
+
+    private fun drawHistogram(canvas: Canvas) {
+        assert(mHistogramValueStr != null)
+        if (precipitationTrend == null) {
+            mPaint.apply {
+                color = mLineColors[1]
+                alpha = (255 * mHistogramAlpha).toInt()
+                style = Paint.Style.FILL
+            }
+            canvas.drawRoundRect(
+                RectF(
+                    (measuredWidth / 2.0 - mHistogramWidth).toFloat(),
+                    mHistogramY.toFloat(),
+                    (measuredWidth / 2.0 + mHistogramWidth).toFloat(),
+                    (measuredHeight - marginBottom).toFloat()
+                ),
+                mHistogramWidth.toFloat(),
+                mHistogramWidth.toFloat(),
+                mPaint
+            )
+        }
         mPaint.apply {
             color = mHistogramTextColor
             alpha = 255
@@ -472,6 +518,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         lowestHistogramValue: Float?,
         secondaryHistogramValue: Float? = null,
         secondaryHistogramValueStr: String? = null,
+        @Size(3) precipitationTrend: List<Float?>? = null,
     ) {
         mHighPolylineValues = highPolylineValues
         mLowPolylineValues = lowPolylineValues
@@ -480,6 +527,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         mHighestPolylineValue = highestPolylineValue
         mLowestPolylineValue = lowestPolylineValue
         mHistogramValue = histogramValue
+        this.precipitationTrend = precipitationTrend
         mHistogramValueStr = histogramValueStr
         mHighestHistogramValue = highestHistogramValue
         mLowestHistogramValue = lowestHistogramValue
