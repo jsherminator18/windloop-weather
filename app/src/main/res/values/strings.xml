@@ -949,6 +949,7 @@
     <!-- About -->
     <string name="about_app">About app</string>
     <string name="about_check_for_app_updates">Check for app updates</string>
+    <string name="about_update_notification_settings">Allow update notifications in Android settings</string>
     <string name="beta_update_install">Install update</string>
     <string name="beta_update_auto_install">Install Beta updates automatically</string>
     <string name="beta_update_auto_install_summary">After you allow installs from Windloop, updates download on unmetered networks. Android may ask you to confirm.</string>

@@ -16,6 +16,8 @@
 
 package org.breezyweather.ui.about
 
+import android.Manifest
+import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -54,6 +56,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.google.accompanist.permissions.PermissionStatus
+import com.google.accompanist.permissions.rememberPermissionState
 import kotlinx.coroutines.launch
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
@@ -64,9 +68,11 @@ import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.plus
 import org.breezyweather.common.extensions.withIOContext
 import org.breezyweather.common.extensions.withUIContext
+import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.data.appContributors
 import org.breezyweather.data.appTranslators
+import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.ui.common.widgets.Material3Scaffold
@@ -75,6 +81,7 @@ import org.breezyweather.ui.common.widgets.getCardListItemMarginDp
 import org.breezyweather.ui.common.widgets.insets.FitStatusBarTopAppBar
 import org.breezyweather.ui.common.widgets.insets.bottomInsetItem
 import org.breezyweather.ui.settings.preference.SmallSeparatorItem
+import org.breezyweather.ui.settings.preference.composables.SwitchPreferenceView
 import org.breezyweather.ui.settings.preference.largeSeparatorItem
 import org.breezyweather.ui.theme.compose.themeRipple
 
@@ -151,6 +158,18 @@ internal fun AboutScreen(
         }
     }
 
+    val supportsBackgroundUpdateChecks = BreezyWeather.instance.isGitHubUpdateCheckerEnabled
+    val betaUpdaterEnabled = BetaAppUpdate.enabled
+    val settings = SettingsManager.getInstance(context)
+    val updateChecksEnabled = remember(settings) { mutableStateOf(settings.isAppUpdateCheckEnabled) }
+    val needsNotificationPermission = if (supportsBackgroundUpdateChecks &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    ) {
+        rememberPermissionState(Manifest.permission.POST_NOTIFICATIONS).status != PermissionStatus.Granted
+    } else {
+        false
+    }
+
     val isUpdateCheckerEnabled = remember {
         BreezyWeather.instance.isGitHubUpdateCheckerEnabled ||
             (
@@ -183,10 +202,11 @@ internal fun AboutScreen(
                 Header()
             }
             if (isUpdateCheckerEnabled) {
+                item { SectionTitle(stringResource(R.string.notification_channel_app_updates)) }
                 item {
                     AboutAppLink(
                         isFirst = true,
-                        isLast = true,
+                        isLast = !supportsBackgroundUpdateChecks,
                         icon = {
                             // Use crossfade animation to prevent the progress indicator from flickering when repeatedly
                             // pressing the update card as this causes the loading state to change back and forth almost
@@ -289,6 +309,48 @@ internal fun AboutScreen(
                             }
                         }
                     )
+                }
+            }
+            if (supportsBackgroundUpdateChecks) {
+                item {
+                    SmallSeparatorItem()
+                    SwitchPreferenceView(
+                        titleId = R.string.settings_notifications_app_updates_check,
+                        summaryOnId = R.string.settings_enabled,
+                        summaryOffId = R.string.settings_disabled,
+                        checked = updateChecksEnabled.value,
+                        enabled = !needsNotificationPermission,
+                        isLast = !betaUpdaterEnabled && !needsNotificationPermission,
+                        onValueChanged = {
+                            settings.isAppUpdateCheckEnabled = it
+                            updateChecksEnabled.value = it
+                        }
+                    )
+                }
+                if (betaUpdaterEnabled) {
+                    item {
+                        SmallSeparatorItem()
+                        SwitchPreferenceView(
+                            titleId = R.string.beta_update_auto_install,
+                            summaryOnId = R.string.beta_update_auto_install_summary,
+                            summaryOffId = R.string.beta_update_auto_install_summary,
+                            checked = settings.isBetaAutoInstallEnabled,
+                            enabled = !needsNotificationPermission && updateChecksEnabled.value,
+                            isLast = !needsNotificationPermission,
+                            onValueChanged = { settings.isBetaAutoInstallEnabled = it }
+                        )
+                    }
+                }
+                if (needsNotificationPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    item {
+                        SmallSeparatorItem()
+                        AboutAppLink(
+                            iconId = R.drawable.ic_notifications,
+                            title = stringResource(R.string.about_update_notification_settings),
+                            isLast = true,
+                            onClick = { IntentHelper.startNotificationSettingsActivity(context) }
+                        )
+                    }
                 }
             }
             largeSeparatorItem()
