@@ -545,7 +545,7 @@ class SourceManager @Inject constructor(
         feature = feature,
         selectedSourceId = overrideSourceId ?: globalSourceId,
         forecastSourceId = forecastSourceId,
-        allowAutomaticFallback = overrideSourceId == null || overrideSourceId == "auto"
+        allowAutomaticFallback = overrideSourceId == null
     )
 
     fun resolveWeatherSource(

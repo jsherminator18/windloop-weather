@@ -127,7 +127,6 @@ fun WeatherSourcesSettingsScreen(
                     stringResource(R.string.settings_weather_sources)
                 },
                 onBackPressed = onNavigateBack,
-                actions = { AboutActivityIconButton(context) },
                 scrollBehavior = scrollBehavior
             )
         }
@@ -477,13 +476,9 @@ private fun weatherSourceChoices(
                     detail
                 )
             )
-        }
-        val automaticTitle = if (globalDefault != null) {
-            R.string.settings_weather_sources_automatic_here
         } else {
-            R.string.settings_automatic
+            add(WeatherSourceChoice("auto", context.getString(R.string.settings_automatic), providerDetail(automatic)))
         }
-        add(WeatherSourceChoice("auto", context.getString(automaticTitle), providerDetail(automatic)))
         add(WeatherSourceChoice("", context.getString(R.string.settings_weather_source_none)))
     }
 
