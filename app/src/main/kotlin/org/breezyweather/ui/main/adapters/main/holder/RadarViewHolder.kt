@@ -42,7 +42,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -60,6 +62,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.radar.model.RadarInfo
+import kotlinx.coroutines.flow.first
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.getThemeColor
@@ -83,6 +86,7 @@ class RadarViewHolder(
 ) {
     private var attached by mutableStateOf(false)
     private val content = itemView.findViewById<ComposeView>(R.id.radar_card_content).apply {
+        // Keep the map and timeline when RecyclerView pools the card during a scroll.
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
         addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) {
@@ -119,11 +123,6 @@ class RadarViewHolder(
             }
         }
     }
-
-    override fun onRecycleView() {
-        super.onRecycleView()
-        content.disposeComposition()
-    }
 }
 
 @Composable
@@ -138,12 +137,14 @@ private fun RadarCard(
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val openLabel = stringResource(R.string.action_open_radar)
+    val isAttached by rememberUpdatedState(attached)
     var loading by remember(source) { mutableStateOf(true) }
     var radar by remember(source) { mutableStateOf<RadarInfo?>(null) }
     val timeline = rememberRadarTimeline(radar?.url.orEmpty(), location.formattedId, source?.id, refreshCount)
 
     LaunchedEffect(source, lifecycle, refreshCount) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            snapshotFlow { isAttached }.first { it }
             loading = true
             source?.getRadarInfo(context)?.info?.get("radar")?.takeIf { it.url.isNotEmpty() }?.let {
                 radar = it
