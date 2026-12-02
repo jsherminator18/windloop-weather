@@ -22,6 +22,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import androidx.annotation.CallSuper
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,7 +60,6 @@ import org.breezyweather.common.extensions.splitKeeping
 import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.common.source.HttpSource
 import org.breezyweather.domain.source.resourceName
-import org.breezyweather.domain.weather.model.isIndexValid
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.main.MainActivity
@@ -187,44 +187,80 @@ class FooterViewHolder(
                 }
             }.toMap()
 
-            val hasUvReading = location.weather?.current?.uV?.index != null
-            val currentSource = sources[SourceFeature.CURRENT]
-            val currentFeature = if (currentSource != null) SourceFeature.CURRENT else SourceFeature.FORECAST
-            // Current readings may be completed from the forecast. Only credit individual tiles when both
-            // inputs come from the same provider or the forecast is the sole provider.
-            val currentTileFeature = currentFeature.takeIf {
-                currentSource == null || currentSource.id == sources[SourceFeature.FORECAST]?.id
-            }
-            val hasPollenReading = location.weather?.today?.pollen?.isIndexValid == true
-            val tilesByFeature = visibleCards
-                .filterNot {
-                    (it == CardDisplay.CARD_UV && !hasUvReading) || (it == CardDisplay.CARD_POLLEN && !hasPollenReading)
-                }
-                .groupBy { card ->
-                    when (card) {
-                        CardDisplay.CARD_WIND,
-                        CardDisplay.CARD_HUMIDITY,
-                        CardDisplay.CARD_UV,
-                        CardDisplay.CARD_VISIBILITY,
-                        CardDisplay.CARD_PRESSURE,
-                        -> currentTileFeature
-                        CardDisplay.CARD_AIR_QUALITY ->
-                            SourceFeature.AIR_QUALITY.takeIf { it in sources } ?: SourceFeature.FORECAST
-                        CardDisplay.CARD_POLLEN ->
-                            SourceFeature.POLLEN.takeIf { it in sources } ?: SourceFeature.FORECAST
-                        CardDisplay.CARD_DAILY_FORECAST,
-                        CardDisplay.CARD_HOURLY_FORECAST,
-                        CardDisplay.CARD_PRECIPITATION,
-                        CardDisplay.CARD_NOWCAST,
-                        CardDisplay.CARD_RADAR,
-                        CardDisplay.CARD_CLOCK,
-                        CardDisplay.CARD_SUN,
-                        CardDisplay.CARD_MOON,
-                        -> null
+            val currentFeatures = listOf(SourceFeature.CURRENT, SourceFeature.FORECAST)
+            val minutelyFeatures = listOf(SourceFeature.MINUTELY)
+            val airQualityFeatures = listOf(
+                if (SourceFeature.AIR_QUALITY in sources) SourceFeature.AIR_QUALITY else SourceFeature.FORECAST
+            )
+            val pollenFeatures = listOf(
+                if (SourceFeature.POLLEN in sources) SourceFeature.POLLEN else SourceFeature.FORECAST
+            )
+
+            @Composable
+            fun AttributionRow(
+                title: String,
+                features: List<SourceFeature>,
+                unavailableText: Int = R.string.settings_weather_source_no_provider,
+            ) {
+                val providers = features.mapNotNull { feature ->
+                    sources[feature]?.let { feature to it }
+                }.distinctBy { (_, source) -> source.id }
+                ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    headlineContent = { Text(title) },
+                    supportingContent = {
+                        if (providers.isEmpty()) {
+                            Text(stringResource(unavailableText))
+                        } else {
+                            Column {
+                                providers.forEach { (feature, source) ->
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(
+                                            dimensionResource(R.dimen.small_margin)
+                                        )
+                                    ) {
+                                        source.getAttributionIcon()?.let { icon ->
+                                            Icon(
+                                                painterResource(icon),
+                                                contentDescription = null,
+                                                tint = Color.Unspecified,
+                                                modifier = Modifier.size(
+                                                    dimensionResource(R.dimen.material_icon_size)
+                                                )
+                                            )
+                                        }
+                                        val attribution = linkedAttribution(
+                                            source.supportedFeatures.getValue(feature),
+                                            (source as? HttpSource)?.attributionLinks.orEmpty()
+                                        )
+                                        val role = if (providers.size > 1) {
+                                            stringResource(
+                                                if (feature == SourceFeature.CURRENT) {
+                                                    R.string.current_weather
+                                                } else {
+                                                    R.string.data_sources_forecast_fallback
+                                                }
+                                            )
+                                        } else {
+                                            null
+                                        }
+                                        val separator = stringResource(R.string.colon_separator)
+                                        Text(
+                                            text = buildAnnotatedString {
+                                                if (role != null) {
+                                                    append(role)
+                                                    append(separator)
+                                                }
+                                                append(attribution)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
-                }
-            val separator = stringResource(org.breezyweather.unit.R.string.locale_separator)
-            val currentWeatherTitle = stringResource(R.string.current_weather)
+                )
+            }
 
             AlertDialogNoPadding(
                 onDismissRequest = {
@@ -248,50 +284,66 @@ class FooterViewHolder(
                 },
                 text = {
                     LazyColumn {
-                        sources.forEach { (sourceFeature, source) ->
-                            item(key = sourceFeature.name) {
-                                val title = buildList {
-                                    if (location.weather != null && sourceFeature == currentFeature) {
-                                        add(currentWeatherTitle)
-                                    }
-                                    when (sourceFeature) {
-                                        SourceFeature.FORECAST ->
-                                            add(stringResource(R.string.data_sources_daily_and_hourly_forecast))
-                                        SourceFeature.MINUTELY -> add(stringResource(R.string.precipitation))
-                                        else -> Unit
-                                    }
-                                    addAll(tilesByFeature[sourceFeature].orEmpty().map { it.getName(context) })
-                                }.joinToString(separator).ifEmpty { stringResource(sourceFeature.resourceName) }
-                                ListItem(
-                                    colors = ListItemDefaults.colors(
-                                        containerColor = Color.Transparent
-                                    ),
-                                    leadingContent = source.getAttributionIcon()?.let {
-                                        {
-                                            Icon(
-                                                painterResource(it),
-                                                contentDescription = null,
-                                                tint = Color.Unspecified,
-                                                modifier = Modifier
-                                                    .size(dimensionResource(R.dimen.material_icon_size))
-                                            )
-                                        }
-                                    },
-                                    headlineContent = {
-                                        Text(
-                                            title,
-                                            color = MaterialTheme.colorScheme.onSurface
+                        if (location.weather != null || SourceFeature.CURRENT in sources) {
+                            item(key = "current") {
+                                AttributionRow(stringResource(R.string.current_weather), currentFeatures)
+                            }
+                        }
+                        item(key = "forecast") {
+                            AttributionRow(
+                                stringResource(R.string.data_sources_daily_and_hourly_forecast),
+                                listOf(SourceFeature.FORECAST)
+                            )
+                        }
+                        if (SourceFeature.MINUTELY in sources || CardDisplay.CARD_NOWCAST in visibleCards) {
+                            item(key = "minutely") {
+                                AttributionRow(stringResource(R.string.precipitation), minutelyFeatures)
+                            }
+                        }
+                        visibleCards.forEach { card ->
+                            val features = when (card) {
+                                CardDisplay.CARD_WIND,
+                                CardDisplay.CARD_HUMIDITY,
+                                CardDisplay.CARD_UV,
+                                CardDisplay.CARD_VISIBILITY,
+                                CardDisplay.CARD_PRESSURE,
+                                -> currentFeatures
+                                CardDisplay.CARD_AIR_QUALITY -> airQualityFeatures
+                                CardDisplay.CARD_POLLEN -> pollenFeatures
+                                CardDisplay.CARD_DAILY_FORECAST,
+                                CardDisplay.CARD_HOURLY_FORECAST,
+                                CardDisplay.CARD_PRECIPITATION,
+                                CardDisplay.CARD_NOWCAST,
+                                CardDisplay.CARD_RADAR,
+                                CardDisplay.CARD_CLOCK,
+                                CardDisplay.CARD_SUN,
+                                CardDisplay.CARD_MOON,
+                                -> null
+                            }
+                            if (features != null) {
+                                item(key = card.id) {
+                                    if (card == CardDisplay.CARD_UV && location.weather?.current?.uV?.index == null) {
+                                        AttributionRow(
+                                            card.getName(context),
+                                            emptyList(),
+                                            R.string.uv_index_unavailable
                                         )
-                                    },
-                                    supportingContent = {
-                                        Text(
-                                            text = linkedAttribution(
-                                                source.supportedFeatures.getValue(sourceFeature),
-                                                (source as? HttpSource)?.attributionLinks.orEmpty()
-                                            )
-                                        )
+                                    } else {
+                                        AttributionRow(card.getName(context), features)
                                     }
-                                )
+                                }
+                            }
+                        }
+                        sources.keys.filter { feature ->
+                            when (feature) {
+                                SourceFeature.AIR_QUALITY -> CardDisplay.CARD_AIR_QUALITY !in visibleCards
+                                SourceFeature.POLLEN -> CardDisplay.CARD_POLLEN !in visibleCards
+                                SourceFeature.ALERT, SourceFeature.NORMALS, SourceFeature.REVERSE_GEOCODING -> true
+                                SourceFeature.CURRENT, SourceFeature.FORECAST, SourceFeature.MINUTELY -> false
+                            }
+                        }.forEach { feature ->
+                            item(key = feature.name) {
+                                AttributionRow(stringResource(feature.resourceName), listOf(feature))
                             }
                         }
                         if (CardDisplay.CARD_RADAR in visibleCards) {
@@ -324,27 +376,11 @@ class FooterViewHolder(
                                 )
                             }
                         }
-                        val deviceCards = visibleCards.filter {
+                        visibleCards.filter {
                             it == CardDisplay.CARD_CLOCK || it == CardDisplay.CARD_SUN || it == CardDisplay.CARD_MOON
-                        }
-                        if (deviceCards.isNotEmpty()) {
-                            item(key = "device") {
-                                ListItem(
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                    headlineContent = {
-                                        Text(deviceCards.joinToString(separator) { it.getName(context) })
-                                    },
-                                    supportingContent = { Text(stringResource(R.string.data_sources_on_device)) }
-                                )
-                            }
-                        }
-                        if (CardDisplay.CARD_UV in visibleCards && !hasUvReading) {
-                            item(key = "uv_unavailable") {
-                                ListItem(
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                    headlineContent = { Text(stringResource(R.string.uv_index)) },
-                                    supportingContent = { Text(stringResource(R.string.uv_index_unavailable)) }
-                                )
+                        }.forEach { card ->
+                            item(key = card.id) {
+                                AttributionRow(card.getName(context), emptyList(), R.string.data_sources_on_device)
                             }
                         }
                     }
