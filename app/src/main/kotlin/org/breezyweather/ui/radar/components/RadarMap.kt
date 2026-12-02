@@ -16,6 +16,8 @@
 
 package org.breezyweather.ui.radar.components
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -96,6 +99,7 @@ internal fun RadarMap(
     opacity: Float = 0.8f,
     interactive: Boolean = true,
     playbackActive: Boolean = true,
+    previewAttachment: Int? = null,
 ) {
     val style = if (isLightTheme) "liberty" else "dark"
     val center = Position(latitude = location?.latitude ?: 0.0, longitude = location?.longitude ?: 0.0)
@@ -185,8 +189,16 @@ internal fun RadarMap(
         LaunchedEffect(requested, canShowRequested) {
             if (canShowRequested) displayed = requested
         }
-        LaunchedEffect(timeline, timeline.playing, palette, lifecycle, playbackActive) {
-            if (timeline.playing && playbackActive) {
+        val scrollPreview = if (previewAttachment != null) {
+            key(center, palette) {
+                rememberRadarScrollPreview(mapState, previewAttachment, playbackActive, displayed)
+            }
+        } else {
+            null
+        }
+        val canPlayOnMap = playbackActive && scrollPreview == null
+        LaunchedEffect(timeline, timeline.playing, palette, lifecycle, canPlayOnMap) {
+            if (timeline.playing && canPlayOnMap) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     try {
                         if (!playbackStarted && !loaded.containsAll(playbackUrls)) {
@@ -216,7 +228,16 @@ internal fun RadarMap(
             state = mapState,
             interactions = if (interactive) northUp else MapInteractions.None,
             uiOptions = if (interactive) MapUiOptions.Standard else MapUiOptions.None,
-            overlay = {}
+            overlay = {
+                scrollPreview?.let { image ->
+                    Image(
+                        bitmap = image,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.FillBounds
+                    )
+                }
+            }
         )
     }
 }

@@ -40,6 +40,7 @@ import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -85,11 +86,13 @@ class RadarViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_radar_card, parent, false)
 ) {
     private var attached by mutableStateOf(false)
+    private var attachment by mutableIntStateOf(0)
     private val content = itemView.findViewById<ComposeView>(R.id.radar_card_content).apply {
         // Keep the map and timeline when RecyclerView pools the card during a scroll.
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
         addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) {
+                attachment++
                 attached = true
             }
 
@@ -115,7 +118,7 @@ class RadarViewHolder(
             BreezyWeatherTheme(cardContext.isDarkMode) {
                 CompositionLocalProvider(LocalContentColor provides cardContentColor) {
                     key(location.formattedId, location.latitude, location.longitude) {
-                        RadarCard(location, source, isLightTheme, radarRefreshCount.intValue, attached) {
+                        RadarCard(location, source, isLightTheme, radarRefreshCount.intValue, attached, attachment) {
                             IntentHelper.startRadarActivity(activity, location)
                         }
                     }
@@ -132,6 +135,7 @@ private fun RadarCard(
     isLightTheme: Boolean,
     refreshCount: Int,
     attached: Boolean,
+    attachment: Int,
     openRadar: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -188,7 +192,8 @@ private fun RadarCard(
                     isLightTheme = isLightTheme,
                     modifier = Modifier.matchParentSize(),
                     interactive = false,
-                    playbackActive = attached
+                    playbackActive = attached,
+                    previewAttachment = attachment
                 )
             } else if (loading) {
                 CircularProgressIndicator()
