@@ -198,7 +198,9 @@ class FooterViewHolder(
             val forecastIsFallback = currentSource != null && forecastSource != null &&
                 currentSource.id != forecastSource.id
             val uvUnavailable = CardDisplay.CARD_UV in visibleCards && location.weather?.current?.uV?.index == null
-            val currentTiles = buildList {
+            val uvTile = stringResource(R.string.uv_index)
+                .takeIf { CardDisplay.CARD_UV in visibleCards && !uvUnavailable }
+            val hourlyCurrentTiles = buildList {
                 if (location.weather != null || currentSource != null) {
                     add(stringResource(R.string.current_weather))
                 }
@@ -207,14 +209,29 @@ class FooterViewHolder(
                         CardDisplay.CARD_WIND, CardDisplay.CARD_HUMIDITY, CardDisplay.CARD_VISIBILITY,
                         CardDisplay.CARD_PRESSURE,
                         -> add(card.getName(context))
-                        CardDisplay.CARD_UV -> if (!uvUnavailable) add(card.getName(context))
                         else -> Unit
                     }
                 }
             }
+            val currentTiles = hourlyCurrentTiles + listOfNotNull(uvTile)
             val forecastTiles = buildList {
                 add(stringResource(R.string.data_sources_daily_and_hourly_forecast))
                 if (currentSource == null) addAll(currentTiles)
+                if (forecastIsFallback) {
+                    if (hourlyCurrentTiles.isNotEmpty()) {
+                        val separator = stringResource(org.breezyweather.unit.R.string.locale_separator)
+                        add(
+                            stringResource(
+                                R.string.parenthesis,
+                                stringResource(R.string.hourly_forecast),
+                                hourlyCurrentTiles.joinToString(separator)
+                            )
+                        )
+                    }
+                    if (uvTile != null) {
+                        add(stringResource(R.string.parenthesis, stringResource(R.string.daily_forecast), uvTile))
+                    }
+                }
                 if (CardDisplay.CARD_AIR_QUALITY in visibleCards && SourceFeature.AIR_QUALITY !in sources) {
                     add(stringResource(R.string.air_quality))
                 }
@@ -262,11 +279,6 @@ class FooterViewHolder(
                                 DataSourceSection(
                                     name = source.name,
                                     uses = uses,
-                                    fallbackUses = if (forecastIsFallback && SourceFeature.FORECAST in features) {
-                                        currentTiles
-                                    } else {
-                                        emptyList()
-                                    },
                                     credits = features.map { source.supportedFeatures.getValue(it) }.distinct().map {
                                         linkedAttribution(it, (source as? HttpSource)?.attributionLinks.orEmpty())
                                     },
@@ -363,7 +375,6 @@ class FooterViewHolder(
 private fun DataSourceSection(
     name: String,
     uses: List<String>,
-    fallbackUses: List<String> = emptyList(),
     credits: List<AnnotatedString> = emptyList(),
     @DrawableRes icon: Int? = null,
 ) {
@@ -385,14 +396,6 @@ private fun DataSourceSection(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 uses.forEach { DataSourceUse(it) }
-                if (fallbackUses.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.data_sources_forecast_fallback),
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                    fallbackUses.forEach { DataSourceUse(it) }
-                }
                 credits.forEach {
                     Text(
                         text = it,
