@@ -202,21 +202,20 @@ class FooterViewHolder(
                 }
                 .groupBy { card ->
                     when (card) {
-                        CardDisplay.CARD_DAILY_FORECAST,
-                        CardDisplay.CARD_HOURLY_FORECAST,
-                        CardDisplay.CARD_PRECIPITATION,
-                        -> SourceFeature.FORECAST
                         CardDisplay.CARD_WIND,
                         CardDisplay.CARD_HUMIDITY,
                         CardDisplay.CARD_UV,
                         CardDisplay.CARD_VISIBILITY,
                         CardDisplay.CARD_PRESSURE,
                         -> currentTileFeature
-                        CardDisplay.CARD_NOWCAST -> SourceFeature.MINUTELY
                         CardDisplay.CARD_AIR_QUALITY ->
                             SourceFeature.AIR_QUALITY.takeIf { it in sources } ?: SourceFeature.FORECAST
                         CardDisplay.CARD_POLLEN ->
                             SourceFeature.POLLEN.takeIf { it in sources } ?: SourceFeature.FORECAST
+                        CardDisplay.CARD_DAILY_FORECAST,
+                        CardDisplay.CARD_HOURLY_FORECAST,
+                        CardDisplay.CARD_PRECIPITATION,
+                        CardDisplay.CARD_NOWCAST,
                         CardDisplay.CARD_RADAR,
                         CardDisplay.CARD_CLOCK,
                         CardDisplay.CARD_SUN,
@@ -254,6 +253,12 @@ class FooterViewHolder(
                                 val title = buildList {
                                     if (location.weather != null && sourceFeature == currentFeature) {
                                         add(currentWeatherTitle)
+                                    }
+                                    when (sourceFeature) {
+                                        SourceFeature.FORECAST ->
+                                            add(stringResource(R.string.data_sources_daily_and_hourly_forecast))
+                                        SourceFeature.MINUTELY -> add(stringResource(R.string.precipitation))
+                                        else -> Unit
                                     }
                                     addAll(tilesByFeature[sourceFeature].orEmpty().map { it.getName(context) })
                                 }.joinToString(separator).ifEmpty { stringResource(sourceFeature.resourceName) }
