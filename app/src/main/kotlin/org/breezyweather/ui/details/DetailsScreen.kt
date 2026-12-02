@@ -19,8 +19,8 @@ package org.breezyweather.ui.details
 import android.os.Parcelable
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -50,14 +50,17 @@ import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -89,6 +92,9 @@ import breezyweather.domain.weather.model.Daily
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.getCalendarMonth
@@ -213,15 +219,20 @@ internal fun DailyWeatherScreen(
                             selectedDate = it.date.time
                         }
                     }
-                    val dayEntrance = remember(day.date.time) {
-                        Animatable(if (pageDirection == 0 || context.isMotionReduced) 1f else 0f)
+                    val reduceMotion = context.isMotionReduced
+                    val direction = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
+                    val entranceDistance = with(LocalDensity.current) { 56.dp.toPx() }
+                    val swipeScope = rememberCoroutineScope()
+                    val swipeMotion = remember(day.date.time, showOverview, reduceMotion) {
+                        ForecastSwipeMotion(if (reduceMotion) 0f else pageDirection * direction * entranceDistance)
                     }
-                    LaunchedEffect(dayEntrance) {
-                        if (dayEntrance.value < 1f) {
-                            dayEntrance.animateTo(1f, tween(durationMillis = 220, easing = LinearOutSlowInEasing))
-                        }
+                    LaunchedEffect(swipeMotion) {
+                        pageDirection = 0
+                        if (swipeMotion.offset != 0f) swipeMotion.settle(swipeScope, 0f, 200)
                     }
-                    val incomingSide = if (layoutDirection == LayoutDirection.Ltr) pageDirection else -pageDirection
+                    DisposableEffect(swipeMotion) {
+                        onDispose { swipeMotion.stop() }
+                    }
                     val pages = remember(days) { days.map { it.date }.toImmutableList() }
                     val pollenIndexSource = remember(location) { detailsViewModel.getPollenIndexSource(location) }
                     Column(
@@ -237,7 +248,10 @@ internal fun DailyWeatherScreen(
                             pages = pages,
                             selected = selectedPage,
                             location = location,
-                            onClick = changeDay,
+                            onClick = { index ->
+                                if (index != selectedPage) swipeMotion.stop()
+                                changeDay(index)
+                            },
                             todayIndex = location.weather?.todayIndex,
                             forecastTextColor = forecastTextColor
                         )
@@ -253,25 +267,51 @@ internal fun DailyWeatherScreen(
                                     val padding = ((height - backGestureExclusionHeight) / 2f).coerceAtLeast(0f)
                                     Rect(0f, padding, coordinates.size.width.toFloat(), height - padding)
                                 }
-                                .pointerInput(days, selectedPage, layoutDirection, showOverview) {
+                                .pointerInput(days, selectedPage, layoutDirection, swipeMotion) {
                                     if (days.size <= 1) return@pointerInput
                                     var dragDistance = 0f
+                                    var startingOffset = 0f
+                                    var maxDrag = 0f
                                     detectHorizontalDragGestures(
-                                        onDragStart = { dragDistance = 0f },
-                                        onHorizontalDrag = { _, amount -> dragDistance += amount },
+                                        onDragStart = {
+                                            swipeMotion.stop()
+                                            startingOffset = swipeMotion.offset
+                                            dragDistance = 0f
+                                            maxDrag = minOf(size.width * 0.28f, 96.dp.toPx())
+                                        },
+                                        onHorizontalDrag = { _, amount ->
+                                            dragDistance += amount
+                                            if (!reduceMotion) {
+                                                val logicalDistance = dragDistance * direction
+                                                val atEdge = (logicalDistance > 0 && selectedPage == 0) ||
+                                                    (logicalDistance < 0 && selectedPage == days.lastIndex)
+                                                val offset = if (atEdge) {
+                                                    val edgeLimit = 16.dp.toPx()
+                                                    (dragDistance * 0.2f).coerceIn(-edgeLimit, edgeLimit)
+                                                } else {
+                                                    dragDistance.coerceIn(-maxDrag, maxDrag)
+                                                }
+                                                swipeMotion.offset = (startingOffset + offset).coerceIn(-maxDrag, maxDrag)
+                                            }
+                                        },
+                                        onDragCancel = { swipeMotion.settle(swipeScope, 0f, 160) },
                                         onDragEnd = {
                                             val threshold = minOf(size.width * 0.22f, 72.dp.toPx())
-                                            val distance = if (layoutDirection == LayoutDirection.Ltr) {
-                                                dragDistance
-                                            } else {
-                                                -dragDistance
-                                            }
+                                            val distance = dragDistance * direction
                                             val next = when {
                                                 distance < -threshold -> selectedPage + 1
                                                 distance > threshold -> selectedPage - 1
                                                 else -> selectedPage
                                             }
-                                            changeDay(next)
+                                            if (next == selectedPage || next !in days.indices) {
+                                                swipeMotion.settle(swipeScope, 0f, 160)
+                                            } else if (reduceMotion) {
+                                                changeDay(next)
+                                            } else {
+                                                val exitDirection = if (next > selectedPage) -direction else direction
+                                                val exit = exitDirection * maxDrag
+                                                swipeMotion.settle(swipeScope, exit, 90) { changeDay(next) }
+                                            }
                                         }
                                     )
                                 }
@@ -282,7 +322,7 @@ internal fun DailyWeatherScreen(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .graphicsLayer {
-                                            translationX = incomingSide * 32.dp.toPx() * (1f - dayEntrance.value)
+                                            translationX = swipeMotion.offset
                                         }
                                 ) {
                                     if (showOverview) {
@@ -316,6 +356,30 @@ internal fun DailyWeatherScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+private class ForecastSwipeMotion(initialOffset: Float) {
+    var offset by mutableFloatStateOf(initialOffset)
+    private var animation: Job? = null
+
+    fun stop() {
+        animation?.cancel()
+        animation = null
+    }
+
+    fun settle(scope: CoroutineScope, target: Float, durationMillis: Int, onFinished: () -> Unit = {}) {
+        stop()
+        if (offset == target) {
+            onFinished()
+            return
+        }
+        animation = scope.launch {
+            animate(offset, target, animationSpec = tween(durationMillis, easing = LinearOutSlowInEasing)) { value, _ ->
+                offset = value
+            }
+            onFinished()
         }
     }
 }
