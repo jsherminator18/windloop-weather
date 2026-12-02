@@ -16,7 +16,6 @@
 
 package org.breezyweather.ui.common.charts.compose
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -79,6 +78,7 @@ import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.theme.ThemeManager
 import java.util.Calendar
 import java.util.Date
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
@@ -299,15 +299,14 @@ fun BreezyLineChart(
             markerController = CartesianMarkerController.rememberShowOnPress(consumeMoveEvents = true)
         ),
         modelProducer = modelProducer,
-        modifier = modifier.forecastChartSize(context.windowHeightInDp),
+        modifier = modifier
+            .height(max(LINE_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
         scrollState = rememberVicoScrollState(scrollEnabled = false),
         animateIn = SettingsManager.getInstance(context).isElementsAnimationEnabled
     )
 }
 
-internal fun Modifier.forecastChartSize(windowHeightInDp: Float): Modifier =
-    fillMaxWidth().height((windowHeightInDp / 3f).coerceIn(220f, 340f).dp)
-
-private const val LINE_THICKNESS_DP = 3f
+private const val LINE_CHART_HEIGHT_MIN_DP = 100
+private const val LINE_THICKNESS_DP = 5f
 private const val LABEL_BACKGROUND_SHADOW_RADIUS_DP = 4
 private const val LABEL_BACKGROUND_SHADOW_SPREAD_DP = 2
