@@ -322,17 +322,17 @@ internal fun DetailsChartList(
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
-    val spacing = dimensionResource(R.dimen.small_margin)
+    val edgePadding = dimensionResource(R.dimen.small_margin)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = dimensionResource(R.dimen.normal_margin),
-            top = spacing,
-            end = dimensionResource(R.dimen.normal_margin),
+            start = edgePadding,
+            top = edgePadding,
+            end = edgePadding,
             // Keep the last card scrollable above the floating chart button.
             bottom = 72.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(spacing)
+        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.normal_margin))
     ) {
         content()
         item(key = "bottom_inset") {
@@ -350,8 +350,8 @@ internal fun DetailsChartCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(dimensionResource(R.dimen.normal_margin)),
-            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
+                .padding(horizontal = 12.dp, vertical = dimensionResource(R.dimen.normal_margin)),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (title != null) {
                 Text(

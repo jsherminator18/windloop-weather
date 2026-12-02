@@ -16,7 +16,6 @@
 
 package org.breezyweather.ui.common.charts.compose
 
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -57,7 +56,6 @@ import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.theme.ThemeManager
 import java.util.Date
 import kotlin.math.PI
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
@@ -158,12 +156,10 @@ fun EphemerisChart(
             markerController = CartesianMarkerController.rememberShowOnPress(consumeMoveEvents = true)
         ),
         modelProducer = modelProducer,
-        modifier = modifier
-            .height(max(LINE_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
+        modifier = modifier.forecastChartSize(context.windowHeightInDp),
         scrollState = rememberVicoScrollState(scrollEnabled = false),
         animateIn = SettingsManager.getInstance(context).isElementsAnimationEnabled
     )
 }
 
-private const val LINE_CHART_HEIGHT_MIN_DP = 100
 private const val LINE_THICKNESS_DP = 5f
