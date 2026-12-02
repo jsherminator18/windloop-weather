@@ -466,8 +466,11 @@ class PolylineAndHistogramView @JvmOverloads constructor(
             )
         }
         mPaint.apply {
+            shader = null
             color = mHistogramTextColor
             alpha = 255
+            style = Paint.Style.FILL
+            clearShadowLayer()
             textAlign = Paint.Align.CENTER
             textSize = mHistogramTextSize.toFloat()
         }
