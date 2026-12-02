@@ -282,9 +282,7 @@ internal fun DailyWeatherScreen(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .graphicsLayer {
-                                            val progress = dayEntrance.value
-                                            alpha = 0.2f + 0.8f * progress
-                                            translationX = incomingSide * 32.dp.toPx() * (1f - progress)
+                                            translationX = incomingSide * 32.dp.toPx() * (1f - dayEntrance.value)
                                         }
                                 ) {
                                     if (showOverview) {

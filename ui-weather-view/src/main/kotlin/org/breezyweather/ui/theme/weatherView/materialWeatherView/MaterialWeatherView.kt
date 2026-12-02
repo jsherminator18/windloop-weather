@@ -16,16 +16,16 @@
 
 package org.breezyweather.ui.theme.weatherView.materialWeatherView
 
-import android.animation.Animator
-import android.animation.AnimatorSet
-import android.animation.ObjectAnimator
 import android.content.Context
 import android.graphics.Canvas
+import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.annotation.Size
+import androidx.core.view.OneShotPreDrawListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnPreDraw
 import org.breezyweather.ui.theme.weatherView.WeatherView
 import org.breezyweather.ui.theme.weatherView.WeatherView.WeatherKindRule
 import kotlin.math.min
@@ -35,7 +35,7 @@ class MaterialWeatherView(
 ) : ViewGroup(context), WeatherView {
     private var mCurrentView: MaterialPainterView? = null
     private var mPreviousView: MaterialPainterView? = null
-    private var mSwitchAnimator: Animator? = null
+    private var mSwitchPreDraw: OneShotPreDrawListener? = null
 
     @WeatherKindRule
     override var weatherKind = 0
@@ -141,63 +141,66 @@ class MaterialWeatherView(
         mDaytime = daytime
         mDarkMode = darkMode
 
-        // cancel the previous switch animation if necessary.
-        mSwitchAnimator?.let {
-            it.cancel()
-            mSwitchAnimator = null
-        }
+        finishWeatherSwitch()
+        val outgoing = mCurrentView
+        val scrollRate = outgoing?.scrollRate ?: 0f
+        outgoing?.drawable = false
 
-        // stop current painting work.
+        // Reuse the hidden painter and put it above the fully opaque outgoing background.
+        val incoming = mPreviousView?.apply {
+            update(weatherKind, daytime, mGravitySensorEnabled, mAnimate)
+            this.scrollRate = scrollRate
+            drawable = mDrawable
+        } ?: MaterialPainterView(
+            context,
+            weatherKind,
+            daytime,
+            mDrawable,
+            scrollRate,
+            mGravitySensorEnabled,
+            mAnimate
+        ).also(::addView)
+        mPreviousView = outgoing
+        mCurrentView = incoming
+        bringChildToFront(incoming)
+
+        if (outgoing != null && isAttachedToWindow && isLaidOut) {
+            incoming.alpha = 0f
+            incoming.visibility = View.VISIBLE
+            mSwitchPreDraw = incoming.doOnPreDraw {
+                mSwitchPreDraw = null
+                incoming.animate()
+                    .alpha(1f)
+                    .setDuration(SWITCH_ANIMATION_DURATION)
+                    .setInterpolator(AccelerateDecelerateInterpolator())
+                    .withEndAction { outgoing.visibility = View.INVISIBLE }
+                    .start()
+            }
+        } else {
+            incoming.alpha = 1f
+            incoming.visibility = View.VISIBLE
+            outgoing?.visibility = View.INVISIBLE
+        }
+    }
+
+    private fun finishWeatherSwitch() {
+        mSwitchPreDraw?.removeListener()
+        mSwitchPreDraw = null
         mCurrentView?.let {
-            it.drawable = false
+            it.animate().cancel()
+            it.alpha = 1f
         }
+        mPreviousView?.visibility = View.INVISIBLE
+    }
 
-        // generate new painter view or update painter cache.
-        val prev = mPreviousView
-        mPreviousView = mCurrentView
-        mCurrentView = prev
-        mCurrentView?.let {
-            it.update(weatherKind, daytime, mGravitySensorEnabled, mAnimate)
-            it.drawable = mDrawable
-        } ?: run {
-            mCurrentView = MaterialPainterView(
-                context,
-                weatherKind,
-                daytime,
-                mDrawable,
-                mPreviousView?.scrollRate ?: 0f,
-                mGravitySensorEnabled,
-                mAnimate
-            )
-            addView(mCurrentView)
-        }
-
-        // execute switch animation.
-        mPreviousView?.let {
-            mSwitchAnimator = AnimatorSet().apply {
-                duration = SWITCH_ANIMATION_DURATION
-                interpolator = AccelerateDecelerateInterpolator()
-                playTogether(
-                    ObjectAnimator.ofFloat(mCurrentView as MaterialPainterView, "alpha", 0f, 1f),
-                    ObjectAnimator.ofFloat(
-                        mPreviousView as MaterialPainterView,
-                        "alpha",
-                        it.alpha,
-                        0f
-                    )
-                )
-            }.also { it.start() }
-        } ?: run {
-            mCurrentView?.alpha = 1f
-        }
+    override fun onDetachedFromWindow() {
+        finishWeatherSwitch()
+        super.onDetachedFromWindow()
     }
 
     override fun onScroll(scrollY: Int) {
         val scrollRate = min(1.0, 1.0 * scrollY / mFirstCardMarginTop).toFloat()
         mCurrentView?.let {
-            it.scrollRate = scrollRate
-        }
-        mPreviousView?.let {
             it.scrollRate = scrollRate
         }
     }
@@ -208,9 +211,6 @@ class MaterialWeatherView(
         }
         mDrawable = drawable
         mCurrentView?.let {
-            it.drawable = drawable
-        }
-        mPreviousView?.let {
             it.drawable = drawable
         }
     }
