@@ -40,6 +40,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
+import org.breezyweather.background.updater.AppUpdateChecker
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.bus.EventBus
 import org.breezyweather.common.extensions.hasPermission
@@ -49,6 +50,7 @@ import org.breezyweather.domain.settings.SettingsChangedMessage
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.RefreshHelper
 import org.breezyweather.sources.SourceManager
+import org.breezyweather.ui.settings.compose.AppUpdatesSettingsScreen
 import org.breezyweather.ui.settings.compose.AppearanceSettingsScreen
 import org.breezyweather.ui.settings.compose.BackgroundSettingsScreen
 import org.breezyweather.ui.settings.compose.DebugSettingsScreen
@@ -67,6 +69,8 @@ private const val PERMISSION_CODE_POST_NOTIFICATION = 0
 
 @AndroidEntryPoint
 class SettingsActivity : BreezyActivity() {
+
+    @Inject lateinit var appUpdateChecker: AppUpdateChecker
 
     @Inject lateinit var sourceManager: SourceManager
 
@@ -226,6 +230,13 @@ class SettingsActivity : BreezyActivity() {
                     context = this@SettingsActivity,
                     onNavigateBack = { onBack() },
                     updateInterval = remember { updateIntervalState }.value
+                )
+            }
+            composable(SettingsScreenRouter.AppUpdates.route) {
+                AppUpdatesSettingsScreen(
+                    checkForUpdate = { appUpdateChecker.checkForUpdate(this@SettingsActivity, forceCheck = true) },
+                    hasNotificationPermission = hasNotificationPermission,
+                    onNavigateBack = { onBack() }
                 )
             }
             composable(SettingsScreenRouter.Appearance.route) {

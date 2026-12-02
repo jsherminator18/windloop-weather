@@ -64,9 +64,22 @@ fun RootSettingsView(
                     iconId = R.drawable.ic_sync,
                     summaryId = R.string.settings_background_updates_summary,
                     isFirst = true,
-                    isLast = true
+                    isLast = !appUpdateSettingsAvailable
                 ) {
                     onNavigateTo(SettingsScreenRouter.BackgroundUpdates.route)
+                }
+            }
+            if (appUpdateSettingsAvailable) {
+                smallSeparatorItem()
+                clickablePreferenceItem(R.string.notification_channel_app_updates) { id ->
+                    PreferenceViewWithCard(
+                        titleId = id,
+                        iconId = R.drawable.ic_arrow_downward_alt,
+                        summaryId = R.string.settings_app_updates_summary,
+                        isLast = true
+                    ) {
+                        onNavigateTo(SettingsScreenRouter.AppUpdates.route)
+                    }
                 }
             }
             largeSeparatorItem()
