@@ -94,9 +94,13 @@ class IconCartesianMarker(
             // Reuses the same selection algorithm an axis would use to decide which labels fit,
             // so icons are skipped the same way labels used to be when there isn't room for all
             // of them (e.g. on a narrow screen with many hourly values).
+            val unitsPerPixel = ranges.xStep / layerDimensions.xSpacing
+            val visibleStart = ranges.minX + (scroll * layoutDirectionMultiplier - layerDimensions.startPadding) *
+                unitsPerPixel
+            val visibleEnd = visibleStart + layerBounds.width * unitsPerPixel
             val selectedValues = itemPlacer.getLabelValues(
                 context = context,
-                visibleXRange = ranges.minX..ranges.maxX,
+                visibleXRange = visibleStart..visibleEnd,
                 fullXRange = ranges.minX..ranges.maxX,
                 maxLabelWidth = iconSizePx
             )
@@ -104,7 +108,10 @@ class IconCartesianMarker(
             val top = (layerBounds.top - iconSizePx - verticalPadding.pixels).roundToInt()
 
             targets.forEach { target ->
-                if (selectedValues.none { it == target.x }) return@forEach
+                if (target.x !in selectedValues ||
+                    target.canvasX - iconSizePx / 2 < layerBounds.left ||
+                    target.canvasX + iconSizePx / 2 > layerBounds.right
+                ) return@forEach
                 val bitmap = iconProvider(target.x) ?: return@forEach
                 canvas.drawImageRect(
                     image = bitmap,
