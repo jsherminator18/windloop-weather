@@ -8,6 +8,7 @@
     <color name="colorTextSubtitle">@color/colorTextLight2nd</color>
 
     <color name="colorMainCardBackground">#1C1B1F</color>
+    <color name="colorPrecipitationTrend">#75CCF4</color>
 
     <color name="colorNotificationSecondary">@color/secondary_text_default_material_dark</color>
 

@@ -150,7 +150,7 @@ class HourlyTemperatureAdapter(
             mPolylineAndHistogramView.setTextColors(
                 activity.getThemeColor(R.attr.colorTitleText),
                 activity.getThemeColor(R.attr.colorBodyText),
-                activity.getThemeColor(R.attr.colorPrecipitationProbability)
+                itemView.context.getColor(R.color.colorPrecipitationTrend)
             )
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 0.2f else 0.5f)
             hourlyItem.contentDescription = talkBackBuilder.toString()
