@@ -393,6 +393,7 @@
     <string name="data_sources_daily_and_hourly_forecast">Daily and hourly forecast</string>
     <string name="data_sources_forecast_fallback">Forecast fallback</string>
     <string name="data_sources_on_device">Calculated on your device</string>
+    <string name="data_sources_radar_basemap">Radar base map</string>
     <!-- %s = Breezy Weather -->
     <string name="data_modified">This material has been modified from the original by %s mainly to compute or extrapolate missing data.</string>
     <string name="weather_message_data_refresh_failed">Data refresh failed</string>
