@@ -68,6 +68,16 @@ class DailyTemperatureAdapter(
     } else {
         emptyList()
     }
+    private val precipitationTrends = if (showPrecipitationProbability) {
+        buildDailyPrecipitationTrends(
+            location.weather!!.dailyForecast,
+            location.weather!!.hourlyForecast,
+            precipitationChances,
+            location.timeZone
+        )
+    } else {
+        emptyList()
+    }
     private var mHighestTemperature: Float? = null
     private var mLowestTemperature: Float? = null
 
@@ -167,11 +177,7 @@ class DailyTemperatureAdapter(
                 p?.takeIf { it.value > 0 }?.formatPercent(activity, UnitWidth.NARROW),
                 100f,
                 0f,
-                precipitationTrend = p?.let {
-                    (position - 1..position + 1).map { index ->
-                        precipitationChances.getOrNull(index)?.inPercent?.toFloat()?.coerceIn(0f, 100f)
-                    }
-                }
+                detailedPrecipitationTrend = precipitationTrends.getOrNull(position)
             )
             val themeColors = ThemeManager
                 .getInstance(itemView.context)

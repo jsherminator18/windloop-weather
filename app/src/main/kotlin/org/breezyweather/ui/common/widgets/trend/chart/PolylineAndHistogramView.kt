@@ -50,6 +50,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         isFilterBitmap = true
     }
     private val mPath = Path()
+    private val precipitationFillPath = Path()
     private val mShaderWrapper: DayNightShaderWrapper
 
     @Size(3)
@@ -62,7 +63,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
     private var mHighestPolylineValue: Float? = null
     private var mLowestPolylineValue: Float? = null
     private var mHistogramValue: Float? = null
-    private var precipitationTrend: List<Float?>? = null
+    private var precipitationTrend: List<PrecipitationTrendPoint>? = null
     private var mHistogramValueStr: String? = null
     private var mHighestHistogramValue: Float? = null
     private var mLowestHistogramValue: Float? = null
@@ -391,44 +392,57 @@ class PolylineAndHistogramView @JvmOverloads constructor(
 
     private fun drawPrecipitationTrend(canvas: Canvas) {
         val points = precipitationTrend ?: return
-        val current = points[1] ?: return
         val bottom = (measuredHeight - marginBottom).toFloat()
         val height = bottom - marginTop
         if (height <= 0f) return
 
-        val center = measuredWidth / 2f
-        val left = if (points[0] != null) getRTLCompactX(0f) else center
-        val right = if (points[2] != null) getRTLCompactX(measuredWidth.toFloat()) else center
-        val y = bottom - height * current / 100f
-        val leftY = points[0]?.let { bottom - height * ((it + current) / 200f) } ?: y
-        val rightY = points[2]?.let { bottom - height * ((it + current) / 200f) } ?: y
+        mPath.rewind()
+        precipitationFillPath.rewind()
+        var firstX: Float? = null
+        var lastX = 0f
+        for (point in points) {
+            val percent = point.percent
+            if (percent == null) {
+                firstX?.let { closePrecipitationFill(it, lastX, bottom) }
+                firstX = null
+                continue
+            }
+            val x = getRTLCompactX(point.fraction * measuredWidth)
+            val y = bottom - height * percent / 100f
+            if (firstX == null) {
+                firstX = x
+                mPath.moveTo(x, y)
+                // A zero-length line keeps isolated readings visible with the round stroke cap.
+                mPath.lineTo(x, y)
+                precipitationFillPath.moveTo(x, y)
+            } else {
+                mPath.lineTo(x, y)
+                precipitationFillPath.lineTo(x, y)
+            }
+            lastX = x
+        }
+        firstX?.let { closePrecipitationFill(it, lastX, bottom) }
 
-        mPath.reset()
-        mPath.moveTo(left, leftY)
-        mPath.lineTo(center, y)
-        mPath.lineTo(right, rightY)
         mPaint.apply {
             shader = null
             color = mHistogramTextColor
             alpha = (255 * mHistogramAlpha).toInt()
             style = Paint.Style.FILL
         }
-        mPath.lineTo(right, bottom)
-        mPath.lineTo(left, bottom)
-        mPath.close()
-        canvas.drawPath(mPath, mPaint)
+        canvas.drawPath(precipitationFillPath, mPaint)
 
         mPaint.apply {
             alpha = 255
             style = Paint.Style.STROKE
             strokeWidth = mChartLineWidth * 2f
         }
-        if (left == right) {
-            canvas.drawPoint(center, y, mPaint)
-        } else {
-            canvas.drawLine(left, leftY, center, y, mPaint)
-            canvas.drawLine(center, y, right, rightY, mPaint)
-        }
+        canvas.drawPath(mPath, mPaint)
+    }
+
+    private fun closePrecipitationFill(firstX: Float, lastX: Float, bottom: Float) {
+        precipitationFillPath.lineTo(lastX, bottom)
+        precipitationFillPath.lineTo(firstX, bottom)
+        precipitationFillPath.close()
     }
 
     private fun drawHistogram(canvas: Canvas) {
@@ -519,6 +533,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         secondaryHistogramValue: Float? = null,
         secondaryHistogramValueStr: String? = null,
         @Size(3) precipitationTrend: List<Float?>? = null,
+        detailedPrecipitationTrend: List<PrecipitationTrendPoint>? = null,
     ) {
         mHighPolylineValues = highPolylineValues
         mLowPolylineValues = lowPolylineValues
@@ -527,7 +542,15 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         mHighestPolylineValue = highestPolylineValue
         mLowestPolylineValue = lowestPolylineValue
         mHistogramValue = histogramValue
-        this.precipitationTrend = precipitationTrend
+        this.precipitationTrend = detailedPrecipitationTrend ?: precipitationTrend?.let { points ->
+            points[1]?.let { current ->
+                listOf(
+                    PrecipitationTrendPoint(0f, points[0]?.let { (it + current) / 2f }),
+                    PrecipitationTrendPoint(0.5f, current),
+                    PrecipitationTrendPoint(1f, points[2]?.let { (it + current) / 2f })
+                )
+            }
+        }
         mHistogramValueStr = histogramValueStr
         mHighestHistogramValue = highestHistogramValue
         mLowestHistogramValue = lowestHistogramValue
