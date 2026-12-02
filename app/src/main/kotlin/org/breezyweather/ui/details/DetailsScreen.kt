@@ -23,33 +23,36 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FloatingActionButtonMenu
+import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -68,12 +71,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -186,7 +193,17 @@ internal fun DailyWeatherScreen(
                             titleContentColor = forecastTextColor ?: MaterialTheme.colorScheme.onSurface
                         )
                     )
-                }
+                },
+                floatingActionButton = {
+                    location?.takeUnless { showOverview }?.let { loc ->
+                        DetailsDropdownMenu(
+                            location = loc,
+                            selectedChart = detailsUiState.selectedChart,
+                            setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) }
+                        )
+                    }
+                },
+                floatingActionButtonPosition = FabPosition.End
             ) { paddings ->
                 if (location != null && day != null) {
                     val layoutDirection = LocalLayoutDirection.current
@@ -224,13 +241,6 @@ internal fun DailyWeatherScreen(
                             todayIndex = location.weather?.todayIndex,
                             forecastTextColor = forecastTextColor
                         )
-                        if (!showOverview) {
-                            DetailsChartSelector(
-                                location = location,
-                                selectedChart = detailsUiState.selectedChart,
-                                onChartSelected = detailsViewModel::setSelectedChart
-                            )
-                        }
                         val backGestureExclusionHeight = with(LocalDensity.current) { 160.dp.toPx() }
                         Box(
                             modifier = Modifier
@@ -383,74 +393,89 @@ fun DailyPagerIndicator(
 }
 
 @Composable
-private fun DetailsChartSelector(
+fun DetailsDropdownMenu(
     location: Location,
     selectedChart: DetailScreen,
-    onChartSelected: (DetailScreen) -> Unit,
+    setSelectedChart: (DetailScreen) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val availableCharts = remember(location) { DetailScreen.toDetailScreenList(location) }
-    val primaryCharts = remember(availableCharts) {
-        listOf(DetailScreen.TAG_CONDITIONS, DetailScreen.TAG_WIND, DetailScreen.TAG_PRECIPITATION)
-            .filter { it in availableCharts }
+    val context = LocalContext.current
+    val detailScreenEntries = remember(location) {
+        DetailScreen.toDetailScreenList(location)
     }
-    val otherCharts = remember(availableCharts, primaryCharts) { availableCharts - primaryCharts }
-    val selectedCategory = if (selectedChart == DetailScreen.TAG_FEELS_LIKE) {
-        DetailScreen.TAG_CONDITIONS
-    } else {
-        selectedChart
-    }
-    var moreExpanded by remember { mutableStateOf(false) }
 
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = dimensionResource(R.dimen.normal_margin)),
-        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
+    val listState = rememberLazyListState()
+    val fabVisible by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
+
+    Box(
+        modifier = modifier
     ) {
-        primaryCharts.forEach { chart ->
-            FilterChip(
-                selected = chart == selectedCategory,
-                onClick = {
-                    if (chart != selectedCategory) onChartSelected(chart)
-                },
-                label = { Text(stringResource(chart.nameId)) }
-            )
-        }
-        if (otherCharts.isNotEmpty()) {
-            Box {
-                FilterChip(
-                    selected = selectedCategory in otherCharts,
-                    onClick = { moreExpanded = true },
-                    label = { Text(stringResource(R.string.action_more)) },
-                    trailingIcon = {
-                        Icon(
-                            imageVector = Icons.Filled.ArrowDropDown,
-                            contentDescription = null,
-                            modifier = Modifier.size(FilterChipDefaults.IconSize)
-                        )
-                    }
-                )
-                DropdownMenu(
-                    expanded = moreExpanded,
-                    onDismissRequest = { moreExpanded = false }
+        var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
+
+        BackHandler(fabMenuExpanded) { fabMenuExpanded = false }
+
+        FloatingActionButtonMenu(
+            modifier = Modifier.align(Alignment.BottomEnd),
+            expanded = fabMenuExpanded,
+            button = {
+                ToggleFloatingActionButton(
+                    modifier = Modifier
+                        .semantics {
+                            traversalIndex = -1f
+                            stateDescription = context.getString(
+                                if (fabMenuExpanded) R.string.label_expanded else R.string.label_collapsed
+                            )
+                            contentDescription = context.getString(R.string.action_toggle_data_type_menu)
+                        }.animateFloatingActionButton(
+                            visible = fabVisible || fabMenuExpanded,
+                            alignment = Alignment.BottomEnd
+                        ),
+                    checked = fabMenuExpanded,
+                    onCheckedChange = { fabMenuExpanded = !fabMenuExpanded }
                 ) {
-                    otherCharts.forEach { chart ->
-                        val isSelected = chart == selectedCategory
-                        DropdownMenuItem(
-                            text = { Text(stringResource(chart.nameId)) },
-                            onClick = {
-                                moreExpanded = false
-                                onChartSelected(chart)
-                            },
-                            modifier = Modifier.semantics { selected = isSelected },
-                            trailingIcon = if (isSelected) {
-                                { Icon(imageVector = Icons.Filled.Check, contentDescription = null) }
-                            } else {
-                                null
-                            }
-                        )
+                    val imageVector by remember(selectedChart.iconId, checkedProgress) {
+                        derivedStateOf {
+                            if (checkedProgress > 0.5f) R.drawable.ic_close else selectedChart.iconId
+                        }
                     }
+                    Icon(
+                        painter = painterResource(imageVector),
+                        contentDescription = null,
+                        modifier = Modifier.animateIcon({ checkedProgress })
+                    )
                 }
+            }
+        ) {
+            // Workaround until the missing spacing is fixed upstream
+            Spacer(modifier = Modifier.height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() * 2))
+            detailScreenEntries.forEachIndexed { i, item ->
+                FloatingActionButtonMenuItem(
+                    modifier = Modifier
+                        .semantics {
+                            isTraversalGroup = true
+                            // Add a custom a11y action to allow closing the menu when focusing
+                            // the last menu item, since the close button comes before the first
+                            // menu item in the traversal order.
+                            if (i == detailScreenEntries.size - 1) {
+                                customActions =
+                                    listOf(
+                                        CustomAccessibilityAction(
+                                            label = context.getString(R.string.action_close_menu),
+                                            action = {
+                                                fabMenuExpanded = false
+                                                true
+                                            }
+                                        )
+                                    )
+                            }
+                        },
+                    onClick = {
+                        setSelectedChart(item)
+                        fabMenuExpanded = false
+                    },
+                    icon = { Icon(painterResource(item.iconId), contentDescription = null) },
+                    text = { Text(text = item.getName(context)) }
+                )
             }
         }
     }

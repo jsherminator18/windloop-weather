@@ -326,8 +326,11 @@ internal fun DetailsChartList(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            horizontal = dimensionResource(R.dimen.normal_margin),
-            vertical = spacing
+            start = dimensionResource(R.dimen.normal_margin),
+            top = spacing,
+            end = dimensionResource(R.dimen.normal_margin),
+            // Keep the last card scrollable above the floating chart button.
+            bottom = 72.dp
         ),
         verticalArrangement = Arrangement.spacedBy(spacing)
     ) {
