@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <plurals name="notification_update_error">
-        <item quantity="one">%1$d update failed</item>
-        <item quantity="other">%1$d updates failed</item>
+        <item quantity="one">Weather refresh issue for %1$d location</item>
+        <item quantity="other">Weather refresh issues for %1$d locations</item>
     </plurals>
 </resources>
