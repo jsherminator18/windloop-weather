@@ -39,6 +39,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
+import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.density
 import org.breezyweather.common.extensions.getBlocksPerRow
@@ -73,7 +74,17 @@ internal fun DayForecastBackground(day: Daily, scrollOffset: Int) {
         ThemeManager.getInstance(context).weatherThemeDelegate.getWeatherView(context)
     }
     val weatherKind = if (settings.mainScreenBackgroundEnabled) {
-        WeatherViewController.getWeatherKind(day.day?.weatherCode ?: day.night?.weatherCode)
+        val clearSkyLabel = context.getString(R.string.common_weather_text_clear_sky)
+        val daytimeKind = WeatherViewController.getWeatherKind(
+            day.day?.weatherCode,
+            day.day?.weatherText,
+            clearSkyLabel
+        )
+        if (daytimeKind != WeatherView.WEATHER_KIND_NULL) {
+            daytimeKind
+        } else {
+            WeatherViewController.getWeatherKind(day.night?.weatherCode, day.night?.weatherText, clearSkyLabel)
+        }
     } else {
         WeatherView.WEATHER_KIND_NULL
     }
