@@ -79,11 +79,16 @@ class DailyTemperatureAdapter(
     } else {
         emptyList()
     }
+    private val hasPrecipitationOverlay = precipitationTrends.any { it != null }
     private var mHighestTemperature: Float? = null
     private var mLowestTemperature: Float? = null
 
     inner class ViewHolder(itemView: View) : AbsDailyTrendAdapter.ViewHolder(itemView) {
-        private val mPolylineAndHistogramView = PolylineAndHistogramView(itemView.context, hasTopPolylineLabel = true)
+        private val mPolylineAndHistogramView = PolylineAndHistogramView(
+            itemView.context,
+            hasTopPolylineLabel = true,
+            hasPrecipitationOverlay = hasPrecipitationOverlay
+        )
 
         init {
             dailyItem.chartItemView = mPolylineAndHistogramView

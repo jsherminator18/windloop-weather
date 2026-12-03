@@ -34,6 +34,7 @@ import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.fontScaleToApply
 import org.breezyweather.common.extensions.getTypefaceFromTextAppearance
 import org.breezyweather.ui.common.widgets.DayNightShaderWrapper
+import kotlin.math.ceil
 
 /**
  * Polyline and histogram view.
@@ -43,6 +44,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
     hasTopPolylineLabel: Boolean = false,
+    hasPrecipitationOverlay: Boolean = false,
 ) : AbsChartItemView(context, attrs, defStyleAttr) {
     private val mPaint = Paint().apply {
         strokeCap = Paint.Cap.ROUND
@@ -93,7 +95,9 @@ class PolylineAndHistogramView @JvmOverloads constructor(
     private var mHistogramTextColor = 0
     private var mHistogramAlpha = 0f
 
-    override val marginBottom: Int
+    private val temperatureLabelSpace: Int
+
+    private val histogramMarginBottom: Int
         get() = getContext().dpToPx(
             if (mSecondaryHistogramValueStr != null) {
                 MARGIN_BOTTOM_DIP + SECONDARY_HISTOGRAM_PILL_RESERVED_SPACE_DIP
@@ -101,6 +105,9 @@ class PolylineAndHistogramView @JvmOverloads constructor(
                 MARGIN_BOTTOM_DIP // Makes the histogram value the last element drawn
             }
         ).times(getContext().fontScaleToApply).toInt()
+
+    override val marginBottom: Int
+        get() = histogramMarginBottom + temperatureLabelSpace
 
     init {
         setTextColors(Color.BLACK, Color.DKGRAY, Color.GRAY)
@@ -121,6 +128,14 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         mSecondaryHistogramPaddingVertical = getContext().dpToPx(SECONDARY_HISTOGRAM_PILL_PADDING_VERTICAL_DIP).toInt()
         mSecondaryHistogramMarginBottom = getContext().dpToPx(SECONDARY_HISTOGRAM_PILL_MARGIN_BOTTOM_DIP).toInt()
         mPaint.typeface = getContext().getTypefaceFromTextAppearance(R.style.title_text)
+        mPaint.textSize = mPolylineTextSize.toFloat()
+        // Keep labels drawn beneath the coldest point clear of the 0% rain stroke.
+        temperatureLabelSpace = if (hasPrecipitationOverlay) {
+            val fontMetrics = mPaint.fontMetrics
+            ceil(fontMetrics.bottom - fontMetrics.top + mTextMargin + mChartLineWidth + context.dpToPx(3f)).toInt()
+        } else {
+            0
+        }
         mShaderWrapper = DayNightShaderWrapper(measuredWidth, measuredHeight)
         setShadowColors(Color.BLACK, Color.GRAY, true)
     }
@@ -171,7 +186,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
             measuredWidth / 2f,
             marginTop.toFloat(),
             measuredWidth / 2f,
-            (measuredHeight - marginBottom).toFloat(),
+            (measuredHeight - histogramMarginBottom).toFloat(),
             mPaint
         )
     }
@@ -381,7 +396,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
                 (measuredWidth / 2.0 - mHistogramWidth).toFloat(),
                 mSecondaryHistogramY.toFloat(),
                 (measuredWidth / 2.0 + mHistogramWidth).toFloat(),
-                (measuredHeight - marginBottom).toFloat()
+                (measuredHeight - histogramMarginBottom).toFloat()
             ),
             mHistogramWidth.toFloat(),
             mHistogramWidth.toFloat(),
@@ -392,7 +407,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
 
     private fun drawPrecipitationTrend(canvas: Canvas) {
         val points = precipitationTrend ?: return
-        val bottom = (measuredHeight - marginBottom).toFloat()
+        val bottom = (measuredHeight - histogramMarginBottom).toFloat()
         val height = bottom - marginTop
         if (height <= 0f) return
 
@@ -458,7 +473,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
                     (measuredWidth / 2.0 - mHistogramWidth).toFloat(),
                     mHistogramY.toFloat(),
                     (measuredWidth / 2.0 + mHistogramWidth).toFloat(),
-                    (measuredHeight - marginBottom).toFloat()
+                    (measuredHeight - histogramMarginBottom).toFloat()
                 ),
                 mHistogramWidth.toFloat(),
                 mHistogramWidth.toFloat(),
@@ -478,7 +493,8 @@ class PolylineAndHistogramView @JvmOverloads constructor(
             mHistogramValueStr ?: "",
             (measuredWidth / 2.0).toFloat(),
             (
-                (measuredHeight - marginBottom - mPaint.fontMetrics.top) + 2.0 * mTextMargin + mPolylineTextSize
+                (measuredHeight - histogramMarginBottom - mPaint.fontMetrics.top) + 2.0 * mTextMargin +
+                    mPolylineTextSize
                 ).toFloat(),
             mPaint
         )
@@ -630,7 +646,6 @@ class PolylineAndHistogramView @JvmOverloads constructor(
     }
 
     private fun computeCoordinates() {
-        val canvasHeight = (measuredHeight - marginTop - marginBottom).toFloat()
         if (mHighestPolylineValue != null && mLowestPolylineValue != null) {
             mHighPolylineValues?.let {
                 for (i in it.indices) {
@@ -638,7 +653,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
                         mHighPolylineY[i] = 0
                     } else {
                         mHighPolylineY[i] = computeSingleCoordinate(
-                            canvasHeight,
+                            measuredHeight - marginBottom,
                             it[i]!!,
                             mHighestPolylineValue!!,
                             mLowestPolylineValue!!
@@ -652,7 +667,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
                         mLowPolylineY[i] = 0
                     } else {
                         mLowPolylineY[i] = computeSingleCoordinate(
-                            canvasHeight,
+                            measuredHeight - marginBottom,
                             it[i]!!,
                             mHighestPolylineValue!!,
                             mLowestPolylineValue!!
@@ -663,7 +678,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         }
         if (mHistogramValue != null && mHighestHistogramValue != null && mLowestHistogramValue != null) {
             mHistogramY = computeSingleCoordinate(
-                canvasHeight,
+                measuredHeight - histogramMarginBottom,
                 mHistogramValue!!,
                 mHighestHistogramValue!!,
                 mLowestHistogramValue!!
@@ -671,7 +686,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         }
         if (mSecondaryHistogramValue != null && mHighestHistogramValue != null && mLowestHistogramValue != null) {
             mSecondaryHistogramY = computeSingleCoordinate(
-                canvasHeight,
+                measuredHeight - histogramMarginBottom,
                 mSecondaryHistogramValue!!,
                 mHighestHistogramValue!!,
                 mLowestHistogramValue!!
@@ -680,12 +695,13 @@ class PolylineAndHistogramView @JvmOverloads constructor(
     }
 
     private fun computeSingleCoordinate(
-        canvasHeight: Float,
+        bottom: Int,
         value: Float,
         max: Float,
         min: Float,
     ): Int {
-        return ((measuredHeight - marginBottom - (canvasHeight * (value - min) / (max - min)))).toInt()
+        val height = (bottom - marginTop).toFloat()
+        return (bottom - height * (value - min) / (max - min)).toInt()
     }
 
     private fun getRTLCompactX(x: Float): Float {

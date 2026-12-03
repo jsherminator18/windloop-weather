@@ -64,11 +64,13 @@ class HourlyTemperatureAdapter(
     } else {
         emptyList()
     }
+    private val hasPrecipitationOverlay = precipitationChances.any { it != null }
     private var mHighestTemperature: Float? = null
     private var mLowestTemperature: Float? = null
 
     inner class ViewHolder(itemView: View) : AbsHourlyTrendAdapter.ViewHolder(itemView) {
-        private val mPolylineAndHistogramView = PolylineAndHistogramView(itemView.context)
+        private val mPolylineAndHistogramView =
+            PolylineAndHistogramView(itemView.context, hasPrecipitationOverlay = hasPrecipitationOverlay)
 
         init {
             hourlyItem.chartItemView = mPolylineAndHistogramView
