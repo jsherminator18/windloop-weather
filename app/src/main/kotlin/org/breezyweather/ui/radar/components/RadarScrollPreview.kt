@@ -67,11 +67,15 @@ internal fun rememberRadarScrollPreview(
             var lastCaptureAt = -PREVIEW_CAPTURE_INTERVAL_MS
             var lastCapturedFrame: String? = null
             mapState.events.collect { event ->
-                if (event != MapEvent.Idle &&
-                    (event !is MapEvent.FrameRendered || event.stats?.mode != RenderStats.Mode.Full)
-                ) {
-                    return@collect
+                // A full frame can still be in the middle of placing or fading map labels.
+                val settled = when (event) {
+                    MapEvent.Idle -> true
+                    is MapEvent.FrameRendered -> event.stats?.let { stats ->
+                        stats.mode == RenderStats.Mode.Full && !stats.needsRepaint && !stats.placementChanged
+                    } == true
+                    else -> false
                 }
+                if (!settled) return@collect
                 val currentFrame = frame ?: return@collect
                 val returning = renderedAttachment != attachment
                 val now = SystemClock.elapsedRealtime()
@@ -91,7 +95,7 @@ internal fun rememberRadarScrollPreview(
                     preview = bitmap.asImageBitmap()
                     lastCapturedFrame = currentFrame
                 }
-                // A full frame has been reported even on devices that do not support copying it.
+                // The map has settled even on devices that do not support copying its surface.
                 renderedAttachment = attachment
             }
         }
