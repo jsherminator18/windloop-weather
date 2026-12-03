@@ -43,30 +43,7 @@ object WeatherViewController {
     }
 
     @WeatherKindRule
-    fun getWeatherKind(location: Location?): Int {
-        val current = location?.weather?.current ?: return WeatherView.WEATHER_KIND_NULL
-        return getWeatherKind(
-            current.weatherCode,
-            current.weatherText,
-            BreezyWeather.instance.getString(R.string.common_weather_text_clear_sky)
-        )
-    }
-
-    @WeatherKindRule
-    internal fun getWeatherKind(weatherCode: WeatherCode?, weatherText: String?, clearSkyLabel: String): Int {
-        // A missing provider code can be inferred from hourly data even when the provider says "Sunny".
-        if (weatherCode == null || weatherCode == WeatherCode.CLOUDY || weatherCode == WeatherCode.PARTLY_CLOUDY) {
-            val text = weatherText?.trim().orEmpty()
-            if (text.equals("Sunny", ignoreCase = true) ||
-                text.equals("Clear", ignoreCase = true) ||
-                text.equals("Clear sky", ignoreCase = true) ||
-                (text.isNotEmpty() && text.equals(clearSkyLabel, ignoreCase = true))
-            ) {
-                return WeatherView.WEATHER_KIND_CLEAR
-            }
-        }
-        return getWeatherKind(weatherCode)
-    }
+    fun getWeatherKind(location: Location?): Int = getWeatherKind(location?.weather?.current?.weatherCode)
 
     fun isDaylight(location: Location?): Boolean = location?.isDaylight ?: true
 
