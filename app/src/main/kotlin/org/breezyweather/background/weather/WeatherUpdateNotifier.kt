@@ -28,6 +28,7 @@ import org.breezyweather.common.extensions.cancelNotification
 import org.breezyweather.common.extensions.chop
 import org.breezyweather.common.extensions.notificationBuilder
 import org.breezyweather.common.extensions.notify
+import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.remoteviews.Notifications
 import org.breezyweather.ui.main.WeatherUpdateErrorsActivity
 
@@ -85,22 +86,28 @@ class WeatherUpdateNotifier(
     }
 
     /**
-     * Shows notification containing update entries that failed with action to open full log.
+     * Shows a notification for the affected locations that opens the full report.
      *
-     * @param failed Number of entries that failed to update.
-     * @param uri Uri for error log file containing all titles that failed.
+     * @param affectedLocations Distinct locations with refresh errors.
+     * @param uri URI for the refresh error report.
      */
-    fun showUpdateErrorNotification(failed: Int, uri: Uri?) {
-        if (failed == 0) {
+    fun showUpdateErrorNotification(affectedLocations: List<Location>, uri: Uri?) {
+        if (affectedLocations.isEmpty()) {
             return
         }
 
+        val affected = affectedLocations.singleOrNull()?.getPlace(context)
+            ?: context.resources.getQuantityString(
+                R.plurals.notification_update_error,
+                affectedLocations.size,
+                affectedLocations.size
+            )
         context.notify(
             Notifications.ID_WEATHER_ERROR,
             Notifications.CHANNEL_BACKGROUND
         ) {
-            setContentTitle(context.resources.getQuantityString(R.plurals.notification_update_error, failed, failed))
-            setContentText(context.getString(R.string.action_show_errors))
+            setContentTitle(context.getString(R.string.notification_weather_update_incomplete))
+            setContentText(context.getString(R.string.notification_weather_update_incomplete_details, affected))
             setSmallIcon(R.drawable.ic_running_in_background)
 
             setAutoCancel(true)

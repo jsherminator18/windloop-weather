@@ -345,7 +345,7 @@ class WeatherUpdateJob @AssistedInject constructor(
         if (failedUpdates.isNotEmpty()) {
             val errorFile = writeErrorFile(failedUpdates)
             notifier.showUpdateErrorNotification(
-                failedUpdates.groupBy { it.first }.size,
+                failedUpdates.map { it.first }.distinctBy { it.formattedId },
                 errorFile?.getUriCompat(context)
             )
         }
