@@ -25,11 +25,19 @@ val windloopVersionCode = providers.environmentVariable("WINDLOOP_VERSION_CODE")
     requireNotNull(it.toIntOrNull()?.takeIf { code -> code in 60205..2100000000 }) { "Invalid Windloop version code" }
 }
 val windloopStable = windloopChannel == "stable"
-val windloopVersion = "6.2.4"
-val firstSignedBetaCode = 60207
+val windloopVersion = "6.2.5"
+val firstBetaCodeByVersion = mapOf(
+    "6.2.4" to 60207,
+    "6.2.5" to 60217
+)
 val windloopVersionName = if (!windloopStable && windloopVersionCode != null) {
-    require(windloopVersionCode >= firstSignedBetaCode) { "Invalid Windloop beta version code" }
-    "$windloopVersion-beta.${windloopVersionCode - firstSignedBetaCode + 1}"
+    val firstBetaCode = requireNotNull(firstBetaCodeByVersion[windloopVersion]) {
+        "Set the first beta version code for Windloop $windloopVersion."
+    }
+    require(windloopVersionCode >= firstBetaCode) {
+        "Windloop $windloopVersion beta requires version code $firstBetaCode or higher."
+    }
+    "$windloopVersion-beta.${windloopVersionCode - firstBetaCode + 1}"
 } else {
     windloopVersion
 }

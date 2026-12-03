@@ -39,6 +39,8 @@ gh secret set WINDLOOP_KEYSTORE_PASSWORD --repo jsherminator18/windloop-weather
 
 Tag a tested commit on the appropriate branch and push the tag. Use an Android version code higher than the last release in that channel. The release title uses the version shown in the app. GitHub Actions publishes the signed APK and a SHA-256 checksum. A new beta replaces the previous beta on Releases. [Public releases](https://github.com/jsherminator18/windloop-weather/releases)
 
+When beta development starts for a new app version, update `windloopVersion` in `app/build.gradle.kts` and add that version’s first beta tag code to `firstBetaCodeByVersion`. For example, `windloop-beta-60217` starts `6.2.5-beta.1` and `windloop-beta-60218` builds `6.2.5-beta.2`. Keep the same starting code for later builds of that app version. Android continues to use the increasing numeric code from the tag for updates.
+
 ## Bring in upstream updates
 
 1. Add the upstream remote once with `git remote add upstream https://github.com/breezy-weather/breezy-weather.git`.
