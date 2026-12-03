@@ -664,6 +664,7 @@ private fun getHourlyListByHalfDay(
  * Helps complete a half day with information from hourly list.
  * Mainly used by providers which don’t provide half days but only full days.
  * Currently helps completing:
+ * - Weather condition (daily first, with an hourly fallback)
  * - Temperature (temperature, apparent, windChill and wetBulb)
  * - Precipitation (if Precipitation or Precipitation.total is null)
  * - PrecipitationProbability (if PrecipitationProbability or PrecipitationProbability.total is null)
@@ -672,14 +673,14 @@ private fun getHourlyListByHalfDay(
  * @param initialHalfDay the half day to be completed or null
  * @param halfDayHourlyList a List<Hourly> with only hourlys from 06:00 to 17:59 for day, and 18:00 to 05:59 for night
  * @param isDay true if you want day, false if you want night
- * @return a new List<Daily>, the initial dailyList passed as 1st parameter can be freed after
+ * @return the completed half-day forecast
  */
 private fun completeHalfDayFromHourlyList(
     initialHalfDay: HalfDay? = null,
     halfDayHourlyList: List<Hourly>? = null,
     isDay: Boolean,
 ): HalfDay? {
-    if (halfDayHourlyList.isNullOrEmpty()) return initialHalfDay
+    if (halfDayHourlyList.isNullOrEmpty()) return initialHalfDay?.withConditionCode(initialHalfDay.weatherCode)
 
     val newHalfDay = initialHalfDay ?: HalfDay()
 
@@ -735,18 +736,36 @@ private fun completeHalfDayFromHourlyList(
         initialWind
     }
 
-    // The daily condition comes from the provider's daily forecast.
-    val weatherText = newHalfDay.weatherText?.takeIf { it.isNotBlank() }
-        ?: newHalfDay.weatherCode?.let { WeatherViewController.getWeatherText(it) }
+    val weatherCode = newHalfDay.weatherCode ?: if (
+        newHalfDay.weatherText.isNullOrBlank() && newHalfDay.weatherSummary.isNullOrBlank()
+    ) {
+        getHalfDayWeatherCodeFromHourlyList(
+            halfDayHourlyList,
+            totalPrecipitation,
+            maxPrecipitationProbability,
+            maxWind,
+            getHalfDayCloudCoverFromHourlyList(halfDayHourlyList),
+            getHalfDayAvgVisibilityFromHourlyList(halfDayHourlyList)
+        )
+    } else {
+        null
+    }
 
-    return newHalfDay.copy(
-        weatherText = weatherText,
-        weatherSummary = newHalfDay.weatherSummary?.takeIf { it.isNotBlank() } ?: weatherText,
+    return newHalfDay.withConditionCode(weatherCode).copy(
         temperature = extremeTemperature,
         precipitation = totalPrecipitation,
         precipitationProbability = maxPrecipitationProbability,
         precipitationDuration = precipitationDuration,
         wind = maxWind
+    )
+}
+
+private fun HalfDay.withConditionCode(code: WeatherCode?): HalfDay {
+    val headline = code?.let(WeatherViewController::getWeatherText) ?: weatherText?.takeIf { it.isNotBlank() }
+    return copy(
+        weatherCode = code,
+        weatherText = headline,
+        weatherSummary = weatherSummary?.takeIf { it.isNotBlank() && it != weatherText } ?: headline
     )
 }
 
@@ -1029,6 +1048,20 @@ private fun getHalfDayWindFromHourlyList(
             gusts = maxWindGusts
         )
     }
+}
+
+private fun getHalfDayCloudCoverFromHourlyList(
+    halfDayHourlyList: List<Hourly>,
+): Ratio? {
+    // average() would return NaN when called for an empty list
+    return halfDayHourlyList.mapNotNull { it.cloudCover?.value }.takeIf { it.isNotEmpty() }?.average()?.permille
+}
+
+private fun getHalfDayAvgVisibilityFromHourlyList(
+    halfDayHourlyList: List<Hourly>,
+): Distance? {
+    // average() would return NaN when called for an empty list
+    return halfDayHourlyList.mapNotNull { it.visibility?.inMeters }.takeIf { it.isNotEmpty() }?.average()?.meters
 }
 
 /**

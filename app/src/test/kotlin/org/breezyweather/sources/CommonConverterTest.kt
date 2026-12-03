@@ -4,11 +4,16 @@ import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.HalfDay
 import breezyweather.domain.weather.model.Hourly
+import breezyweather.domain.weather.model.Precipitation
 import breezyweather.domain.weather.model.Temperature
 import breezyweather.domain.weather.reference.WeatherCode
 import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockkObject
 import kotlinx.coroutines.test.runTest
 import org.breezyweather.domain.weather.model.overviewCondition
+import org.breezyweather.ui.theme.weatherView.WeatherViewController
+import org.breezyweather.unit.precipitation.Precipitation.Companion.millimeters
 import org.breezyweather.unit.temperature.Temperature.Companion.celsius
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -28,32 +33,66 @@ class CommonConverterTest {
     }
 
     @Test
-    fun `hourly conditions do not replace missing daily conditions`() {
+    fun `hourly conditions do not replace a daily headline`() = mockkObject(WeatherViewController) {
+        every { WeatherViewController.getWeatherText(WeatherCode.CLOUDY) } returns "Cloudy"
+        val completed = completeForecast(day = HalfDay(weatherText = "Sunny"))
+
+        completed.day?.temperature?.temperature shouldBe 10.0.celsius
+        completed.overviewCondition?.weatherText shouldBe "Sunny"
+        completed.overviewCondition?.weatherCode shouldBe null
+        completed.night?.weatherCode shouldBe WeatherCode.CLOUDY
+    }
+
+    @Test
+    fun `daily code supplies the headline even without hourly data`() = mockkObject(WeatherViewController) {
+        every { WeatherViewController.getWeatherText(WeatherCode.CLEAR) } returns "Clear sky"
+        every { WeatherViewController.getWeatherText(WeatherCode.CLOUDY) } returns "Cloudy"
+        val completed = completeForecast(
+            day = HalfDay(
+                weatherCode = WeatherCode.CLEAR,
+                weatherText = "Cloudy",
+                weatherSummary = "Dry with light winds"
+            ),
+            includeHourlyForecast = false
+        )
+
+        completed.overviewCondition?.weatherCode shouldBe WeatherCode.CLEAR
+        completed.overviewCondition?.weatherText shouldBe "Clear sky"
+        completed.day?.weatherSummary shouldBe "Dry with light winds"
+    }
+
+    @Test
+    fun `hourly fallback supplies both the code and headline when daily conditions are missing`() =
+        mockkObject(WeatherViewController) {
+            every { WeatherViewController.getWeatherText(WeatherCode.CLOUDY) } returns "Cloudy"
+            val completed = completeForecast(day = null)
+
+            completed.overviewCondition?.weatherCode shouldBe WeatherCode.CLOUDY
+            completed.overviewCondition?.weatherText shouldBe "Cloudy"
+        }
+
+    private fun completeForecast(day: HalfDay?, includeHourlyForecast: Boolean = true): Daily {
         val daily = Daily(
             date = Date.from(Instant.parse("2026-12-03T00:00:00Z")),
-            day = HalfDay(weatherText = "Sunny"),
+            day = day,
             night = HalfDay(weatherText = "Cloudy", weatherCode = WeatherCode.CLOUDY)
         )
         val hourly = Hourly(
             date = Date.from(Instant.parse("2026-12-03T12:00:00Z")),
             weatherText = "Cloudy",
             weatherCode = WeatherCode.CLOUDY,
-            temperature = Temperature(temperature = 10.0.celsius)
+            temperature = Temperature(temperature = 10.0.celsius),
+            precipitation = Precipitation(total = 0.0.millimeters)
         )
 
-        val completed = completeDailyListFromHourlyList(
+        return completeDailyListFromHourlyList(
             dailyList = listOf(daily),
-            hourlyList = listOf(hourly),
+            hourlyList = if (includeHourlyForecast) listOf(hourly) else emptyList(),
             hourlyAirQuality = emptyMap(),
             hourlyPollen = emptyMap(),
             hourlySunshine = emptyMap(),
             currentPollen = null,
             location = Location()
         ).single()
-
-        completed.day?.temperature?.temperature shouldBe 10.0.celsius
-        completed.overviewCondition?.weatherText shouldBe "Sunny"
-        completed.overviewCondition?.weatherCode shouldBe null
-        completed.night?.weatherCode shouldBe WeatherCode.CLOUDY
     }
 }
