@@ -54,9 +54,13 @@ import org.breezyweather.ui.settings.preference.smallSeparatorItem
 
 internal val appUpdateSettingsAvailable: Boolean
     get() = BreezyWeather.instance.isGitHubUpdateCheckerEnabled ||
-        (BuildConfig.RELEASES_LINK.isNotEmpty() &&
-            (!BuildConfig.RELEASES_LINK.contains("breezy", ignoreCase = true) ||
-                BreezyWeather.instance.isSignedByBreezy || BreezyWeather.instance.debugMode))
+        (
+            BuildConfig.RELEASES_LINK.isNotEmpty() &&
+                (
+                    !BuildConfig.RELEASES_LINK.contains("breezy", ignoreCase = true) ||
+                        BreezyWeather.instance.isSignedByBreezy || BreezyWeather.instance.debugMode
+                    )
+            )
 
 @Composable
 internal fun AppUpdatesSettingsScreen(
@@ -119,7 +123,9 @@ internal fun AppUpdatesSettingsScreen(
                                             if (betaVersion == null) {
                                                 uriHandler.openUri(result.release.releaseLink)
                                             } else {
-                                                context.startActivity(BetaAppUpdate.activityIntent(context, betaVersion))
+                                                context.startActivity(
+                                                    BetaAppUpdate.activityIntent(context, betaVersion)
+                                                )
                                             }
                                         }
                                     }

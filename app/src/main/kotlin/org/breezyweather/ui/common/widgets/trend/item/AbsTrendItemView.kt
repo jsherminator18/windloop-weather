@@ -94,7 +94,9 @@ abstract class AbsTrendItemView @JvmOverloads constructor(
             windArrowPaint.color = color
             windArrowPaint.getTextBounds(text, 0, 1, windArrowBounds)
             canvas.drawText(
-                text, 0, 1,
+                text,
+                0,
+                1,
                 arrowX - windArrowBounds.exactCenterX(),
                 arrowY - windArrowBounds.exactCenterY(),
                 windArrowPaint

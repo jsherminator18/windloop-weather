@@ -158,7 +158,13 @@ fun DetailsHumidity(
             DetailsChartCard(title = stringResource(R.string.dew_point)) {
                 DewPointHeader(location, daily, activeDewPointItem, defaultDewPointValue, temperatureUnit)
                 DetailsChart(mappedDewPointValues.size) {
-                    DewPointChart(location, mappedDewPointValues, daily, temperatureUnit, dewPointMarkerVisibilityListener)
+                    DewPointChart(
+                        location,
+                        mappedDewPointValues,
+                        daily,
+                        temperatureUnit,
+                        dewPointMarkerVisibilityListener
+                    )
                 }
             }
         }

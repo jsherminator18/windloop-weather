@@ -111,7 +111,9 @@ class IconCartesianMarker(
                 if (target.x !in selectedValues ||
                     target.canvasX - iconSizePx / 2 < layerBounds.left ||
                     target.canvasX + iconSizePx / 2 > layerBounds.right
-                ) return@forEach
+                ) {
+                    return@forEach
+                }
                 val bitmap = iconProvider(target.x) ?: return@forEach
                 canvas.drawImageRect(
                     image = bitmap,
