@@ -30,6 +30,7 @@ import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.getCalendarMonth
 import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.options.appearance.DetailScreen
+import org.breezyweather.domain.weather.model.WindTrendLabel
 import org.breezyweather.domain.weather.model.getContentDescription
 import org.breezyweather.domain.weather.model.getTrendLabel
 import org.breezyweather.ui.common.widgets.trend.TrendRecyclerView
@@ -96,8 +97,8 @@ class DailyTemperatureAdapter(
             val dayWindLabel = dayWindLabels[position]
             val nightWindLabel = nightWindLabels[position]
             dailyItem.setWindLabels(
-                if (hasDayWindLabels) dayWindLabel.orEmpty() else null,
-                if (hasNightWindLabels) nightWindLabel.orEmpty() else null
+                if (hasDayWindLabels) (dayWindLabel ?: WindTrendLabel.Empty) else null,
+                if (hasNightWindLabels) (nightWindLabel ?: WindTrendLabel.Empty) else null
             )
             daily.day?.let { day ->
                 talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))

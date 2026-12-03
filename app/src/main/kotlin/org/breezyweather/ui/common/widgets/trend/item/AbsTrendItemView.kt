@@ -18,16 +18,19 @@ package org.breezyweather.ui.common.widgets.trend.item
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.util.AttributeSet
+import android.util.SparseArray
 import android.view.ViewGroup
 import androidx.annotation.ColorInt
+import androidx.appcompat.content.res.AppCompatResources
 import org.breezyweather.R
 import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.getTypefaceFromTextAppearance
+import org.breezyweather.domain.weather.model.WindTrendLabel
 import org.breezyweather.ui.common.widgets.trend.chart.AbsChartItemView
+import kotlin.math.roundToInt
 
 abstract class AbsTrendItemView @JvmOverloads constructor(
     context: Context,
@@ -46,67 +49,48 @@ abstract class AbsTrendItemView @JvmOverloads constructor(
             typeface = context.getTypefaceFromTextAppearance(R.style.subtitle_text)
         }
     }
-    private val windArrowPaint by lazy {
-        Paint(windLabelPaint).apply {
-            textAlign = Paint.Align.LEFT
-            textSize *= 0.82f
-        }
-    }
-    private val windArrowBounds = Rect()
-    private val windRingPaint by lazy {
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = context.dpToPx(1f)
-        }
-    }
+    private val windArrows = SparseArray<Drawable>()
 
     protected val windLabelHeight: Float
         get() = windLabelPaint.fontMetrics.run { bottom - top + context.dpToPx(2f) }
 
-    protected fun drawWindLabel(canvas: Canvas, text: String?, top: Float, @ColorInt color: Int) {
-        if (text.isNullOrEmpty()) return
+    internal fun drawWindLabel(canvas: Canvas, label: WindTrendLabel?, top: Float, @ColorInt color: Int) {
+        if (label == null || label == WindTrendLabel.Empty) return
         val availableWidth = width - context.dpToPx(4f)
         if (availableWidth <= 0f) return
 
-        // Forecast wind labels start with a Unicode arrow when a direction is available.
-        val hasArrow = text.first() in '\u2190'..'\u2199' || text.first() == '\u27F3'
-        val speed = if (hasArrow) text.substringAfter(' ', "") else text
+        val arrow = label.arrowRes?.let { id ->
+            windArrows[id] ?: AppCompatResources.getDrawable(context, id)?.mutate()?.also { windArrows.put(id, it) }
+        }
+        val speed = label.speed.orEmpty()
         val paint = windLabelPaint
         paint.color = color
         paint.textScaleX = 1f
 
-        val diameter = if (hasArrow) minOf(paint.textSize * 1.18f, availableWidth) else 0f
-        val gap = if (hasArrow && speed.isNotEmpty()) minOf(context.dpToPx(3f), availableWidth - diameter) else 0f
+        val iconSize = if (arrow != null) minOf(paint.textSize * 1.28f, availableWidth) else 0f
+        val gap = if (arrow != null && speed.isNotEmpty()) minOf(context.dpToPx(2f), availableWidth - iconSize) else 0f
         val speedWidth = paint.measureText(speed)
-        val fittedSpeedWidth = minOf(speedWidth, availableWidth - diameter - gap)
+        val fittedSpeedWidth = minOf(speedWidth, availableWidth - iconSize - gap)
         val startToEnd = if (layoutDirection == LAYOUT_DIRECTION_RTL) -1f else 1f
         val center = width / 2f
+        val metrics = paint.fontMetrics
+        val baseline = top - metrics.top
 
-        if (hasArrow) {
-            val arrowX = center - startToEnd * (gap + fittedSpeedWidth) / 2f
-            val metrics = paint.fontMetrics
-            val arrowY = top - metrics.top + (metrics.ascent + metrics.descent) / 2f
-            windRingPaint.color = color
-            windRingPaint.alpha = Color.alpha(color) * 3 / 4
-            val radius = (diameter - windRingPaint.strokeWidth) / 2f
-            if (radius > 0f) canvas.drawCircle(arrowX, arrowY, radius, windRingPaint)
-
-            windArrowPaint.color = color
-            windArrowPaint.getTextBounds(text, 0, 1, windArrowBounds)
-            canvas.drawText(
-                text,
-                0,
-                1,
-                arrowX - windArrowBounds.exactCenterX(),
-                arrowY - windArrowBounds.exactCenterY(),
-                windArrowPaint
-            )
+        if (arrow != null) {
+            val iconX = center - startToEnd * (gap + fittedSpeedWidth) / 2f
+            val iconY = baseline + (metrics.ascent + metrics.descent) / 2f
+            val left = (iconX - iconSize / 2f).roundToInt()
+            val iconTop = (iconY - iconSize / 2f).roundToInt()
+            val size = iconSize.roundToInt()
+            arrow.setTint(color)
+            arrow.setBounds(left, iconTop, left + size, iconTop + size)
+            arrow.draw(canvas)
         }
 
         if (fittedSpeedWidth > 0f) {
             paint.textScaleX = fittedSpeedWidth / speedWidth
-            val speedX = center + startToEnd * (diameter + gap) / 2f
-            canvas.drawText(speed, speedX, top - paint.fontMetrics.top, paint)
+            val speedX = center + startToEnd * (iconSize + gap) / 2f
+            canvas.drawText(speed, speedX, baseline, paint)
         }
     }
 }

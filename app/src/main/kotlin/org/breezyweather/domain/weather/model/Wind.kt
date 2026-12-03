@@ -128,10 +128,18 @@ fun Wind.getShortDescription(context: Context): String? {
     return builder.toString().ifEmpty { null }
 }
 
-fun Wind.getTrendLabel(context: Context): String? = listOfNotNull(
-    arrow,
-    speed?.formatMeasure(context, valueWidth = UnitWidth.NARROW, unitWidth = UnitWidth.NARROW)
-).joinToString(" ").ifEmpty { null }
+internal data class WindTrendLabel(@DrawableRes val arrowRes: Int?, val speed: String?) {
+    companion object {
+        val Empty = WindTrendLabel(null, null)
+    }
+}
+
+internal fun Wind.getTrendLabel(context: Context): WindTrendLabel? {
+    val arrowRes = drawableArrow
+    val speedText = speed?.formatMeasure(context, valueWidth = UnitWidth.NARROW, unitWidth = UnitWidth.NARROW)
+    if (arrowRes == null && speedText.isNullOrEmpty()) return null
+    return WindTrendLabel(arrowRes, speedText)
+}
 
 fun Wind.getContentDescription(
     context: Context,

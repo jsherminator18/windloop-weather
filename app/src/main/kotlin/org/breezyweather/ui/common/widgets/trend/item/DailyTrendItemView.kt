@@ -28,6 +28,7 @@ import org.breezyweather.R
 import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.fontScaleToApply
 import org.breezyweather.common.extensions.getTypefaceFromTextAppearance
+import org.breezyweather.domain.weather.model.WindTrendLabel
 import org.breezyweather.ui.common.widgets.trend.TrendRecyclerView
 import org.breezyweather.ui.common.widgets.trend.chart.AbsChartItemView
 import kotlin.math.roundToInt
@@ -52,8 +53,8 @@ class DailyTrendItemView @JvmOverloads constructor(
     }
     private var mWeekText: String? = null
     private var mDateText: String? = null
-    private var dayWindLabel: String? = null
-    private var nightWindLabel: String? = null
+    private var dayWindLabel: WindTrendLabel? = null
+    private var nightWindLabel: WindTrendLabel? = null
     private var dayWindLabelTop = 0f
     private var nightWindLabelTop = 0f
 
@@ -202,7 +203,7 @@ class DailyTrendItemView @JvmOverloads constructor(
         drawWindLabel(canvas, nightWindLabel, nightWindLabelTop, mSubTitleColor)
     }
 
-    fun setWindLabels(day: String?, night: String?) {
+    internal fun setWindLabels(day: WindTrendLabel?, night: WindTrendLabel?) {
         val needsLayout = (dayWindLabel == null) != (day == null) || (nightWindLabel == null) != (night == null)
         dayWindLabel = day
         nightWindLabel = night
