@@ -53,6 +53,7 @@ import breezyweather.domain.weather.reference.WeatherCode
 import breezyweather.domain.weather.wrappers.AirQualityWrapper
 import breezyweather.domain.weather.wrappers.CurrentWrapper
 import breezyweather.domain.weather.wrappers.DailyWrapper
+import breezyweather.domain.weather.wrappers.HalfDayWrapper
 import breezyweather.domain.weather.wrappers.HourlyWrapper
 import breezyweather.domain.weather.wrappers.PollenWrapper
 import breezyweather.domain.weather.wrappers.TemperatureWrapper
@@ -178,6 +179,7 @@ class OpenMeteoService @Inject constructor(
             SourceFeature.CURRENT in requestedFeatures
         ) {
             val daily = arrayOf(
+                "weather_code",
                 "temperature_2m_max",
                 "temperature_2m_min",
                 "apparent_temperature_max",
@@ -342,7 +344,7 @@ class OpenMeteoService @Inject constructor(
         ) { weatherResult: OpenMeteoWeatherResult, airQualityResult: OpenMeteoAirQualityResult ->
             WeatherWrapper(
                 dailyForecast = if (SourceFeature.FORECAST in requestedFeatures) {
-                    getDailyList(weatherResult.daily, location)
+                    getDailyList(context, weatherResult.daily, location)
                 } else {
                     null
                 },
@@ -404,6 +406,7 @@ class OpenMeteoService @Inject constructor(
     }
 
     private fun getDailyList(
+        context: Context,
         dailyResult: OpenMeteoWeatherDaily?,
         location: Location,
     ): List<DailyWrapper>? {
@@ -419,6 +422,10 @@ class OpenMeteoService @Inject constructor(
                 }.time
             val daily = DailyWrapper(
                 date = theDayWithDstFixed,
+                // Open-Meteo supplies one condition for the whole date.
+                day = dailyResult.weatherCode?.getOrNull(i)?.let {
+                    HalfDayWrapper(weatherText = getWeatherText(context, it), weatherCode = getWeatherCode(it))
+                },
                 uV = UV(index = dailyResult.uvIndexMax?.getOrNull(i)),
                 sunshineDuration = dailyResult.sunshineDuration?.getOrNull(i)?.seconds,
                 relativeHumidity = DailyRelativeHumidity(

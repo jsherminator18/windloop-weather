@@ -50,6 +50,7 @@ import org.breezyweather.common.options.appearance.DetailScreen
 import org.breezyweather.common.source.PollenIndexSource
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.getHourlyForecastForDay
+import org.breezyweather.domain.weather.model.overviewCondition
 import org.breezyweather.ui.main.adapters.main.MainAdapter
 import org.breezyweather.ui.main.adapters.main.ViewType
 import org.breezyweather.ui.main.adapters.main.holder.AbstractMainCardViewHolder
@@ -73,7 +74,7 @@ internal fun DayForecastBackground(day: Daily, scrollOffset: Int) {
         ThemeManager.getInstance(context).weatherThemeDelegate.getWeatherView(context)
     }
     val weatherKind = if (settings.mainScreenBackgroundEnabled) {
-        WeatherViewController.getWeatherKind(day.day?.weatherCode ?: day.night?.weatherCode)
+        WeatherViewController.getWeatherKind(day.overviewCondition?.weatherCode)
     } else {
         WeatherView.WEATHER_KIND_NULL
     }

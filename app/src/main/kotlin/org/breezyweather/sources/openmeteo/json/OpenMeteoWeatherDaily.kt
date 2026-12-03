@@ -43,4 +43,5 @@ data class OpenMeteoWeatherDaily(
     @SerialName("visibility_mean") val visibilityMean: Array<Double?>?,
     @SerialName("visibility_max") val visibilityMax: Array<Double?>?,
     @SerialName("visibility_min") val visibilityMin: Array<Double?>?,
+    @SerialName("weather_code") val weatherCode: Array<Int?>? = null,
 )

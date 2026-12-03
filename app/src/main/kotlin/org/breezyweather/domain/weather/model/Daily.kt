@@ -19,6 +19,7 @@ package org.breezyweather.domain.weather.model
 import android.content.Context
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
+import breezyweather.domain.weather.model.HalfDay
 import org.breezyweather.R
 import org.breezyweather.common.extensions.capitalize
 import org.breezyweather.common.extensions.currentLocale
@@ -29,6 +30,9 @@ import org.breezyweather.common.extensions.getWeek
 import org.breezyweather.unit.temperature.TemperatureUnit
 import java.util.Calendar
 import kotlin.time.Duration.Companion.days
+
+internal val Daily.overviewCondition: HalfDay?
+    get() = day?.takeIf { it.weatherCode != null || !it.weatherText.isNullOrBlank() } ?: night
 
 /**
  * Shows one of the following valid label:

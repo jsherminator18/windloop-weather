@@ -33,6 +33,7 @@ import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.getTemperatureRangeSummary
+import org.breezyweather.domain.weather.model.overviewCondition
 import org.breezyweather.ui.common.widgets.NumberAnimTextView
 import org.breezyweather.ui.main.widgets.TextRelativeClock
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
@@ -83,7 +84,7 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
         val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
         val day = forecastDay
         val weatherText = if (day != null) {
-            day.day?.weatherText ?: day.night?.weatherText
+            day.overviewCondition?.weatherText?.takeIf { it.isNotBlank() }
                 ?: context.getString(R.string.chart_no_daily_data).takeIf { day.day == null && day.night == null }
         } else {
             location.weather?.current?.weatherText
