@@ -44,7 +44,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
     hasTopPolylineLabel: Boolean = false,
-    hasPrecipitationOverlay: Boolean = false,
+    private val hasPrecipitationOverlay: Boolean = false,
 ) : AbsChartItemView(context, attrs, defStyleAttr) {
     private val mPaint = Paint().apply {
         strokeCap = Paint.Cap.ROUND
@@ -98,12 +98,11 @@ class PolylineAndHistogramView @JvmOverloads constructor(
     private var mHistogramAlpha = 0f
 
     private val temperatureLabelSpace: Int
-    private val compactPrecipitationLabel = hasTopPolylineLabel && hasPrecipitationOverlay
     private val compactHistogramMarginBottom: Int
     private val histogramLabelGap: Int
 
     private val histogramMarginBottom: Int
-        get() = if (compactPrecipitationLabel && mSecondaryHistogramValueStr == null) {
+        get() = if (hasPrecipitationOverlay && mSecondaryHistogramValueStr == null) {
             compactHistogramMarginBottom
         } else {
             getContext().dpToPx(
@@ -137,7 +136,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         mSecondaryHistogramPaddingVertical = getContext().dpToPx(SECONDARY_HISTOGRAM_PILL_PADDING_VERTICAL_DIP).toInt()
         mSecondaryHistogramMarginBottom = getContext().dpToPx(SECONDARY_HISTOGRAM_PILL_MARGIN_BOTTOM_DIP).toInt()
         mPaint.typeface = getContext().getTypefaceFromTextAppearance(R.style.title_text)
-        histogramLabelGap = if (compactPrecipitationLabel) {
+        histogramLabelGap = if (hasPrecipitationOverlay) {
             mChartLineWidth + mTextMargin
         } else {
             2 * mTextMargin + mPolylineTextSize
