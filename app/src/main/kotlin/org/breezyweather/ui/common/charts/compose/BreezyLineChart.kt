@@ -296,7 +296,7 @@ fun BreezyLineChart(
             },
             marker = marker,
             markerVisibilityListener = markerVisibilityListener,
-            markerController = CartesianMarkerController.rememberToggleOnTap()
+            markerController = CartesianMarkerController.rememberShowOnPress(consumeMoveEvents = true)
         ),
         modelProducer = modelProducer,
         modifier = modifier
