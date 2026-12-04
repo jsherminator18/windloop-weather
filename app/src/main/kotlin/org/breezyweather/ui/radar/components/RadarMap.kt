@@ -203,7 +203,7 @@ internal fun RadarMap(
             modifier = modifier,
             state = mapState,
             interactions = northUp,
-            uiOptions = MapUiOptions.Standard
+            uiOptions = MapUiOptions.None
         )
     }
 }
