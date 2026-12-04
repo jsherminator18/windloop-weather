@@ -203,6 +203,13 @@ object IntentHelper {
         context.startActivity(Intent(context, AboutActivity::class.java))
     }
 
+    fun startDebugSettingsActivity(activity: Activity) {
+        activity.startActivity(
+            Intent(activity, SettingsActivity::class.java)
+                .putExtra(SettingsActivity.KEY_SETTINGS_ACTIVITY_START_DESTINATION, SettingsScreenRouter.Debug.route)
+        )
+    }
+
     fun startDependenciesActivity(activity: Activity) {
         activity.startActivity(Intent(activity, DependenciesActivity::class.java))
     }

@@ -38,6 +38,12 @@ class AboutViewModel @Inject constructor() : ViewModel() {
                 titleId = R.string.about_dependencies
             ) {
                 IntentHelper.startDependenciesActivity(activity)
+            },
+            AboutAppLinkItem(
+                iconId = R.drawable.ic_bug_report,
+                titleId = R.string.settings_debug
+            ) {
+                IntentHelper.startDebugSettingsActivity(activity)
             }
         )
     }

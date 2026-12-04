@@ -149,19 +149,6 @@ fun RootSettingsView(
                 }
             }
             largeSeparatorItem()
-            clickablePreferenceItem(R.string.settings_debug) { id ->
-                PreferenceViewWithCard(
-                    titleId = id,
-                    iconId = R.drawable.ic_bug_report,
-                    summaryId = R.string.settings_debug_summary,
-                    isFirst = true,
-                    isLast = true
-                ) {
-                    onNavigateTo(SettingsScreenRouter.Debug.route)
-                }
-            }
-
-            largeSeparatorItem()
             clickablePreferenceItem(R.string.action_about) { id ->
                 PreferenceViewWithCard(
                     titleId = id,
