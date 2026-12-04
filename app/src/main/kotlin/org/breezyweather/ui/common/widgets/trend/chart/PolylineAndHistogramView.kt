@@ -98,15 +98,22 @@ class PolylineAndHistogramView @JvmOverloads constructor(
     private var mHistogramAlpha = 0f
 
     private val temperatureLabelSpace: Int
+    private val compactPrecipitationLabel = hasTopPolylineLabel && hasPrecipitationOverlay
+    private val compactHistogramMarginBottom: Int
+    private val histogramLabelGap: Int
 
     private val histogramMarginBottom: Int
-        get() = getContext().dpToPx(
-            if (mSecondaryHistogramValueStr != null) {
-                MARGIN_BOTTOM_DIP + SECONDARY_HISTOGRAM_PILL_RESERVED_SPACE_DIP
-            } else {
-                MARGIN_BOTTOM_DIP // Makes the histogram value the last element drawn
-            }
-        ).times(getContext().fontScaleToApply).toInt()
+        get() = if (compactPrecipitationLabel && mSecondaryHistogramValueStr == null) {
+            compactHistogramMarginBottom
+        } else {
+            getContext().dpToPx(
+                if (mSecondaryHistogramValueStr != null) {
+                    MARGIN_BOTTOM_DIP + SECONDARY_HISTOGRAM_PILL_RESERVED_SPACE_DIP
+                } else {
+                    MARGIN_BOTTOM_DIP // Makes the histogram value the last element drawn
+                }
+            ).times(getContext().fontScaleToApply).toInt()
+        }
 
     override val marginBottom: Int
         get() = histogramMarginBottom + temperatureLabelSpace
@@ -130,6 +137,16 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         mSecondaryHistogramPaddingVertical = getContext().dpToPx(SECONDARY_HISTOGRAM_PILL_PADDING_VERTICAL_DIP).toInt()
         mSecondaryHistogramMarginBottom = getContext().dpToPx(SECONDARY_HISTOGRAM_PILL_MARGIN_BOTTOM_DIP).toInt()
         mPaint.typeface = getContext().getTypefaceFromTextAppearance(R.style.title_text)
+        histogramLabelGap = if (compactPrecipitationLabel) {
+            mChartLineWidth + mTextMargin
+        } else {
+            2 * mTextMargin + mPolylineTextSize
+        }
+        mPaint.textSize = mHistogramTextSize.toFloat()
+        val histogramMetrics = mPaint.fontMetrics
+        compactHistogramMarginBottom = ceil(
+            histogramMetrics.bottom - histogramMetrics.top + histogramLabelGap + mTextMargin
+        ).toInt()
         mPaint.textSize = mPolylineTextSize.toFloat()
         // Keep labels drawn beneath the coldest point clear of the 0% rain stroke.
         temperatureLabelSpace = if (hasPrecipitationOverlay) {
@@ -511,10 +528,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         canvas.drawText(
             mHistogramValueStr ?: "",
             (measuredWidth / 2.0).toFloat(),
-            (
-                (measuredHeight - histogramMarginBottom - mPaint.fontMetrics.top) + 2.0 * mTextMargin +
-                    mPolylineTextSize
-                ).toFloat(),
+            measuredHeight - histogramMarginBottom - mPaint.fontMetrics.top + histogramLabelGap,
             mPaint
         )
         mPaint.alpha = 255
