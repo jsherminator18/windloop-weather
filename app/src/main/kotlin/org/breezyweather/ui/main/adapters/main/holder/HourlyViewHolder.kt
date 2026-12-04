@@ -137,6 +137,9 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                 )
             }
         }
+        // The daily detail pager cancels unconsumed nested flings by throwing. Keep the hourly
+        // fling in this RecyclerView so that cancellation cannot escape through the View bridge.
+        trendRecyclerView.isNestedScrollingEnabled = forecastDay == null
         trendRecyclerView.layoutManager = TrendLayoutManager(context)
         trendRecyclerView.setLineColor(
             context.getThemeColor(com.google.android.material.R.attr.colorOutline)
