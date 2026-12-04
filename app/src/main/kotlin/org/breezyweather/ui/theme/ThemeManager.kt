@@ -19,12 +19,15 @@ package org.breezyweather.ui.theme
 import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
+import androidx.annotation.ColorInt
 import breezyweather.domain.location.model.Location
+import org.breezyweather.common.extensions.isDarkMode
 import org.breezyweather.common.extensions.uiModeManager
 import org.breezyweather.common.options.DarkMode
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.theme.weatherView.WeatherThemeDelegate
+import org.breezyweather.ui.theme.weatherView.WeatherView
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.MaterialWeatherThemeDelegate
 import java.time.LocalTime
 
@@ -49,6 +52,14 @@ class ThemeManager private constructor(
             }
             return instance!!
         }
+
+        @ColorInt
+        internal fun getRainChartColor(context: Context): Int =
+            getInstance(context).weatherThemeDelegate.getThemeColors(
+                context,
+                WeatherView.WEATHER_KIND_RAINY,
+                !context.isDarkMode
+            )[0]
 
         fun isLightTheme(
             context: Context,

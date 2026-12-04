@@ -207,7 +207,7 @@ class DailyTemperatureAdapter(
             mPolylineAndHistogramView.setTextColors(
                 activity.getThemeColor(R.attr.colorTitleText),
                 activity.getThemeColor(R.attr.colorBodyText),
-                itemView.context.getColor(R.color.colorPrecipitationTrend)
+                ThemeManager.getRainChartColor(itemView.context)
             )
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 0.2f else 0.5f)
             dailyItem.setNightIconDrawable(

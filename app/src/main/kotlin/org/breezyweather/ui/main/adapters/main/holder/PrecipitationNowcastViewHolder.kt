@@ -57,7 +57,6 @@ import org.breezyweather.common.extensions.formatMeasureIntensity
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.extensions.is12Hour
-import org.breezyweather.common.extensions.isDarkMode
 import org.breezyweather.common.extensions.pxToDp
 import org.breezyweather.common.extensions.toDate
 import org.breezyweather.domain.settings.SettingsManager
@@ -67,7 +66,6 @@ import org.breezyweather.domain.weather.model.getMinutelyTitle
 import org.breezyweather.ui.common.charts.views.SpecificHorizontalAxisItemPlacer
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
-import org.breezyweather.ui.theme.weatherView.WeatherView
 import org.breezyweather.unit.precipitation.Precipitation.Companion.micrometers
 import org.breezyweather.unit.precipitation.Precipitation.Companion.millimeters
 import java.util.Date
@@ -186,16 +184,7 @@ class PrecipitationNowcastViewHolder(parent: ViewGroup) : AbstractMainCardViewHo
             ColumnCartesianLayer(
                 ColumnCartesianLayer.ColumnProvider.series(
                     LineComponent(
-                        fill = Fill(
-                            ThemeManager
-                                .getInstance(context)
-                                .weatherThemeDelegate
-                                .getThemeColors(
-                                    context,
-                                    WeatherView.WEATHER_KIND_RAINY,
-                                    !cardContext.isDarkMode
-                                )[0]
-                        ),
+                        fill = Fill(ThemeManager.getRainChartColor(cardContext)),
                         thicknessDp = 500f,
                         shape = CorneredShape.rounded(allPercent = 15)
                     )
