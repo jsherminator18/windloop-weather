@@ -45,6 +45,7 @@ class MaterialWeatherView(
     private var mFirstCardMarginTop = 0
     private var mGravitySensorEnabled: Boolean = true
     private var mAnimate: Boolean = true
+    private var listScrolling = false
     private var mDrawable: Boolean = false
 
     /**
@@ -160,6 +161,7 @@ class MaterialWeatherView(
             mGravitySensorEnabled,
             mAnimate
         ).also(::addView)
+        incoming.setListScrolling(listScrolling)
         mPreviousView = outgoing
         mCurrentView = incoming
         bringChildToFront(incoming)
@@ -203,6 +205,12 @@ class MaterialWeatherView(
         mCurrentView?.let {
             it.scrollRate = scrollRate
         }
+    }
+
+    override fun setListScrolling(scrolling: Boolean) {
+        if (listScrolling == scrolling) return
+        listScrolling = scrolling
+        mCurrentView?.setListScrolling(scrolling)
     }
 
     override fun setDrawable(drawable: Boolean) {

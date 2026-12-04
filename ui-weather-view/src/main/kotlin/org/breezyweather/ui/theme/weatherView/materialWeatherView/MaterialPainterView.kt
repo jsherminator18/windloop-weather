@@ -51,6 +51,7 @@ class MaterialPainterView(
 ) : View(context) {
 
     private var animatable = animatable
+    private var listScrolling = false
     private var intervalComputer: IntervalComputer? = null
 
     private var impl: MaterialWeatherView.WeatherAnimationImplementor? = null
@@ -233,6 +234,12 @@ class MaterialPainterView(
         postInvalidate()
     }
 
+    fun setListScrolling(scrolling: Boolean) {
+        if (listScrolling == scrolling) return
+        listScrolling = scrolling
+        if (!scrolling && drawable && animatable && scrollRate < 1f) postInvalidateOnAnimation()
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
 
@@ -304,7 +311,12 @@ class MaterialPainterView(
         lastScrollRate = scrollRate
 
         if (animatable || (gravitySensorEnabled && gravitySensor != null)) {
-            postInvalidate()
+            if (listScrolling) {
+                // Leave more render time to the scrolling list while keeping the weather effect moving.
+                postInvalidateDelayed(1_000L / MaterialWeatherView.WeatherAnimationImplementor.FRAME_RATE_LOW)
+            } else {
+                postInvalidateOnAnimation()
+            }
         }
     }
 

@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalView
@@ -38,6 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapState
@@ -54,10 +56,12 @@ internal fun rememberRadarScrollPreview(
     attachment: Int,
     attached: Boolean,
     displayedFrame: String?,
+    scrolling: Boolean,
 ): ImageBitmap? {
     val view = LocalView.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val frame by rememberUpdatedState(displayedFrame)
+    val listScrolling by rememberUpdatedState(scrolling)
     var preview by remember { mutableStateOf<ImageBitmap?>(null) }
     var renderedAttachment by remember { mutableStateOf<Int?>(null) }
 
@@ -66,7 +70,9 @@ internal fun rememberRadarScrollPreview(
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var lastCaptureAt = -PREVIEW_CAPTURE_INTERVAL_MS
             var lastCapturedFrame: String? = null
-            mapState.events.collect { event ->
+            mapState.events.combine(snapshotFlow { listScrolling }) { event, moving ->
+                event.takeUnless { moving }
+            }.collect { event ->
                 // A full frame can still be in the middle of placing or fading map labels.
                 val settled = when (event) {
                     MapEvent.Idle -> true

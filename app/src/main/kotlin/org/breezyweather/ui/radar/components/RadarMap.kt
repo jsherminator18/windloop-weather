@@ -100,6 +100,7 @@ internal fun RadarMap(
     interactive: Boolean = true,
     playbackActive: Boolean = true,
     previewAttachment: Int? = null,
+    tileScrolling: Boolean = false,
 ) {
     val style = if (isLightTheme) "liberty" else "dark"
     val center = Position(latitude = location?.latitude ?: 0.0, longitude = location?.longitude ?: 0.0)
@@ -191,12 +192,12 @@ internal fun RadarMap(
         }
         val scrollPreview = if (previewAttachment != null) {
             key(center, palette) {
-                rememberRadarScrollPreview(mapState, previewAttachment, playbackActive, displayed)
+                rememberRadarScrollPreview(mapState, previewAttachment, playbackActive, displayed, tileScrolling)
             }
         } else {
             null
         }
-        val canPlayOnMap = playbackActive && scrollPreview == null
+        val canPlayOnMap = playbackActive && scrollPreview == null && !tileScrolling
         LaunchedEffect(timeline, timeline.playing, palette, lifecycle, canPlayOnMap) {
             if (timeline.playing && canPlayOnMap) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {

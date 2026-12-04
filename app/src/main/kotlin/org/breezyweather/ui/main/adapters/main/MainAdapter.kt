@@ -22,6 +22,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -81,6 +82,11 @@ class MainAdapter(
     private var selectedDailyTab: String? = null
     private var selectedHourlyTab: String? = null
     private val radarRefreshCount = mutableIntStateOf(0)
+    private val listScrolling = mutableStateOf(false)
+
+    fun setListScrolling(scrolling: Boolean) {
+        listScrolling.value = scrolling
+    }
 
     init {
         update(activity, host, weatherView, location, provider, listAnimationEnabled, itemAnimationEnabled)
@@ -184,7 +190,7 @@ class MainAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder =
         if (viewType == ViewType.RADAR) {
-            RadarViewHolder(parent, radarRefreshCount)
+            RadarViewHolder(parent, radarRefreshCount, listScrolling)
         } else {
             createWeatherHolder(parent, viewType)
                 ?: FooterViewHolder(ComposeView(parent.context)) { mViewTypeList.mapNotNull(::getCardDisplay) }

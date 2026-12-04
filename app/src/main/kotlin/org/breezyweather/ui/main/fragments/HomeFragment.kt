@@ -506,6 +506,12 @@ class HomeFragment : MainModuleFragment() {
             }
         }
 
+        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+            val scrolling = newState != RecyclerView.SCROLL_STATE_IDLE
+            weatherView.setListScrolling(scrolling)
+            adapter?.setListScrolling(scrolling)
+        }
+
         override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
             mScrollY = recyclerView.computeVerticalScrollOffset()
             weatherView.onScroll(mScrollY)

@@ -45,6 +45,8 @@ interface WeatherView {
 
     fun onScroll(scrollY: Int)
 
+    fun setListScrolling(scrolling: Boolean)
+
     @get:WeatherKindRule
     val weatherKind: Int
     fun setDrawable(drawable: Boolean)

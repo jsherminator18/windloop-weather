@@ -38,6 +38,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,6 +84,7 @@ import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 class RadarViewHolder(
     parent: ViewGroup,
     private val radarRefreshCount: IntState,
+    private val listScrolling: State<Boolean>,
 ) : AbstractMainCardViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_radar_card, parent, false)
 ) {
@@ -118,7 +121,15 @@ class RadarViewHolder(
             BreezyWeatherTheme(cardContext.isDarkMode) {
                 CompositionLocalProvider(LocalContentColor provides cardContentColor) {
                     key(location.formattedId, location.latitude, location.longitude) {
-                        RadarCard(location, source, isLightTheme, radarRefreshCount.intValue, attached, attachment) {
+                        RadarCard(
+                            location,
+                            source,
+                            isLightTheme,
+                            radarRefreshCount.intValue,
+                            attached,
+                            attachment,
+                            listScrolling.value
+                        ) {
                             IntentHelper.startRadarActivity(activity, location)
                         }
                     }
@@ -136,19 +147,21 @@ private fun RadarCard(
     refreshCount: Int,
     attached: Boolean,
     attachment: Int,
+    scrolling: Boolean,
     openRadar: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val openLabel = stringResource(R.string.action_open_radar)
-    val isAttached by rememberUpdatedState(attached)
+    val canLoad by rememberUpdatedState(attached && !scrolling)
+    var hasMap by remember { mutableStateOf(false) }
     var loading by remember(source) { mutableStateOf(true) }
     var radar by remember(source) { mutableStateOf<RadarInfo?>(null) }
     val timeline = rememberRadarTimeline(radar?.url.orEmpty(), location.formattedId, source?.id, refreshCount)
 
     LaunchedEffect(source, lifecycle, refreshCount) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            snapshotFlow { isAttached }.first { it }
+            snapshotFlow { canLoad }.first { it }
             loading = true
             source?.getRadarInfo(context)?.info?.get("radar")?.takeIf { it.url.isNotEmpty() }?.let {
                 radar = it
@@ -184,7 +197,8 @@ private fun RadarCard(
                 .clickable(onClickLabel = openLabel, onClick = openRadar),
             contentAlignment = Alignment.Center
         ) {
-            if (timeline.frame != null) {
+            if (timeline.frame != null && (hasMap || !scrolling)) {
+                SideEffect { hasMap = true }
                 RadarMap(
                     location = location,
                     timeline = timeline,
@@ -193,10 +207,11 @@ private fun RadarCard(
                     modifier = Modifier.matchParentSize(),
                     interactive = false,
                     playbackActive = attached,
-                    previewAttachment = attachment
+                    previewAttachment = attachment,
+                    tileScrolling = scrolling
                 )
-            } else if (loading) {
-                CircularProgressIndicator()
+            } else if (loading || timeline.frame != null) {
+                if (!scrolling) CircularProgressIndicator()
             } else {
                 Text(stringResource(R.string.message_radar_unavailable), modifier = Modifier.padding(16.dp))
             }

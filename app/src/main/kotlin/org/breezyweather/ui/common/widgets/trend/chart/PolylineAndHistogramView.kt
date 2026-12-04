@@ -53,6 +53,8 @@ class PolylineAndHistogramView @JvmOverloads constructor(
     }
     private val mPath = Path()
     private val precipitationFillPath = Path()
+    private val precipitationLinePath = Path()
+    private var geometryDirty = true
     private val mShaderWrapper: DayNightShaderWrapper
 
     @Size(3)
@@ -140,10 +142,24 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         setShadowColors(Color.BLACK, Color.GRAY, true)
     }
 
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        geometryDirty = true
+    }
+
+    override fun onRtlPropertiesChanged(layoutDirection: Int) {
+        super.onRtlPropertiesChanged(layoutDirection)
+        geometryDirty = true
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         ensureShader(mShaderWrapper.isLightTheme)
-        computeCoordinates()
+        if (geometryDirty) {
+            computeCoordinates()
+            buildPrecipitationPaths()
+            geometryDirty = false
+        }
         drawTimeLine(canvas)
         drawPrecipitationTrend(canvas)
         if (mSecondaryHistogramValue != null &&
@@ -405,14 +421,14 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         mPaint.alpha = 255
     }
 
-    private fun drawPrecipitationTrend(canvas: Canvas) {
+    private fun buildPrecipitationPaths() {
+        precipitationLinePath.rewind()
+        precipitationFillPath.rewind()
         val points = precipitationTrend ?: return
         val bottom = (measuredHeight - histogramMarginBottom).toFloat()
         val height = bottom - marginTop
         if (height <= 0f) return
 
-        mPath.rewind()
-        precipitationFillPath.rewind()
         var firstX: Float? = null
         var lastX = 0f
         for (point in points) {
@@ -426,18 +442,21 @@ class PolylineAndHistogramView @JvmOverloads constructor(
             val y = bottom - height * percent / 100f
             if (firstX == null) {
                 firstX = x
-                mPath.moveTo(x, y)
+                precipitationLinePath.moveTo(x, y)
                 // A zero-length line keeps isolated readings visible with the round stroke cap.
-                mPath.lineTo(x, y)
+                precipitationLinePath.lineTo(x, y)
                 precipitationFillPath.moveTo(x, y)
             } else {
-                mPath.lineTo(x, y)
+                precipitationLinePath.lineTo(x, y)
                 precipitationFillPath.lineTo(x, y)
             }
             lastX = x
         }
         firstX?.let { closePrecipitationFill(it, lastX, bottom) }
+    }
 
+    private fun drawPrecipitationTrend(canvas: Canvas) {
+        if (precipitationLinePath.isEmpty) return
         mPaint.apply {
             shader = null
             color = mHistogramTextColor
@@ -451,7 +470,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
             style = Paint.Style.STROKE
             strokeWidth = mChartLineWidth * 2f
         }
-        canvas.drawPath(mPath, mPaint)
+        canvas.drawPath(precipitationLinePath, mPaint)
     }
 
     private fun closePrecipitationFill(firstX: Float, lastX: Float, bottom: Float) {
@@ -575,6 +594,7 @@ class PolylineAndHistogramView @JvmOverloads constructor(
         mLowestHistogramValue = lowestHistogramValue
         mSecondaryHistogramValue = secondaryHistogramValue
         mSecondaryHistogramValueStr = secondaryHistogramValueStr
+        geometryDirty = true
         invalidate()
     }
 
