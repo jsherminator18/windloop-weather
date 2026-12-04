@@ -32,19 +32,19 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Add ticks at local clock hours, taking daylight saving time into account.
+ * Add steps every 6 hours, taking into account DST
  */
 class TimeHorizontalAxisItemPlacer(
     theDay: Date,
     timeZone: TimeZone,
     shiftExtremeLines: Boolean = false,
-    hourStep: Int = 6,
 ) : HorizontalAxis.ItemPlacer by HorizontalAxis.ItemPlacer.segmented(
     shiftExtremeLines = shiftExtremeLines
 ) {
 
     private val measuredValues = buildList {
-        for (i in hourStep..23 step hourStep) {
+        // add(theDay.time.toDouble())
+        for (i in 6..18 step 6) {
             add(theDay.toTimezoneSpecificHour(timeZone, i).time.toDouble())
         }
     }
@@ -54,7 +54,7 @@ class TimeHorizontalAxisItemPlacer(
         visibleXRange: ClosedFloatingPointRange<Double>,
         fullXRange: ClosedFloatingPointRange<Double>,
         maxLabelWidth: Float,
-    ): List<Double> = measuredValues.filter { it in visibleXRange }
+    ): List<Double> = measuredValues
 
     override fun getLineValues(
         context: CartesianDrawingContext,
@@ -80,11 +80,17 @@ class TimeTopAxisItemPlacer(
         fullXRange: ClosedFloatingPointRange<Double>,
         maxLabelWidth: Float,
     ): List<Double> {
-        val visibleHours = (visibleXRange.endInclusive - visibleXRange.start).milliseconds.inWholeHours
-        val labelsThatFit = floor(context.layerBounds.width / maxLabelWidth.coerceAtLeast(1f)).coerceAtLeast(1f)
-        val hoursToSkip = ceil(visibleHours / labelsThatFit).toInt().coerceAtLeast(1)
-        val firstDisplayableLabel = (fullXRange.start.milliseconds + 1.hours).inWholeMilliseconds
-        val lastDisplayableLabel = (fullXRange.endInclusive.milliseconds - 1.hours).inWholeMilliseconds
+        // Can be 23, 24 or 25 hours
+        val nbHoursDisplayed = (context.ranges.maxX - context.ranges.minX).milliseconds.inWholeHours
+        // Divide layer width by max label width to know how many labels can fit. For example 16
+        val maxLabelsThatCanFit = floor(context.layerBounds.width.div(maxLabelWidth))
+        // If there are 16 labels that can fit in a 24-hour chart, then a minimum of 2 hours is needed between hours
+        val hoursToSkip = ceil(nbHoursDisplayed.div(maxLabelsThatCanFit)).coerceAtLeast(0f).toInt()
+
+        val firstDisplayableLabel = (context.ranges.minX.milliseconds + (hoursToSkip - 1).coerceAtLeast(1).hours)
+            .inWholeMilliseconds
+        val lastDisplayableLabel = (context.ranges.maxX.milliseconds - (hoursToSkip - 1).coerceAtLeast(1).hours)
+            .inWholeMilliseconds
 
         val labelsToDisplay = mutableListOf<Double>()
 
@@ -98,7 +104,7 @@ class TimeTopAxisItemPlacer(
                 }
             }
 
-        return labelsToDisplay.filter { it in visibleXRange }
+        return labelsToDisplay
     }
 
     override fun getLineValues(

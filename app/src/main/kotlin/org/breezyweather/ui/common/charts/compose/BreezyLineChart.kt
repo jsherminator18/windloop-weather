@@ -54,6 +54,7 @@ import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibil
 import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.Insets
 import com.patrykandpatrick.vico.compose.common.Position
@@ -263,7 +264,7 @@ fun BreezyLineChart(
                 tick = rememberAxisTickComponent(fill = Fill(lineColor)),
                 guideline = rememberAxisGuidelineComponent(fill = Fill(lineColor)),
                 itemPlacer = remember(startingDate, location.timeZone) {
-                    TimeHorizontalAxisItemPlacer(startingDate, location.timeZone, hourStep = 3)
+                    TimeHorizontalAxisItemPlacer(startingDate, location.timeZone)
                 }
             ),
             topAxis = topAxisValueFormatter?.let {
@@ -300,8 +301,7 @@ fun BreezyLineChart(
         modelProducer = modelProducer,
         modifier = modifier
             .height(max(LINE_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
-        scrollState = rememberForecastChartScroll(startingDate, location.timeZone),
-        zoomState = rememberForecastChartZoom(),
+        scrollState = rememberVicoScrollState(scrollEnabled = false),
         animateIn = SettingsManager.getInstance(context).isElementsAnimationEnabled
     )
 }
