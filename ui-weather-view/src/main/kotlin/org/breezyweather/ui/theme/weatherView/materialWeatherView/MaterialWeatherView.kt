@@ -216,7 +216,9 @@ class MaterialWeatherView(
     }
 
     override fun setDoAnimate(animate: Boolean) {
+        if (mAnimate == animate) return
         mAnimate = animate
+        mCurrentView?.setAnimationEnabled(animate)
     }
 
     override fun setGravitySensorEnabled(enabled: Boolean) {

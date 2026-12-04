@@ -74,7 +74,7 @@ class MainAdapter(
     private var mProvider: ResourceProvider? = null
     private val mViewTypeList: MutableList<Int> = mutableListOf()
     private val mViewHasAnimatedList: MutableList<Boolean> = mutableListOf()
-    private var mPendingAnimatorList: MutableList<Animator>? = null
+    private var mPendingAnimatorList = mutableListOf<Animator>()
     private var mHeaderCurrentTemperatureTextHeight = 0
     private var mListAnimationEnabled = false
     private var mItemAnimationEnabled = false
@@ -225,12 +225,11 @@ class MainAdapter(
                     mItemAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true
                 )
             }
-            mHost!!.post {
-                holder.checkEnterScreen(
-                    mHost!!,
-                    mPendingAnimatorList ?: ArrayList(),
-                    mListAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true
-                )
+            val host = mHost!!
+            host.post {
+                if (holder.itemView.parent === host) {
+                    checkEnterScreen(host, holder)
+                }
             }
         }
     }
@@ -244,17 +243,23 @@ class MainAdapter(
     override fun getItemViewType(position: Int) = mViewTypeList[position]
 
     fun onScroll() {
-        for (i in 0 until itemCount) {
-            val holder = mHost!!.findViewHolderForAdapterPosition(i) as AbstractMainViewHolder?
-            holder?.checkEnterScreen(
-                mHost!!,
-                mPendingAnimatorList ?: ArrayList(),
-                mListAnimationEnabled && mViewHasAnimatedList.getOrElse(i) { null } != true
-            )?.let { hasAnimated ->
-                if (hasAnimated) {
-                    mViewHasAnimatedList[i] = true
-                }
-            }
+        val host = mHost ?: return
+        for (index in 0 until host.childCount) {
+            val holder = host.getChildViewHolder(host.getChildAt(index)) as? AbstractMainViewHolder ?: continue
+            checkEnterScreen(host, holder)
+        }
+    }
+
+    private fun checkEnterScreen(host: RecyclerView, holder: AbstractMainViewHolder) {
+        val position = holder.bindingAdapterPosition
+        if (holder.bindingAdapter !== this || position !in mViewTypeList.indices) return
+        if (holder.checkEnterScreen(
+                host,
+                mPendingAnimatorList,
+                mListAnimationEnabled && !mViewHasAnimatedList[position]
+            )
+        ) {
+            mViewHasAnimatedList[position] = true
         }
     }
 

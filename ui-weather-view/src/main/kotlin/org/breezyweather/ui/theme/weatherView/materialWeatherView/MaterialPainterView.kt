@@ -47,9 +47,10 @@ class MaterialPainterView(
     currentScrollRate: Float,
 
     var gravitySensorEnabled: Boolean,
-    var animatable: Boolean,
+    animatable: Boolean,
 ) : View(context) {
 
+    private var animatable = animatable
     private var intervalComputer: IntervalComputer? = null
 
     private var impl: MaterialWeatherView.WeatherAnimationImplementor? = null
@@ -68,9 +69,10 @@ class MaterialPainterView(
     @FloatRange(from = 0.0)
     var scrollRate = 0f
         set(value) {
+            if (field == value) return
+            val wasVisible = field < 1f
             field = value
-
-            if (lastScrollRate >= 1 && field < 1) {
+            if ((!animatable && (wasVisible || value < 1f)) || (lastScrollRate >= 1f && value < 1f)) {
                 postInvalidate()
             }
         }
@@ -223,6 +225,14 @@ class MaterialPainterView(
         background = getWeatherBackgroundDrawable(weatherKind, daylight)
     }
 
+    fun setAnimationEnabled(enabled: Boolean) {
+        if (animatable == enabled) return
+        animatable = enabled
+        setWeatherImplementor()
+        setIntervalComputer()
+        postInvalidate()
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
 
@@ -293,7 +303,9 @@ class MaterialPainterView(
         }
         lastScrollRate = scrollRate
 
-        postInvalidate()
+        if (animatable || (gravitySensorEnabled && gravitySensor != null)) {
+            postInvalidate()
+        }
     }
 
     private fun resetDrawer() {
