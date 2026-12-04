@@ -21,13 +21,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,9 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import breezyweather.domain.location.model.Location
@@ -52,31 +49,22 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.R
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.formatMeasure
-import org.breezyweather.common.extensions.formatValue
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.getVisibilityDescription
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.roundUpToNearestMultiplier
 import org.breezyweather.common.extensions.toDate
 import org.breezyweather.common.extensions.visibilityScaleThresholds
-import org.breezyweather.common.utils.UnitUtils
 import org.breezyweather.domain.settings.SettingsManager
-import org.breezyweather.domain.weather.model.getFullLabel
-import org.breezyweather.domain.weather.model.getRangeContentDescriptionSummary
-import org.breezyweather.domain.weather.model.getRangeDescriptionSummary
-import org.breezyweather.domain.weather.model.getRangeSummary
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
-import org.breezyweather.ui.common.charts.compose.TimeTopAxisItemPlacer
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.unit.distance.Distance
 import org.breezyweather.unit.distance.Distance.Companion.meters
 import org.breezyweather.unit.distance.toDistance
-import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.formatting.format
 import java.util.Date
 import kotlin.math.max
@@ -97,8 +85,8 @@ fun DetailsVisibility(
             }
         }.toImmutableMap()
     }
-    var activeItem: Pair<Date, Distance>? by remember { mutableStateOf(null) }
-    val markerVisibilityListener = remember {
+    var activeItem: Pair<Date, Distance>? by remember(mappedValues) { mutableStateOf(null) }
+    val markerVisibilityListener = remember(mappedValues) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeItem = targets.firstOrNull()?.let { target ->
@@ -118,137 +106,55 @@ fun DetailsVisibility(
         }
     }
 
+    val context = LocalContext.current
+    val (dailyMinimum, minimumTime) = remember(location.timeZone, daily, hourlyList) {
+        val minimumHour = forecastDaySamples(location, daily, hourlyList)
+            .filter { it.visibility != null }
+            .minByOrNull { it.visibility!!.inMeters }
+        val minimum = daily.visibility?.min ?: minimumHour?.visibility
+        minimum to minimumHour?.date?.takeIf { minimumHour.visibility == minimum }
+    }
+    var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+
     DetailsChartList(modifier) {
         item {
             DetailsChartCard {
-                VisibilityHeader(location, daily, activeItem, defaultValue)
+                val visibility = activeItem?.second ?: dailyMinimum ?: defaultValue?.second
+                val time = activeItem?.first ?: minimumTime ?: defaultValue?.first?.takeIf { dailyMinimum == null }
+                val timeLabel = time?.getFormattedTime(location, context, context.is12Hour)
+                val label = if (activeItem != null || dailyMinimum == null) {
+                    timeLabel ?: stringResource(R.string.visibility)
+                } else {
+                    timeLabel?.let { stringResource(R.string.forecast_visibility_lowest_at, it) }
+                        ?: stringResource(R.string.forecast_visibility_lowest)
+                }
+                DetailsReading(
+                    label,
+                    visibility?.formatMeasure(context) ?: stringResource(R.string.chart_no_daily_data),
+                    visibility?.getVisibilityDescription(context)
+                )
                 DetailsChart(mappedValues.size) {
                     VisibilityChart(location, mappedValues, daily, markerVisibilityListener)
                 }
             }
         }
-        // TODO: Daily summary
         item {
-            DetailsSectionHeader(stringResource(R.string.visibility_about))
+            DetailsMoreButton(showMore) { showMore = !showMore }
         }
-        item {
-            DetailsCardText(stringResource(R.string.visibility_about_description))
+        if (showMore) {
+            item {
+                DetailsSectionHeader(stringResource(R.string.visibility_about))
+            }
+            item {
+                DetailsCardText(stringResource(R.string.visibility_about_description))
+            }
+            item {
+                DetailsSectionHeader(stringResource(R.string.visibility_scale))
+            }
+            item {
+                VisibilityScale()
+            }
         }
-        item {
-            DetailsSectionHeader(stringResource(R.string.visibility_scale))
-        }
-        item {
-            VisibilityScale()
-        }
-    }
-}
-
-@Composable
-fun VisibilityHeader(
-    location: Location,
-    daily: Daily,
-    activeItem: Pair<Date, Distance>?,
-    defaultValue: Pair<Date, Distance>?,
-) {
-    val context = LocalContext.current
-
-    if (activeItem != null) {
-        VisibilityItem(
-            header = {
-                TextFixedHeight(
-                    text = activeItem.first.getFormattedTime(location, context, context.is12Hour),
-                    style = MaterialTheme.typography.labelMedium
-                )
-            },
-            visibility = activeItem.second
-        )
-    } else if (daily.visibility?.min != null && daily.visibility!!.max != null) {
-        VisibilitySummary(location, daily)
-    } else {
-        VisibilityItem(
-            header = {
-                TextFixedHeight(
-                    text = defaultValue?.first?.getFormattedTime(location, context, context.is12Hour) ?: "",
-                    style = MaterialTheme.typography.labelMedium
-                )
-            },
-            visibility = defaultValue?.second
-        )
-    }
-}
-
-@Composable
-private fun VisibilityItem(
-    header: @Composable () -> Unit,
-    visibility: Distance?,
-) {
-    val context = LocalContext.current
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-    ) {
-        header()
-        TextFixedHeight(
-            text = visibility?.let { vis ->
-                UnitUtils.formatUnitsDifferentFontSize(
-                    formattedMeasure = vis.formatMeasure(context),
-                    fontSize = MaterialTheme.typography.headlineSmall.fontSize
-                )
-            } ?: buildAnnotatedString {},
-            style = MaterialTheme.typography.displaySmall,
-            modifier = Modifier
-                .clearAndSetSemantics {
-                    visibility?.let {
-                        contentDescription = it.formatMeasure(context, unitWidth = UnitWidth.LONG)
-                    }
-                }
-        )
-        TextFixedHeight(
-            text = visibility?.getVisibilityDescription(context) ?: "",
-            style = MaterialTheme.typography.labelMedium
-        )
-    }
-}
-
-@Composable
-private fun VisibilitySummary(
-    location: Location,
-    daily: Daily,
-) {
-    val context = LocalContext.current
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-    ) {
-        TextFixedHeight(
-            text = daily.getFullLabel(location, context),
-            style = MaterialTheme.typography.labelMedium
-        )
-        TextFixedHeight(
-            text = buildAnnotatedString {
-                daily.visibility?.getRangeSummary(context)?.let {
-                    append(
-                        UnitUtils.formatUnitsDifferentFontSize(
-                            formattedMeasure = it,
-                            fontSize = MaterialTheme.typography.headlineSmall.fontSize
-                        )
-                    )
-                }
-            },
-            style = MaterialTheme.typography.displaySmall,
-            modifier = Modifier
-                .clearAndSetSemantics {
-                    daily.visibility?.getRangeContentDescriptionSummary(context)?.let {
-                        contentDescription = it
-                    }
-                }
-        )
-        TextFixedHeight(
-            text = daily.visibility?.getRangeDescriptionSummary(context) ?: "",
-            style = MaterialTheme.typography.labelMedium
-        )
     }
 }
 
@@ -294,9 +200,6 @@ private fun VisibilityChart(
         modelProducer = modelProducer,
         theDay = daily.date,
         maxY = maxYRounded,
-        topAxisItemPlacer = remember(mappedValues) {
-            TimeTopAxisItemPlacer(mappedValues.keys.toImmutableList())
-        },
         endAxisValueFormatter = { _, value, _ -> value.toDistance(distanceUnit).formatMeasure(context) },
         colors = remember {
             persistentListOf(
@@ -312,11 +215,6 @@ private fun VisibilityChart(
                     0.meters.toDouble(distanceUnit).toFloat() to Color(166, 93, 165)
                 )
             )
-        },
-        topAxisValueFormatter = remember(mappedValues) {
-            { _, value, _ ->
-                mappedValues.getOrElse(value.toLong()) { null }?.formatValue(context) ?: "-"
-            }
         },
         endAxisItemPlacer = remember { VerticalAxis.ItemPlacer.step({ step }) },
         markerVisibilityListener = markerVisibilityListener

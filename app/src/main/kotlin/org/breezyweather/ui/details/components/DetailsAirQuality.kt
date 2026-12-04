@@ -45,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,11 +59,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.AirQuality
@@ -95,7 +94,6 @@ import org.breezyweather.domain.weather.model.getIndex
 import org.breezyweather.domain.weather.model.getName
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
 import org.breezyweather.ui.common.charts.compose.SpecificVerticalAxisItemPlacer
-import org.breezyweather.ui.common.charts.compose.TimeTopAxisItemPlacer
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.formatting.format
@@ -225,6 +223,9 @@ fun DetailsAirQuality(
         detailedPollutants.maxByOrNull { it.progress }
     }
 
+    var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+    val healthAdvice = selectedAirQuality?.getDescription(context)?.takeIf { it.isNotBlank() }
+
     DetailsChartList(modifier) {
         item {
             DetailsChartCard {
@@ -237,72 +238,70 @@ fun DetailsAirQuality(
                 }
             }
         }
-        selectedPollutant?.let { pollutant ->
+        if (selectedPollutant == null && healthAdvice != null) {
             item {
-                DetailsSectionHeader(
-                    UnitUtils.formatPollutantName(
-                        stringResource(pollutant.aboutPollutant, stringResource(pollutant.shortName))
+                DetailsChartCard(title = stringResource(R.string.air_quality_health_information)) {
+                    Text(healthAdvice, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        item {
+            DetailsMoreButton(showMore) { showMore = !showMore }
+        }
+        if (showMore) {
+            selectedPollutant?.let { pollutant ->
+                item {
+                    DetailsSectionHeader(
+                        UnitUtils.formatPollutantName(
+                            stringResource(pollutant.aboutPollutant, stringResource(pollutant.shortName))
+                        )
                     )
-                )
-            }
-            item {
-                DetailsCardText(stringResource(pollutant.sources))
-            }
-        } ?: run {
-            selectedAirQuality?.let { airQuality ->
-                item {
-                    DetailsSectionHeader(stringResource(R.string.air_quality_health_information))
                 }
                 item {
-                    DetailsCardText(airQuality.getDescription(context) ?: "")
+                    DetailsCardText(stringResource(pollutant.sources))
                 }
+            } ?: run {
                 primaryPollutant?.let {
                     item {
                         DetailsSectionHeader(
                             buildAnnotatedString { append(stringResource(R.string.air_quality_pollutant_primary)) },
-                            if (it.pollutantType != PollutantIndex.PM10 && it.pollutantType != PollutantIndex.PM25) {
-                                UnitUtils.formatPollutantName(it.pollutantType.getFullName(context))
-                            } else {
-                                buildAnnotatedString {
-                                    append(it.pollutantType.getFullName(context))
-                                }
-                            }
+                            UnitUtils.formatPollutantName(it.pollutantType.getFullName(context))
                         )
                     }
                     item {
                         DetailsCardText(stringResource(it.pollutantType.sources))
                     }
                 }
-                item {
-                    DetailsSectionHeader(stringResource(R.string.air_quality_pollutant_details))
-                }
-                item {
-                    AirQualityDetails(detailedPollutants)
+                if (detailedPollutants.isNotEmpty()) {
+                    item {
+                        DetailsSectionHeader(stringResource(R.string.air_quality_pollutant_details))
+                    }
+                    item {
+                        AirQualityDetails(detailedPollutants)
+                    }
                 }
             }
-        }
-        item {
-            DetailsSectionHeader(stringResource(R.string.air_quality_index_about))
-        }
-        item {
-            DetailsCardText(
-                stringResource(R.string.air_quality_index_about_description_1),
-                stringResource(R.string.air_quality_index_about_description_2)
-            )
-        }
-        item {
-            selectedPollutant?.aboutIndex?.let {
-                DetailsSectionHeader(
-                    UnitUtils.formatPollutantName(
-                        stringResource(it, stringResource(selectedPollutant.shortName))
-                    )
+            item {
+                DetailsSectionHeader(stringResource(R.string.air_quality_index_about))
+            }
+            item {
+                DetailsCardText(
+                    stringResource(R.string.air_quality_index_about_description_1),
+                    stringResource(R.string.air_quality_index_about_description_2)
                 )
-            } ?: DetailsSectionHeader(
-                stringResource(R.string.air_quality_index_scale)
-            )
-        }
-        item {
-            AirQualityScale(selectedPollutant)
+            }
+            item {
+                selectedPollutant?.aboutIndex?.let {
+                    DetailsSectionHeader(
+                        UnitUtils.formatPollutantName(
+                            stringResource(it, stringResource(selectedPollutant.shortName))
+                        )
+                    )
+                } ?: DetailsSectionHeader(stringResource(R.string.air_quality_index_scale))
+            }
+            item {
+                AirQualityScale(selectedPollutant)
+            }
         }
     }
 }
@@ -316,88 +315,28 @@ private fun AirQualityHeader(
     defaultValue: Pair<Date, AirQuality>?,
 ) {
     val context = LocalContext.current
-
-    if (activeItem != null) {
-        AirQualityItem(
-            header = activeItem.first.getFormattedTime(location, context, context.is12Hour),
-            selectedPollutant = selectedPollutant,
-            airQuality = activeItem.second
-        )
-    } else if (daily.airQuality?.isValid == true) {
-        AirQualityItem(
-            header = stringResource(R.string.air_quality_average),
-            selectedPollutant = selectedPollutant,
-            airQuality = daily.airQuality
-        )
+    fun hasReading(airQuality: AirQuality): Boolean = if (selectedPollutant == null) {
+        airQuality.isIndexValid
     } else {
-        AirQualityItem(
-            header = defaultValue?.first?.getFormattedTime(location, context, context.is12Hour),
-            selectedPollutant = selectedPollutant,
-            airQuality = defaultValue?.second
-        )
+        airQuality.getConcentration(selectedPollutant) != null
     }
-}
-
-@Composable
-private fun AirQualityItem(
-    header: String?,
-    selectedPollutant: PollutantIndex?,
-    airQuality: AirQuality?,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-    ) {
-        Icon(
-            modifier = Modifier
-                .size(dimensionResource(R.dimen.material_icon_size)),
-            painter = painterResource(R.drawable.ic_circle),
-            contentDescription = null,
-            tint = airQuality?.getColor(context, selectedPollutant)?.let { Color(it) } ?: Color.Transparent
-        )
-        Column {
-            TextFixedHeight(
-                text = header ?: "",
-                style = MaterialTheme.typography.labelMedium
-            )
-            TextFixedHeight(
-                text = buildAnnotatedString {
-                    if (selectedPollutant == null) {
-                        airQuality?.getIndex()?.let {
-                            append(it.format(decimals = 0, locale = context.currentLocale))
-                            append(" ")
-                        }
-                    } else {
-                        airQuality?.getConcentration(selectedPollutant)?.let {
-                            append(
-                                UnitUtils.formatUnitsDifferentFontSize(
-                                    formattedMeasure = PollutantIndex.getUnit(selectedPollutant)
-                                        .formatMeasure(context, it),
-                                    fontSize = MaterialTheme.typography.headlineSmall.fontSize
-                                )
-                            )
-                            append(" ")
-                        }
-                    }
-                    airQuality?.getName(context, selectedPollutant)?.let {
-                        withStyle(
-                            style = SpanStyle(
-                                fontSize = MaterialTheme.typography.headlineSmall.fontSize,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        ) {
-                            append(it)
-                        }
-                    }
-                },
-                style = MaterialTheme.typography.displaySmall
-            )
+    val average = daily.airQuality?.takeIf(::hasReading)
+    val sample = activeItem ?: defaultValue?.takeIf { hasReading(it.second) && average == null }
+    val airQuality = sample?.second ?: average
+    val label = sample?.first?.getFormattedTime(location, context, context.is12Hour)
+        ?: stringResource(if (average != null) R.string.air_quality_average else R.string.air_quality)
+    val value = if (selectedPollutant == null) {
+        airQuality?.getIndex()?.format(decimals = 0, locale = context.currentLocale)
+    } else {
+        airQuality?.getConcentration(selectedPollutant)?.let {
+            PollutantIndex.getUnit(selectedPollutant).formatMeasure(context, it)
         }
     }
+    DetailsReading(
+        label,
+        value ?: stringResource(R.string.chart_no_daily_data),
+        airQuality?.getName(context, selectedPollutant)
+    )
 }
 
 @Composable
@@ -452,9 +391,6 @@ private fun AirQualityChart(
         modelProducer = modelProducer,
         theDay = daily.date,
         maxY = maxY.toDouble(),
-        topAxisItemPlacer = remember(mappedValues) {
-            TimeTopAxisItemPlacer(mappedValues.keys.toImmutableList())
-        },
         endAxisValueFormatter = remember(selectedPollutant) {
             { _, value, _ ->
                 if (selectedPollutant == null) {
@@ -482,21 +418,6 @@ private fun AirQualityChart(
                 (selectedPollutant?.let { it.thresholds[3] } ?: PollutantIndex.aqiThresholds[3]).toDouble() to
                     resources.getStringArray(R.array.air_quality_levels)[3]
             )
-        },
-        topAxisValueFormatter = remember(mappedValues, selectedPollutant) {
-            { _, value, _ ->
-                mappedValues.getOrElse(value.toLong()) { null }
-                    ?.let {
-                        if (selectedPollutant == null) {
-                            it.getIndex()!!
-                        } else {
-                            it.getConcentration(selectedPollutant)!!.roundToInt()
-                        }.format(
-                            decimals = 0,
-                            locale = context.currentLocale
-                        )
-                    } ?: "-"
-            }
         },
         endAxisItemPlacer = remember(selectedPollutant) {
             SpecificVerticalAxisItemPlacer(

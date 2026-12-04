@@ -16,25 +16,17 @@
 
 package org.breezyweather.ui.details.components
 
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.AnnotatedString
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.Hourly
@@ -47,7 +39,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.R
 import org.breezyweather.common.extensions.formatMeasure
@@ -55,15 +46,10 @@ import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.roundDownToNearestMultiplier
 import org.breezyweather.common.extensions.roundUpToNearestMultiplier
-import org.breezyweather.common.extensions.toBitmap
 import org.breezyweather.common.extensions.toDate
-import org.breezyweather.common.utils.UnitUtils
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
-import org.breezyweather.ui.common.charts.compose.IconCartesianMarker
-import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.pressure.Pressure
-import org.breezyweather.unit.pressure.Pressure.Companion.hectopascals
 import org.breezyweather.unit.pressure.Pressure.Companion.pascals
 import org.breezyweather.unit.pressure.PressureUnit
 import org.breezyweather.unit.pressure.toPressure
@@ -87,8 +73,8 @@ fun DetailsPressure(
             }
         }.toImmutableMap()
     }
-    var activeItem: Pair<Date, Pressure>? by remember { mutableStateOf(null) }
-    val markerVisibilityListener = remember {
+    var activeItem: Pair<Date, Pressure>? by remember(mappedValues) { mutableStateOf(null) }
+    val markerVisibilityListener = remember(mappedValues) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeItem = targets.firstOrNull()?.let { target ->
@@ -108,85 +94,53 @@ fun DetailsPressure(
         }
     }
 
+    val context = LocalContext.current
+    val (minimum, maximum) = remember(location.timeZone, daily, hourlyList) {
+        val pressures = forecastDaySamples(location, daily, hourlyList).mapNotNull { it.pressure }
+        (daily.pressure?.min ?: pressures.minByOrNull { it.inPascals }) to
+            (daily.pressure?.max ?: pressures.maxByOrNull { it.inPascals })
+    }
+    val pressureRange = if (minimum != null && maximum != null) {
+        val low = minimum.formatMeasure(context)
+        val high = maximum.formatMeasure(context)
+        if (low != high) stringResource(R.string.forecast_pressure_range, low, high) else null
+    } else {
+        null
+    }
+    var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+
     DetailsChartList(modifier) {
         item {
             DetailsChartCard {
-                PressureHeader(location, daily, activeItem, defaultValue)
+                val average = daily.pressure?.average
+                val reading = activeItem?.second ?: average ?: defaultValue?.second
+                val time = activeItem?.first ?: defaultValue?.first?.takeIf { average == null }
+                val label = time?.getFormattedTime(location, context, context.is12Hour)
+                    ?: stringResource(if (average != null) R.string.forecast_pressure_average else R.string.pressure)
+                DetailsReading(
+                    label,
+                    reading?.formatMeasure(context) ?: stringResource(R.string.chart_no_daily_data),
+                    pressureRange?.takeIf { activeItem == null }
+                )
                 DetailsChart(mappedValues.size) {
                     PressureChart(location, mappedValues, daily, markerVisibilityListener)
                 }
             }
         }
-        // TODO: Daily summary
         item {
-            DetailsSectionHeader(stringResource(R.string.pressure_about))
+            DetailsMoreButton(showMore) { showMore = !showMore }
         }
-        item {
-            DetailsCardText(
-                stringResource(R.string.pressure_about_description1),
-                stringResource(R.string.pressure_about_description2)
-            )
-        }
-    }
-}
-
-@Composable
-fun PressureHeader(
-    location: Location,
-    daily: Daily,
-    activeItem: Pair<Date, Pressure>?,
-    defaultValue: Pair<Date, Pressure>?,
-) {
-    val context = LocalContext.current
-
-    if (activeItem != null) {
-        PressureItem(
-            header = activeItem.first.getFormattedTime(location, context, context.is12Hour),
-            pressure = activeItem.second
-        )
-    } else if (daily.pressure?.average != null) {
-        PressureItem(
-            header = daily.pressure?.average?.let { stringResource(R.string.pressure_average) },
-            pressure = daily.pressure?.average
-        )
-    } else {
-        PressureItem(
-            header = defaultValue?.first?.getFormattedTime(location, context, context.is12Hour),
-            pressure = defaultValue?.second
-        )
-    }
-}
-
-@Composable
-private fun PressureItem(
-    header: String?,
-    pressure: Pressure?,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-
-    Column(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        TextFixedHeight(
-            text = header ?: "",
-            style = MaterialTheme.typography.labelMedium
-        )
-        TextFixedHeight(
-            text = pressure?.let {
-                UnitUtils.formatUnitsDifferentFontSize(
-                    formattedMeasure = it.formatMeasure(context),
-                    fontSize = MaterialTheme.typography.headlineSmall.fontSize
+        if (showMore) {
+            item {
+                DetailsSectionHeader(stringResource(R.string.pressure_about))
+            }
+            item {
+                DetailsCardText(
+                    stringResource(R.string.pressure_about_description1),
+                    stringResource(R.string.pressure_about_description2)
                 )
-            } ?: AnnotatedString(""),
-            style = MaterialTheme.typography.displaySmall,
-            modifier = Modifier
-                .clearAndSetSemantics {
-                    pressure?.let {
-                        contentDescription = it.formatMeasure(context, unitWidth = UnitWidth.LONG)
-                    }
-                }
-        )
+            }
+        }
     }
 }
 
@@ -213,8 +167,7 @@ private fun PressureChart(
             mappedValues.values.minOf { it.toDouble(pressureUnit) }
         ).roundDownToNearestMultiplier(chartStep)
     }
-    val iconColor = MaterialTheme.colorScheme.onSurface
-    val iconSizePx = with(LocalDensity.current) { IconCartesianMarker.DEFAULT_ICON_SIZE.roundToPx() }
+    val lineColor = MaterialTheme.colorScheme.primary
 
     val modelProducer = remember { CartesianChartModelProducer() }
 
@@ -234,58 +187,8 @@ private fun PressureChart(
         modelProducer = modelProducer,
         theDay = daily.date,
         maxY = maxY,
-        topIconValues = remember(mappedValues) { mappedValues.keys.toImmutableList() },
-        topIconTint = iconColor,
-        topIconProvider = remember(mappedValues, iconSizePx) {
-            { x: Long ->
-                val currentIndex = mappedValues.keys.indexOfFirst { it == x }.let {
-                    if (it == 0) 1 else it
-                }
-                if (currentIndex > 0) {
-                    val previousValue = mappedValues.values.elementAt(currentIndex - 1)
-                    val currentValue = mappedValues.values.elementAt(currentIndex)
-                    val trendIcon = with(currentValue.value - previousValue.value) {
-                        when {
-                            // Take into account the trend if the difference is of at least 0.5
-                            this >= 0.5 -> R.drawable.ic_arrow_upward_alt
-                            this <= -0.5 -> R.drawable.ic_arrow_downward_alt
-                            else -> R.drawable.ic_equal
-                        }
-                    }
-                    AppCompatResources.getDrawable(context, trendIcon)?.let {
-                        // Clear the vector's own baked-in `android:tint`
-                        it.mutate()
-                        it.setTintList(null)
-                        it.toBitmap(iconSizePx, iconSizePx).asImageBitmap()
-                    }
-                } else {
-                    null
-                }
-            }
-        },
         endAxisValueFormatter = { _, value, _ -> value.toPressure(pressureUnit).formatMeasure(context) },
-        colors = remember {
-            persistentListOf(
-                persistentMapOf(
-                    1080.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(48, 8, 24),
-                    1046.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(111, 24, 64),
-                    1038.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(142, 47, 57),
-                    1030.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(159, 81, 44),
-                    1024.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(163, 116, 67),
-                    1019.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(167, 147, 107),
-                    1015.25.hectopascals.toDouble(pressureUnit).toFloat() to Color(176, 174, 152),
-                    1013.25.hectopascals.toDouble(pressureUnit).toFloat() to Color(182, 182, 182),
-                    1011.25.hectopascals.toDouble(pressureUnit).toFloat() to Color(155, 183, 172),
-                    1007.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(103, 162, 155),
-                    1002.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(26, 140, 147),
-                    995.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(0, 117, 146),
-                    986.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(0, 90, 148),
-                    976.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(0, 52, 146),
-                    950.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(0, 32, 96),
-                    900.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(8, 16, 48)
-                )
-            )
-        },
+        colors = persistentListOf(persistentMapOf(minY.toFloat() to lineColor, maxY.toFloat() to lineColor)),
         trendHorizontalLines = persistentMapOf(
             PressureUnit.STANDARD.pascals.toDouble(pressureUnit) to
                 context.getString(R.string.pressure_standard)

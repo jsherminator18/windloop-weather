@@ -22,12 +22,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -95,10 +99,10 @@ fun DetailsPrecipitation(
             }
         }.toImmutableMap()
     }
-    var activeQuantityItem: Pair<Date, Precipitation>? by remember {
+    var activeQuantityItem: Pair<Date, Precipitation>? by remember(mappedQuantityValues) {
         mutableStateOf(null)
     }
-    val quantityMarkerVisibilityListener = remember {
+    val quantityMarkerVisibilityListener = remember(mappedQuantityValues) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeQuantityItem = targets.firstOrNull()?.let { target ->
@@ -126,8 +130,8 @@ fun DetailsPrecipitation(
             }
         }.toImmutableMap()
     }
-    var activeProbabilityItem: Pair<Date, Ratio>? by remember { mutableStateOf(null) }
-    val probabilityMarkerVisibilityListener = remember {
+    var activeProbabilityItem: Pair<Date, Ratio>? by remember(mappedProbabilityValues) { mutableStateOf(null) }
+    val probabilityMarkerVisibilityListener = remember(mappedProbabilityValues) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeProbabilityItem = targets.firstOrNull()?.let { target ->
@@ -147,23 +151,58 @@ fun DetailsPrecipitation(
         }
     }
 
+    val dayAmount = daily.day?.precipitation
+    val nightAmount = daily.night?.precipitation
+    val dayChance = daily.day?.precipitationProbability
+    val nightChance = daily.night?.precipitationProbability
+    val hasAmount = dayAmount?.total != null || nightAmount?.total != null || mappedQuantityValues.isNotEmpty()
+    val hasChance = dayChance?.total != null || nightChance?.total != null || mappedProbabilityValues.isNotEmpty()
+    val dayDuration = daily.day?.precipitationDuration
+    val nightDuration = daily.night?.precipitationDuration
+    val hasDuration = (dayDuration?.total?.inWholeMinutes ?: 0) > 0 ||
+        (nightDuration?.total?.inWholeMinutes ?: 0) > 0
+    val hasAmountBreakdown = listOfNotNull(dayAmount, nightAmount).any {
+        listOfNotNull(it.rain, it.snow, it.ice, it.thunderstorm).any { amount -> amount.value > 0 }
+    }
+    val hasChanceBreakdown = listOfNotNull(dayChance, nightChance).any {
+        listOfNotNull(it.rain, it.snow, it.ice, it.thunderstorm).any { chance -> chance.value > 0 }
+    }
+    var showChance by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+    var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+    val chanceSelected = hasChance && (showChance || !hasAmount)
+    val hasBreakdown = if (chanceSelected) hasChanceBreakdown else hasAmountBreakdown
+
     DetailsChartList(modifier) {
         item {
             DetailsChartCard {
-                PrecipitationHeader(location, daily, activeQuantityItem)
-                DetailsChart(mappedQuantityValues.size) {
-                    PrecipitationChart(location, mappedQuantityValues, daily, quantityMarkerVisibilityListener)
-                }
-                PrecipitationDetails(daily.day?.precipitation, daily.night?.precipitation)
-            }
-        }
-        if (daily.day?.precipitationProbability != null ||
-            daily.night?.precipitationProbability != null ||
-            mappedProbabilityValues.isNotEmpty()
-        ) {
-            item {
-                DetailsChartCard(title = stringResource(R.string.precipitation_probability)) {
+                if (chanceSelected) {
                     PrecipitationProbabilityHeader(location, daily, activeProbabilityItem)
+                } else if (hasAmount) {
+                    PrecipitationHeader(location, daily, activeQuantityItem)
+                }
+                if (hasAmount && hasChance) {
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = !chanceSelected,
+                            onClick = {
+                                activeProbabilityItem = null
+                                showChance = false
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(0, 2),
+                            label = { Text(stringResource(R.string.forecast_precipitation_amount)) }
+                        )
+                        SegmentedButton(
+                            selected = chanceSelected,
+                            onClick = {
+                                activeQuantityItem = null
+                                showChance = true
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(1, 2),
+                            label = { Text(stringResource(R.string.forecast_precipitation_chance)) }
+                        )
+                    }
+                }
+                if (chanceSelected) {
                     DetailsChart(mappedProbabilityValues.size) {
                         PrecipitationProbabilityChart(
                             location,
@@ -172,22 +211,33 @@ fun DetailsPrecipitation(
                             probabilityMarkerVisibilityListener
                         )
                     }
-                    PrecipitationProbabilityDetails(
-                        daily.day?.precipitationProbability,
-                        daily.night?.precipitationProbability
-                    )
+                } else {
+                    DetailsChart(mappedQuantityValues.size) {
+                        PrecipitationChart(location, mappedQuantityValues, daily, quantityMarkerVisibilityListener)
+                    }
                 }
             }
         }
-        if ((daily.day?.precipitationDuration?.total?.inWholeMinutes ?: 0) > 0 ||
-            (daily.night?.precipitationDuration?.total?.inWholeMinutes ?: 0) > 0
-        ) {
+        if (hasBreakdown || hasDuration) {
             item {
-                DetailsChartCard(title = stringResource(R.string.precipitation_duration)) {
-                    PrecipitationDurationSummary(
-                        daily.day?.precipitationDuration,
-                        daily.night?.precipitationDuration
-                    )
+                DetailsMoreButton(showMore) { showMore = !showMore }
+            }
+            if (showMore && hasBreakdown) {
+                item {
+                    DetailsChartCard {
+                        if (chanceSelected) {
+                            PrecipitationProbabilityDetails(dayChance, nightChance)
+                        } else {
+                            PrecipitationDetails(dayAmount, nightAmount)
+                        }
+                    }
+                }
+            }
+            if (showMore && hasDuration) {
+                item {
+                    DetailsChartCard(title = stringResource(R.string.precipitation_duration)) {
+                        PrecipitationDurationSummary(dayDuration, nightDuration)
+                    }
                 }
             }
         }
@@ -195,7 +245,7 @@ fun DetailsPrecipitation(
 }
 
 @Composable
-fun PrecipitationHeader(
+private fun PrecipitationHeader(
     location: Location,
     daily: Daily,
     activeItem: Pair<Date, Precipitation>?,

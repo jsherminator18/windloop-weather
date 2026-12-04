@@ -24,7 +24,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -85,6 +89,8 @@ fun DetailsSunMoon(
     val twilight = today.twilight?.takeIf { it.isValid }
     val moonPhase = today.moonPhase?.takeIf { it.isValid }
 
+    var showMore by rememberSaveable(today.date.time) { mutableStateOf(false) }
+
     DetailsChartList(modifier) {
         item {
             DetailsChartCard {
@@ -105,18 +111,23 @@ fun DetailsSunMoon(
             }
         }
         item {
-            DetailsSectionHeader(stringResource(R.string.ephemeris_about))
+            DetailsMoreButton(showMore) { showMore = !showMore }
         }
-        item {
-            DetailsCardText(
-                stringResource(R.string.ephemeris_about_rise) +
-                    " " +
-                    stringResource(R.string.ephemeris_about_set) +
-                    "\n\n" +
-                    stringResource(R.string.ephemeris_about_dawn) +
-                    " " +
-                    stringResource(R.string.ephemeris_about_dusk)
-            )
+        if (showMore) {
+            item {
+                DetailsSectionHeader(stringResource(R.string.ephemeris_about))
+            }
+            item {
+                DetailsCardText(
+                    stringResource(R.string.ephemeris_about_rise) +
+                        " " +
+                        stringResource(R.string.ephemeris_about_set) +
+                        "\n\n" +
+                        stringResource(R.string.ephemeris_about_dawn) +
+                        " " +
+                        stringResource(R.string.ephemeris_about_dusk)
+                )
+            }
         }
     }
 }

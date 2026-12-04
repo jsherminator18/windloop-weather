@@ -23,13 +23,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,11 +38,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.Hourly
@@ -56,7 +53,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.R
 import org.breezyweather.common.extensions.currentLocale
@@ -64,13 +60,9 @@ import org.breezyweather.common.extensions.getColorResource
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.toDate
-import org.breezyweather.common.utils.UnitUtils
-import org.breezyweather.domain.weather.model.getConcentration
-import org.breezyweather.domain.weather.model.getIndex
 import org.breezyweather.domain.weather.model.getLevel
 import org.breezyweather.domain.weather.model.getUVColor
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
-import org.breezyweather.ui.common.charts.compose.TimeTopAxisItemPlacer
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.unit.formatting.format
 import java.util.Date
@@ -95,8 +87,8 @@ fun DetailsUV(
             }
         }.toImmutableMap()
     }
-    var activeItem: Pair<Date, UV>? by remember { mutableStateOf(null) }
-    val markerVisibilityListener = remember {
+    var activeItem: Pair<Date, UV>? by remember(mappedValues) { mutableStateOf(null) }
+    val markerVisibilityListener = remember(mappedValues) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeItem = targets.firstOrNull()?.let { target ->
@@ -116,105 +108,55 @@ fun DetailsUV(
         }
     }
 
+    val context = LocalContext.current
+    val (dailyPeak, peakTime) = remember(location.timeZone, daily, hourlyList) {
+        val peakHour = forecastDaySamples(location, daily, hourlyList)
+            .maxByOrNull { it.uV?.index ?: -1.0 }
+            ?.takeIf { it.uV?.isValid == true }
+        val peak = daily.uV?.takeIf { it.isValid } ?: peakHour?.uV
+        peak to peakHour?.date?.takeIf { peakHour.uV?.index == peak?.index }
+    }
+    var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+
     DetailsChartList(modifier) {
         item {
             DetailsChartCard {
-                UVHeader(location, daily, activeItem, defaultValue)
+                val time = activeItem?.first ?: peakTime ?: defaultValue?.first?.takeIf { dailyPeak == null }
+                val timeLabel = time?.getFormattedTime(location, context, context.is12Hour)
+                val label = if (activeItem != null || dailyPeak == null) {
+                    timeLabel ?: stringResource(R.string.uv_index)
+                } else {
+                    timeLabel?.let { stringResource(R.string.forecast_uv_peak_at, it) }
+                        ?: stringResource(R.string.uv_index_maximum_value)
+                }
+                val uV = activeItem?.second ?: dailyPeak ?: defaultValue?.second
+                DetailsReading(
+                    label,
+                    uV?.index?.format(decimals = 1, locale = context.currentLocale)
+                        ?: stringResource(R.string.chart_no_daily_data),
+                    uV?.getLevel(context)
+                )
                 DetailsChart(mappedValues.size) {
                     UVChart(location, mappedValues, daily, markerVisibilityListener)
                 }
             }
         }
-        /*if (dayUV?.isValid == true) {
-            // TODO: UV description of the maximum value
-            // TODO: Sun protection recommended from XX:XX to YY:YY
-        }*/
         item {
-            DetailsSectionHeader(stringResource(R.string.uv_index_about))
+            DetailsMoreButton(showMore) { showMore = !showMore }
         }
-        item {
-            DetailsCardText(stringResource(R.string.uv_index_about_description))
-        }
-        item {
-            DetailsSectionHeader(stringResource(R.string.uv_index_scale))
-        }
-        item {
-            UVScale()
-        }
-    }
-}
-
-@Composable
-fun UVHeader(
-    location: Location,
-    daily: Daily,
-    activeItem: Pair<Date, UV>?,
-    defaultValue: Pair<Date, UV>?,
-) {
-    val context = LocalContext.current
-
-    if (activeItem != null) {
-        UVItem(
-            header = activeItem.first.getFormattedTime(location, context, context.is12Hour),
-            uV = activeItem.second
-        )
-    } else if (daily.uV?.isValid == true) {
-        UVItem(
-            header = stringResource(R.string.uv_index_maximum_value),
-            uV = daily.uV
-        )
-    } else {
-        UVItem(
-            header = defaultValue?.first?.getFormattedTime(location, context, context.is12Hour),
-            uV = defaultValue?.second
-        )
-    }
-}
-
-@Composable
-private fun UVItem(
-    header: String?,
-    uV: UV?,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-    ) {
-        Icon(
-            modifier = Modifier
-                .size(dimensionResource(R.dimen.material_icon_size)),
-            painter = painterResource(R.drawable.ic_circle),
-            contentDescription = null,
-            tint = uV?.getUVColor(context)?.let { Color(it) } ?: Color.Transparent
-        )
-        Column {
-            TextFixedHeight(
-                text = header ?: "",
-                style = MaterialTheme.typography.labelMedium
-            )
-            TextFixedHeight(
-                text = buildAnnotatedString {
-                    uV?.index?.let {
-                        append(it.format(decimals = 1, locale = context.currentLocale))
-                        append(" ")
-                    }
-                    uV?.getLevel(context)?.let {
-                        withStyle(
-                            style = SpanStyle(
-                                fontSize = MaterialTheme.typography.headlineSmall.fontSize,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        ) {
-                            append(it)
-                        }
-                    }
-                },
-                style = MaterialTheme.typography.displaySmall
-            )
+        if (showMore) {
+            item {
+                DetailsSectionHeader(stringResource(R.string.uv_index_about))
+            }
+            item {
+                DetailsCardText(stringResource(R.string.uv_index_about_description))
+            }
+            item {
+                DetailsSectionHeader(stringResource(R.string.uv_index_scale))
+            }
+            item {
+                UVScale()
+            }
         }
     }
 }
@@ -254,9 +196,6 @@ private fun UVChart(
         modelProducer = modelProducer,
         theDay = daily.date,
         maxY = maxY,
-        topAxisItemPlacer = remember(mappedValues) {
-            TimeTopAxisItemPlacer(mappedValues.keys.toImmutableList())
-        },
         endAxisValueFormatter = { _, value, _ ->
             value.roundToInt().format(decimals = 0, locale = context.currentLocale)
         },
@@ -272,13 +211,6 @@ private fun UVChart(
                     0f to Color(110, 110, 110)
                 )
             )
-        },
-        topAxisValueFormatter = remember(mappedValues) {
-            { _, value, _ ->
-                mappedValues.getOrElse(value.toLong()) { null }?.index?.roundToInt()
-                    ?.format(decimals = 0, locale = context.currentLocale)
-                    ?: "-"
-            }
         },
         trendHorizontalLines = persistentMapOf(
             UV.UV_INDEX_MIDDLE to context.getString(R.string.uv_alert_level)
