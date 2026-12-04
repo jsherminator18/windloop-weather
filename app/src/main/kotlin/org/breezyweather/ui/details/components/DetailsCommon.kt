@@ -44,11 +44,14 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -65,6 +68,8 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -76,12 +81,18 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Daily
+import breezyweather.domain.weather.model.Hourly
 import kotlinx.coroutines.launch
 import org.breezyweather.R
 import org.breezyweather.common.extensions.pxToDp
 import org.breezyweather.common.extensions.spToPx
+import org.breezyweather.common.extensions.toCalendarWithTimeZone
+import org.breezyweather.common.extensions.toTimezoneSpecificHour
 import org.breezyweather.common.options.appearance.DetailScreen
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
+import java.util.Calendar
 import kotlin.math.roundToInt
 
 @Composable
@@ -371,6 +382,32 @@ internal fun DetailsChart(sampleCount: Int, chart: @Composable () -> Unit) {
         chart()
     } else {
         UnavailableChart(sampleCount)
+    }
+}
+
+internal fun forecastDaySamples(location: Location, daily: Daily, samples: List<Hourly>): List<Hourly> {
+    val start = daily.date.toTimezoneSpecificHour(location.timeZone, 0)
+    val end = start.toCalendarWithTimeZone(location.timeZone).apply {
+        add(Calendar.DAY_OF_MONTH, 1)
+    }.time.toTimezoneSpecificHour(location.timeZone, 0)
+    return samples.filter { it.date >= start && it.date < end }
+}
+
+@Composable
+internal fun DetailsReading(label: String, value: String, supportingText: String? = null) {
+    Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(value, style = MaterialTheme.typography.headlineMedium)
+    supportingText?.let {
+        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun DetailsMoreButton(expanded: Boolean, onClick: () -> Unit) {
+    val state = stringResource(if (expanded) R.string.label_expanded else R.string.label_collapsed)
+    TextButton(onClick = onClick, modifier = Modifier.semantics { stateDescription = state }) {
+        Text(stringResource(R.string.forecast_more_details))
+        Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
     }
 }
 

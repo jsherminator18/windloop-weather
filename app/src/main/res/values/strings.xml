@@ -40,6 +40,11 @@
     <string name="daily_tomorrow_short">Tmw</string>
     <string name="daily_summary">Daily summary</string>
     <!-- Charts -->
+    <string name="forecast_more_details">More details</string>
+    <string name="forecast_reading_value">%1$s %2$s</string>
+    <string name="forecast_humidity_extrema_times">Lowest at %1$s · Highest at %2$s</string>
+    <string name="forecast_wind_peak_gust_time">Strongest hourly gust at %1$s</string>
+    <string name="forecast_wind_peak_speed_time">Strongest hourly wind at %1$s</string>
     <string name="chart_no_daily_data">No data available for this day.</string>
     <string name="chart_no_hourly_data">No hourly data available.</string>
     <string name="chart_not_enough_hourly_data">Not enough hourly data available to display a chart for this day.</string>

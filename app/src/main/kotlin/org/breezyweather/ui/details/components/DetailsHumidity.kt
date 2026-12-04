@@ -16,22 +16,22 @@
 
 package org.breezyweather.ui.details.components
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.Hourly
@@ -44,7 +44,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.R
 import org.breezyweather.common.extensions.formatMeasure
@@ -56,15 +55,12 @@ import org.breezyweather.common.extensions.roundUpToNearestMultiplier
 import org.breezyweather.common.extensions.toDate
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.getFullLabel
-import org.breezyweather.domain.weather.model.getRangeContentDescriptionSummary
 import org.breezyweather.domain.weather.model.getRangeSummary
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
-import org.breezyweather.ui.common.charts.compose.TimeTopAxisItemPlacer
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.ratio.Ratio
 import org.breezyweather.unit.ratio.Ratio.Companion.percent
 import org.breezyweather.unit.temperature.Temperature
-import org.breezyweather.unit.temperature.Temperature.Companion.celsius
 import org.breezyweather.unit.temperature.TemperatureUnit
 import org.breezyweather.unit.temperature.toTemperature
 import java.util.Date
@@ -80,23 +76,25 @@ fun DetailsHumidity(
 ) {
     val context = LocalContext.current
     val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
-    val mappedHumidityValues = remember(hourlyList) {
-        buildMap(hourlyList.size) {
-            hourlyList.forEach { hourly ->
-                val relativeHumidity = hourly.relativeHumidity ?: return@forEach
-                put(hourly.date.time, relativeHumidity)
-            }
-        }.toImmutableMap()
+    val humidity = remember(hourlyList) {
+        hourlyList.mapNotNull { hour -> hour.relativeHumidity?.let { hour.date.time to it } }.toMap().toImmutableMap()
     }
-    var activeHumidityItem: Pair<Date, Ratio>? by remember { mutableStateOf(null) }
-    val humidityMarkerVisibilityListener = remember {
+    val dewPoint = remember(hourlyList) {
+        hourlyList.mapNotNull { hour -> hour.dewPoint?.let { hour.date.time to it } }.toMap().toImmutableMap()
+    }
+    val daySamples = remember(location.timeZone, daily.date, hourlyList) {
+        forecastDaySamples(location, daily, hourlyList)
+    }
+    val humiditySamples = remember(daySamples) { daySamples.filter { it.relativeHumidity != null } }
+    val lowHumidity = remember(humiditySamples) { humiditySamples.minByOrNull { it.relativeHumidity!! } }
+    val highHumidity = remember(humiditySamples) { humiditySamples.maxByOrNull { it.relativeHumidity!! } }
+    var showDewPoint by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+    var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+    var selectedTime by remember(hourlyList, showDewPoint) { mutableStateOf<Long?>(null) }
+    val markerVisibilityListener = remember(hourlyList, showDewPoint) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
-                activeHumidityItem = targets.firstOrNull()?.let { target ->
-                    mappedHumidityValues.getOrElse(target.x.toLong()) { null }?.let {
-                        Pair(target.x.toLong().toDate(), it)
-                    }
-                }
+                selectedTime = targets.firstOrNull()?.x?.toLong()
             }
 
             override fun onUpdated(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
@@ -104,156 +102,126 @@ fun DetailsHumidity(
             }
 
             override fun onHidden(marker: CartesianMarker) {
-                activeHumidityItem = null
+                selectedTime = null
             }
         }
     }
 
-    val mappedDewPointValues = remember(hourlyList) {
-        buildMap(hourlyList.size) {
-            hourlyList.forEach { hourly ->
-                val dewPoint = hourly.dewPoint ?: return@forEach
-                put(hourly.date.time, dewPoint)
-            }
-        }.toImmutableMap()
+    val activeTime = selectedTime
+    val dailyLabel = daily.getFullLabel(location, context)
+    val hourLabel = activeTime?.toDate()?.getFormattedTime(location, context, context.is12Hour)
+    val humidityLow = lowHumidity?.relativeHumidity
+    val humidityHigh = highHumidity?.relativeHumidity
+    val humidityRange = if (humidityLow != null && humidityHigh != null && humidityLow != humidityHigh) {
+        stringResource(
+            R.string.humidity_from_to_number,
+            humidityLow.formatPercent(context),
+            humidityHigh.formatPercent(context)
+        )
+    } else {
+        humidityLow?.formatPercent(context)
     }
-    var activeDewPointItem: Pair<Date, Temperature>? by remember { mutableStateOf(null) }
-    val dewPointMarkerVisibilityListener = remember {
-        object : CartesianMarkerVisibilityListener {
-            override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
-                activeDewPointItem = targets.firstOrNull()?.let { target ->
-                    mappedDewPointValues.getOrElse(target.x.toLong()) { null }?.let {
-                        Pair(target.x.toLong().toDate(), it)
-                    }
-                }
-            }
-
-            override fun onUpdated(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
-                onShown(marker, targets)
-            }
-
-            override fun onHidden(marker: CartesianMarker) {
-                activeDewPointItem = null
-            }
-        }
+    val humidityTiming = if (lowHumidity != null && highHumidity != null && humidityLow != humidityHigh) {
+        stringResource(
+            R.string.forecast_humidity_extrema_times,
+            lowHumidity.date.getFormattedTime(location, context, context.is12Hour),
+            highHumidity.date.getFormattedTime(location, context, context.is12Hour)
+        )
+    } else {
+        null
     }
+    fun formatDewPoint(
+        value: Temperature?,
+    ) = value?.formatMeasure(context, temperatureUnit, unitWidth = UnitWidth.NARROW)
+    val dewPointAvailable = dewPoint.isNotEmpty() || daily.dewPoint?.min != null || defaultDewPointValue != null
+    val humidityAvailable = humidity.isNotEmpty() || daily.relativeHumidity?.min != null || defaultHumidityValue != null
+    val dewPointSelected = dewPointAvailable && (showDewPoint || !humidityAvailable)
+    val unavailable = stringResource(R.string.chart_no_daily_data)
 
     DetailsChartList(modifier) {
         item {
             DetailsChartCard {
-                HumidityHeader(location, daily, activeHumidityItem, defaultHumidityValue)
-                DetailsChart(mappedHumidityValues.size) {
-                    HumidityChart(location, mappedHumidityValues, daily, humidityMarkerVisibilityListener)
-                }
-            }
-        }
-        // TODO: Daily summary
-        item {
-            DetailsSectionHeader(stringResource(R.string.humidity_about))
-        }
-        item {
-            DetailsCardText(stringResource(R.string.humidity_about_description))
-        }
-        item {
-            DetailsChartCard(title = stringResource(R.string.dew_point)) {
-                DewPointHeader(location, daily, activeDewPointItem, defaultDewPointValue, temperatureUnit)
-                DetailsChart(mappedDewPointValues.size) {
-                    DewPointChart(
-                        location,
-                        mappedDewPointValues,
-                        daily,
-                        temperatureUnit,
-                        dewPointMarkerVisibilityListener
+                if (activeTime != null && hourLabel != null) {
+                    val humidityValue = humidity[activeTime]?.formatPercent(context)
+                    val dewValue = formatDewPoint(dewPoint[activeTime])
+                    val otherReading = if (dewPointSelected) {
+                        humidityValue?.let {
+                            stringResource(R.string.forecast_reading_value, stringResource(R.string.humidity), it)
+                        }
+                    } else {
+                        dewValue?.let {
+                            stringResource(R.string.forecast_reading_value, stringResource(R.string.dew_point), it)
+                        }
+                    }
+                    DetailsReading(
+                        hourLabel,
+                        (if (dewPointSelected) dewValue else humidityValue) ?: unavailable,
+                        otherReading
+                    )
+                } else if (dewPointSelected) {
+                    DetailsReading(
+                        dailyLabel,
+                        daily.dewPoint?.getRangeSummary(context, temperatureUnit)
+                            ?: formatDewPoint(defaultDewPointValue?.second)
+                            ?: unavailable
+                    )
+                } else {
+                    DetailsReading(
+                        dailyLabel,
+                        humidityRange ?: daily.relativeHumidity?.getRangeSummary(context)
+                            ?: defaultHumidityValue?.second?.formatPercent(context) ?: unavailable,
+                        humidityTiming
                     )
                 }
+                if (dewPointAvailable && humidityAvailable) {
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = !dewPointSelected,
+                            onClick = { showDewPoint = false },
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                            label = { Text(stringResource(R.string.humidity)) }
+                        )
+                        SegmentedButton(
+                            selected = dewPointSelected,
+                            onClick = { showDewPoint = true },
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                            label = { Text(stringResource(R.string.dew_point)) }
+                        )
+                    }
+                }
+                if (dewPointSelected) {
+                    DetailsChart(dewPoint.size) {
+                        DewPointChart(location, dewPoint, daily, temperatureUnit, markerVisibilityListener)
+                    }
+                } else {
+                    DetailsChart(humidity.size) {
+                        HumidityChart(location, humidity, daily, markerVisibilityListener)
+                    }
+                }
             }
         }
         item {
-            DetailsSectionHeader(stringResource(R.string.dew_point_about))
+            DetailsMoreButton(showMore) { showMore = !showMore }
         }
-        item {
-            DetailsCardText(
-                stringResource(
-                    R.string.dew_point_about_description,
-                    100.percent.formatPercent(context, UnitWidth.NARROW)
+        if (showMore) {
+            item {
+                DetailsSectionHeader(stringResource(R.string.humidity_about))
+            }
+            item {
+                DetailsCardText(stringResource(R.string.humidity_about_description))
+            }
+            item {
+                DetailsSectionHeader(stringResource(R.string.dew_point_about))
+            }
+            item {
+                DetailsCardText(
+                    stringResource(
+                        R.string.dew_point_about_description,
+                        100.percent.formatPercent(context, UnitWidth.NARROW)
+                    )
                 )
-            )
+            }
         }
-    }
-}
-
-@Composable
-fun HumidityHeader(
-    location: Location,
-    daily: Daily,
-    activeItem: Pair<Date, Ratio>?,
-    defaultValue: Pair<Date, Ratio>?,
-) {
-    val context = LocalContext.current
-
-    if (activeItem != null) {
-        HumidityItem(
-            header = {
-                TextFixedHeight(
-                    text = activeItem.first.getFormattedTime(location, context, context.is12Hour),
-                    style = MaterialTheme.typography.labelMedium
-                )
-            },
-            relativeHumidity = activeItem.second
-        )
-    } else if (daily.relativeHumidity?.min != null && daily.relativeHumidity!!.max != null) {
-        HumiditySummary(location, daily)
-    } else {
-        HumidityItem(
-            header = {
-                TextFixedHeight(
-                    text = defaultValue?.first?.getFormattedTime(location, context, context.is12Hour) ?: "",
-                    style = MaterialTheme.typography.labelMedium
-                )
-            },
-            relativeHumidity = defaultValue?.second
-        )
-    }
-}
-
-@Composable
-private fun HumiditySummary(
-    location: Location,
-    daily: Daily,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-
-    Column(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        TextFixedHeight(
-            text = daily.getFullLabel(location, context),
-            style = MaterialTheme.typography.labelMedium
-        )
-        TextFixedHeight(
-            text = daily.relativeHumidity?.getRangeSummary(context) ?: "",
-            style = MaterialTheme.typography.displaySmall
-        )
-    }
-}
-
-@Composable
-private fun HumidityItem(
-    header: @Composable () -> Unit,
-    relativeHumidity: Ratio?,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-
-    Column(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        header()
-        TextFixedHeight(
-            text = relativeHumidity?.formatPercent(context) ?: "",
-            style = MaterialTheme.typography.displaySmall
-        )
     }
 }
 
@@ -286,130 +254,17 @@ private fun HumidityChart(
         modelProducer = modelProducer,
         theDay = daily.date,
         maxY = maxY,
-        topAxisItemPlacer = remember(mappedValues) {
-            TimeTopAxisItemPlacer(mappedValues.keys.toImmutableList())
-        },
         endAxisValueFormatter = { _, value, _ -> value.percent.formatPercent(context) },
-        colors = remember {
-            persistentListOf(
-                persistentMapOf(
-                    100f to Color(56, 70, 114),
-                    97f to Color(56, 98, 157),
-                    93f to Color(56, 123, 173),
-                    90f to Color(56, 132, 173),
-                    87f to Color(56, 135, 173),
-                    83f to Color(56, 148, 173),
-                    80f to Color(56, 157, 173),
-                    75f to Color(56, 160, 173),
-                    70f to Color(56, 174, 173),
-                    60f to Color(56, 173, 121),
-                    50f to Color(105, 173, 56),
-                    40f to Color(173, 146, 56),
-                    30f to Color(173, 110, 56),
-                    0f to Color(173, 85, 56)
-                )
+        colors = persistentListOf(
+            persistentMapOf(
+                0f to MaterialTheme.colorScheme.primary,
+                100f to MaterialTheme.colorScheme.primary
             )
-        },
-        topAxisValueFormatter = remember(mappedValues) {
-            { _, value, _ ->
-                mappedValues.getOrElse(value.toLong()) { null }?.formatPercent(context, UnitWidth.NARROW) ?: "-"
-            }
-        },
+        ),
+        minY = 0.0,
         endAxisItemPlacer = remember { VerticalAxis.ItemPlacer.step({ 20.0 }) }, // Every 20 %
         markerVisibilityListener = markerVisibilityListener
     )
-}
-
-@Composable
-fun DewPointHeader(
-    location: Location,
-    daily: Daily,
-    activeItem: Pair<Date, Temperature>?,
-    defaultValue: Pair<Date, Temperature>?,
-    temperatureUnit: TemperatureUnit,
-) {
-    val context = LocalContext.current
-
-    if (activeItem != null) {
-        DewPointItem(
-            header = {
-                TextFixedHeight(
-                    text = activeItem.first.getFormattedTime(location, context, context.is12Hour),
-                    style = MaterialTheme.typography.labelMedium
-                )
-            },
-            dewPoint = activeItem.second,
-            temperatureUnit = temperatureUnit
-        )
-    } else if (daily.dewPoint?.min != null && daily.dewPoint!!.max != null) {
-        DewPointSummary(location, daily, temperatureUnit)
-    } else {
-        DewPointItem(
-            header = {
-                TextFixedHeight(
-                    text = defaultValue?.first?.getFormattedTime(location, context, context.is12Hour) ?: "",
-                    style = MaterialTheme.typography.labelMedium
-                )
-            },
-            dewPoint = defaultValue?.second,
-            temperatureUnit = temperatureUnit
-        )
-    }
-}
-
-@Composable
-private fun DewPointSummary(
-    location: Location,
-    daily: Daily,
-    temperatureUnit: TemperatureUnit,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-
-    Column(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        TextFixedHeight(
-            text = daily.getFullLabel(location, context),
-            style = MaterialTheme.typography.labelMedium
-        )
-        TextFixedHeight(
-            text = daily.dewPoint?.getRangeSummary(context, temperatureUnit) ?: "",
-            style = MaterialTheme.typography.displaySmall,
-            modifier = Modifier
-                .clearAndSetSemantics {
-                    daily.dewPoint?.getRangeContentDescriptionSummary(context, temperatureUnit)?.let {
-                        contentDescription = it
-                    }
-                }
-        )
-    }
-}
-
-@Composable
-private fun DewPointItem(
-    header: @Composable () -> Unit,
-    dewPoint: Temperature?,
-    temperatureUnit: TemperatureUnit,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-
-    Column(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        header()
-        TextFixedHeight(
-            text = dewPoint?.formatMeasure(context, temperatureUnit, unitWidth = UnitWidth.NARROW) ?: "",
-            style = MaterialTheme.typography.displaySmall,
-            modifier = Modifier
-                .clearAndSetSemantics {
-                    dewPoint?.let {
-                        contentDescription = it.formatMeasure(context, temperatureUnit, unitWidth = UnitWidth.LONG)
-                    }
-                }
-        )
-    }
 }
 
 @Composable
@@ -423,16 +278,18 @@ private fun DewPointChart(
     val context = LocalContext.current
 
     val step = temperatureUnit.chartStep
-    val maxY = remember(mappedValues) {
-        mappedValues.values.max().toDouble(temperatureUnit).roundUpToNearestMultiplier(step)
-    }
-    val minY = remember(mappedValues) {
+    val minY = remember(mappedValues, temperatureUnit) {
         mappedValues.values.min().toDouble(temperatureUnit).roundDownToNearestMultiplier(step)
+    }
+
+    val maxY = remember(mappedValues, temperatureUnit) {
+        mappedValues.values.max().toDouble(temperatureUnit).roundUpToNearestMultiplier(step)
+            .coerceAtLeast(minY + step)
     }
 
     val modelProducer = remember { CartesianChartModelProducer() }
 
-    LaunchedEffect(mappedValues) {
+    LaunchedEffect(mappedValues, temperatureUnit) {
         modelProducer.runTransaction {
             lineModel {
                 series(
@@ -448,43 +305,16 @@ private fun DewPointChart(
         modelProducer = modelProducer,
         theDay = daily.date,
         maxY = maxY,
-        topAxisItemPlacer = remember(mappedValues) {
-            TimeTopAxisItemPlacer(mappedValues.keys.toImmutableList())
-        },
         endAxisValueFormatter = { _, value, _ ->
             value.toTemperature(temperatureUnit)
                 .formatMeasure(context, temperatureUnit, valueWidth = UnitWidth.NARROW, unitWidth = UnitWidth.NARROW)
         },
-        colors = remember {
-            persistentListOf(
-                persistentMapOf(
-                    // TODO: Duplicate of temperature colors
-                    47.celsius.toDouble(temperatureUnit).toFloat() to Color(71, 14, 0),
-                    30.celsius.toDouble(temperatureUnit).toFloat() to Color(232, 83, 25),
-                    21.celsius.toDouble(temperatureUnit).toFloat() to Color(243, 183, 4),
-                    10.celsius.toDouble(temperatureUnit).toFloat() to Color(128, 147, 24),
-                    1.celsius.toDouble(temperatureUnit).toFloat() to Color(68, 125, 99),
-                    0.celsius.toDouble(temperatureUnit).toFloat() to Color(93, 133, 198),
-                    -4.celsius.toDouble(temperatureUnit).toFloat() to Color(100, 166, 189),
-                    -8.celsius.toDouble(temperatureUnit).toFloat() to Color(106, 191, 181),
-                    -15.celsius.toDouble(temperatureUnit).toFloat() to Color(157, 219, 217),
-                    -25.celsius.toDouble(temperatureUnit).toFloat() to Color(143, 89, 169),
-                    -40.celsius.toDouble(temperatureUnit).toFloat() to Color(162, 70, 145),
-                    -55.celsius.toDouble(temperatureUnit).toFloat() to Color(202, 172, 195),
-                    -70.celsius.toDouble(temperatureUnit).toFloat() to Color(115, 70, 105)
-                )
+        colors = persistentListOf(
+            persistentMapOf(
+                minY.toFloat() to MaterialTheme.colorScheme.primary,
+                maxY.toFloat() to MaterialTheme.colorScheme.primary
             )
-        },
-        topAxisValueFormatter = remember(mappedValues) {
-            { _, value, _ ->
-                mappedValues.getOrElse(value.toLong()) { null }?.formatMeasure(
-                    context,
-                    temperatureUnit,
-                    valueWidth = UnitWidth.NARROW,
-                    unitWidth = UnitWidth.NARROW
-                ) ?: "-"
-            }
-        },
+        ),
         minY = minY,
         endAxisItemPlacer = remember { VerticalAxis.ItemPlacer.step({ step }) },
         markerVisibilityListener = markerVisibilityListener
