@@ -148,10 +148,14 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
             )
         )
         trendRecyclerView.adapter = trendAdapter
+        refreshChartThresholds()
+
+        scrollBar.resetColor(activity)
+    }
+
+    internal fun refreshChartThresholds() {
         trendRecyclerView.setKeyLineVisibility(
             SettingsManager.getInstance(context).isTrendHorizontalLinesEnabled
         )
-
-        scrollBar.resetColor(activity)
     }
 }

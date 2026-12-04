@@ -230,7 +230,9 @@ class MaterialWeatherView(
     }
 
     override fun setGravitySensorEnabled(enabled: Boolean) {
+        if (mGravitySensorEnabled == enabled) return
         mGravitySensorEnabled = enabled
+        mCurrentView?.setGravityEffectsEnabled(enabled)
     }
 
     companion object {

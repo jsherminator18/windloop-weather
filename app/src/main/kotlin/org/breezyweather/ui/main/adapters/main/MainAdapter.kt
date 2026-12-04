@@ -240,6 +240,33 @@ class MainAdapter(
         }
     }
 
+    private object ChartThresholdsChanged
+
+    fun refreshChartThresholds() {
+        mViewTypeList.forEachIndexed { position, viewType ->
+            when (viewType) {
+                ViewType.DAILY, ViewType.HOURLY, ViewType.PRECIPITATION_NOWCAST ->
+                    notifyItemChanged(position, ChartThresholdsChanged)
+            }
+        }
+    }
+
+    override fun onBindViewHolder(holder: AbstractMainViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it === ChartThresholdsChanged }) {
+            when (holder) {
+                is DailyViewHolder -> {
+                    holder.refreshChartThresholds()
+                    return
+                }
+                is HourlyViewHolder -> {
+                    holder.refreshChartThresholds()
+                    return
+                }
+            }
+        }
+        super.onBindViewHolder(holder, position, payloads)
+    }
+
     override fun onViewRecycled(holder: AbstractMainViewHolder) {
         holder.onRecycleView()
     }

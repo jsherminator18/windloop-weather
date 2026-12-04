@@ -90,8 +90,7 @@ class MaterialPainterView(
                 return
             }
 
-            context.sensorManager?.unregisterListener(mGravityListener, gravitySensor)
-            orientationListener.disable()
+            updateGravityListeners()
         }
 
     private var hasDrawn = false
@@ -234,6 +233,19 @@ class MaterialPainterView(
         postInvalidate()
     }
 
+    fun setGravityEffectsEnabled(enabled: Boolean) {
+        if (gravitySensorEnabled == enabled) return
+        gravitySensorEnabled = enabled
+        if (!drawable) return
+        updateGravityListeners()
+        if (!enabled) {
+            rotation2D = 0f
+            rotation3D = 0f
+            setWeatherImplementor()
+        }
+        postInvalidate()
+    }
+
     fun setListScrolling(scrolling: Boolean) {
         if (listScrolling == scrolling) return
         listScrolling = scrolling
@@ -324,19 +336,21 @@ class MaterialPainterView(
         rotation2D = 0f
         rotation3D = 0f
 
-        context.sensorManager?.registerListener(
-            mGravityListener,
-            gravitySensor,
-            SensorManager.SENSOR_DELAY_FASTEST
-        )
-
-        if (orientationListener.canDetectOrientation()) {
-            orientationListener.enable()
-        }
+        updateGravityListeners()
 
         setWeatherImplementor()
         setIntervalComputer()
         postInvalidate()
+    }
+
+    private fun updateGravityListeners() {
+        if (drawable && gravitySensorEnabled && gravitySensor != null) {
+            context.sensorManager?.registerListener(mGravityListener, gravitySensor, SensorManager.SENSOR_DELAY_FASTEST)
+            if (orientationListener.canDetectOrientation()) orientationListener.enable()
+        } else {
+            context.sensorManager?.unregisterListener(mGravityListener)
+            orientationListener.disable()
+        }
     }
 
     private fun getWeatherBackgroundDrawable(

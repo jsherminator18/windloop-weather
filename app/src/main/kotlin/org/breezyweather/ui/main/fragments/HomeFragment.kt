@@ -75,6 +75,7 @@ class HomeFragment : MainModuleFragment() {
     private var scrollListener: OnScrollListener? = null
     private var recyclerViewAnimator: Animator? = null
     private var resourceProvider: ResourceProvider? = null
+    private var chartThresholdsEnabled = false
 
     private val previewOffset = EqualtableLiveData(0)
     private var callback: Callback? = null
@@ -123,6 +124,7 @@ class HomeFragment : MainModuleFragment() {
 
     override fun onResume() {
         super.onResume()
+        applyWeatherDisplaySettings()
         weatherView.setDrawable(!isHidden)
     }
 
@@ -165,6 +167,17 @@ class HomeFragment : MainModuleFragment() {
         updateViews()
     }
 
+    private fun applyWeatherDisplaySettings() {
+        val settings = SettingsManager.getInstance(requireContext())
+        weatherView.setGravitySensorEnabled(settings.isGravitySensorEnabled)
+        weatherView.setDoAnimate(isBackgroundAnimationEnabled())
+        val enabled = settings.isTrendHorizontalLinesEnabled
+        if (chartThresholdsEnabled != enabled) {
+            chartThresholdsEnabled = enabled
+            adapter?.refreshChartThresholds()
+        }
+    }
+
     // init.
 
     private fun initModel() {
@@ -175,13 +188,7 @@ class HomeFragment : MainModuleFragment() {
     private fun initView() {
         ensureResourceProvider()
 
-        weatherView.setGravitySensorEnabled(
-            SettingsManager.getInstance(requireContext()).isGravitySensorEnabled
-        )
-
-        weatherView.setDoAnimate(
-            isBackgroundAnimationEnabled()
-        )
+        applyWeatherDisplaySettings()
 
         binding.appBar.doOnApplyWindowInsets { view, insets ->
             view.updatePadding(

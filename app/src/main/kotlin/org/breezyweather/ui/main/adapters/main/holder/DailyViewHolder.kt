@@ -150,12 +150,16 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
             )
         )
         trendRecyclerView.adapter = trendAdapter
-        trendRecyclerView.setKeyLineVisibility(
-            SettingsManager.getInstance(context).isTrendHorizontalLinesEnabled
-        )
+        refreshChartThresholds()
         weather.todayIndex?.let { todayIndex ->
             trendRecyclerView.scrollToPosition(todayIndex)
         }
         scrollBar.resetColor(activity)
+    }
+
+    internal fun refreshChartThresholds() {
+        trendRecyclerView.setKeyLineVisibility(
+            SettingsManager.getInstance(context).isTrendHorizontalLinesEnabled
+        )
     }
 }
