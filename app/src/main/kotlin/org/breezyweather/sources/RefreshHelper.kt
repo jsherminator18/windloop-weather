@@ -602,11 +602,8 @@ class RefreshHelper @Inject constructor(
             }
 
             // Always update refresh time displayed to the user, even if just re-using cached data
-            val base = location.weather?.base?.copy(
-                refreshTime = Date()
-            ) ?: Base(
-                refreshTime = Date()
-            )
+            val refreshTime = Date()
+            val base = location.weather?.base?.copy(refreshTime = refreshTime) ?: Base(refreshTime = refreshTime)
 
             val languageUpdateTime = SettingsManager.getInstance(context).languageUpdateLastTimestamp
             val locationParameters = location.parameters.toMutableMap()
@@ -1060,7 +1057,16 @@ class RefreshHelper @Inject constructor(
             )
             locationRepository.insertParameters(location.formattedId, locationParameters)
             weatherRepository.insert(location, weather)
-            return WeatherResult(weather, errors)
+            val hasFreshData = listOfNotNull(
+                forecastUpdateTime,
+                currentUpdateTime,
+                airQualityUpdateTime,
+                pollenUpdateTime,
+                minutelyUpdateTime,
+                alertsUpdateTime,
+                normalsUpdateTime
+            ).any { it >= refreshTime }
+            return WeatherResult(weather, errors, hasFreshData)
         } catch (e: Throwable) {
             e.printStackTrace()
             return WeatherResult(

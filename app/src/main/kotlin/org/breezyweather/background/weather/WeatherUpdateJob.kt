@@ -222,6 +222,7 @@ class WeatherUpdateJob @AssistedInject constructor(
         val newUpdates = CopyOnWriteArrayList<Pair<Location, Location>>()
         val skippedUpdates = CopyOnWriteArrayList<Pair<Location, String?>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Location, String?>>()
+        val successfulLocationIds = mutableSetOf<String>()
 
         /**
          * Update coordinates if locations to update contains a current location
@@ -277,6 +278,11 @@ class WeatherUpdateJob @AssistedInject constructor(
                         )
                         weatherResult.errors.forEach {
                             failedUpdates.add(location to it.getMessage(context, sourceManager))
+                        }
+                        if (weatherResult.hasFreshData && weatherResult.errors.isEmpty() &&
+                            locationResult.errors.isEmpty()
+                        ) {
+                            successfulLocationIds.add(location.formattedId)
                         }
                     }
                 } catch (e: Throwable) {
@@ -348,6 +354,8 @@ class WeatherUpdateJob @AssistedInject constructor(
                 failedUpdates.map { it.first }.distinctBy { it.formattedId },
                 errorFile?.getUriCompat(context)
             )
+        } else {
+            notifier.clearResolvedUpdateErrors(successfulLocationIds)
         }
         /*if (skippedUpdates.isNotEmpty()) {
             notifier.showUpdateSkippedNotification(skippedUpdates.size)

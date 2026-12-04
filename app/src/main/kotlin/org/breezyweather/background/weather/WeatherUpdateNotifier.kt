@@ -27,8 +27,10 @@ import org.breezyweather.background.receiver.NotificationReceiver
 import org.breezyweather.common.extensions.cancelNotification
 import org.breezyweather.common.extensions.chop
 import org.breezyweather.common.extensions.notificationBuilder
+import org.breezyweather.common.extensions.notificationManager
 import org.breezyweather.common.extensions.notify
 import org.breezyweather.domain.location.model.getPlace
+import org.breezyweather.domain.settings.ConfigStore
 import org.breezyweather.remoteviews.Notifications
 import org.breezyweather.ui.main.WeatherUpdateErrorsActivity
 
@@ -91,11 +93,17 @@ class WeatherUpdateNotifier(
      * @param affectedLocations Distinct locations with refresh errors.
      * @param uri URI for the refresh error report.
      */
-    fun showUpdateErrorNotification(affectedLocations: List<Location>, uri: Uri?) {
+    fun showUpdateErrorNotification(
+        affectedLocations: List<Location>,
+        uri: Uri?,
+    ) = synchronized(errorNotificationLock) {
         if (affectedLocations.isEmpty()) {
-            return
+            return@synchronized
         }
 
+        ConfigStore(context).edit()
+            .putStringSet(FAILED_LOCATION_IDS, affectedLocations.map { it.formattedId }.toSet())
+            .apply()
         val affected = affectedLocations.singleOrNull()?.getPlace(context)
             ?: context.resources.getQuantityString(
                 R.plurals.notification_update_error,
@@ -124,10 +132,37 @@ class WeatherUpdateNotifier(
         }
     }
 
+    fun clearResolvedUpdateErrors(successfulLocationIds: Set<String>) {
+        if (successfulLocationIds.isEmpty()) return
+        synchronized(errorNotificationLock) {
+            val config = ConfigStore(context)
+            val failedLocationIds = config.getStringSet(FAILED_LOCATION_IDS, null)
+            if (failedLocationIds == null) {
+                // Existing notifications from older builds have no location tracking.
+                if (context.notificationManager.activeNotifications.any { it.id == Notifications.ID_WEATHER_ERROR }) {
+                    context.cancelNotification(Notifications.ID_WEATHER_ERROR)
+                }
+            } else {
+                val remaining = failedLocationIds - successfulLocationIds
+                if (remaining.isEmpty()) {
+                    context.cancelNotification(Notifications.ID_WEATHER_ERROR)
+                    config.edit().remove(FAILED_LOCATION_IDS).apply()
+                } else if (remaining != failedLocationIds) {
+                    config.edit().putStringSet(FAILED_LOCATION_IDS, remaining).apply()
+                }
+            }
+        }
+    }
+
     /**
      * Cancels the progress notification.
      */
     fun cancelProgressNotification() {
         context.cancelNotification(Notifications.ID_WEATHER_PROGRESS)
+    }
+
+    private companion object {
+        val errorNotificationLock = Any()
+        const val FAILED_LOCATION_IDS = "weather_update_error_location_ids"
     }
 }

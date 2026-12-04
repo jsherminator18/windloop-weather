@@ -37,6 +37,7 @@ import kotlinx.coroutines.runBlocking
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
 import org.breezyweather.background.updater.AppUpdateChecker
+import org.breezyweather.background.weather.WeatherUpdateNotifier
 import org.breezyweather.common.activities.BreezyViewModel
 import org.breezyweather.common.activities.livedata.BusLiveData
 import org.breezyweather.common.extensions.hasPermission
@@ -770,10 +771,11 @@ class MainActivityViewModel @Inject constructor(
                         location.latitude != locationResult.location.latitude,
                     ignoreCaching
                 )
-                callback.onCompleted(
-                    locationResult.location.copy(weather = weatherResult.weather),
-                    locationPositionErrors + locationResult.errors + weatherResult.errors
-                )
+                val errors = locationPositionErrors + locationResult.errors + weatherResult.errors
+                if (weatherResult.hasFreshData && errors.isEmpty()) {
+                    WeatherUpdateNotifier(context).clearResolvedUpdateErrors(setOf(location.formattedId))
+                }
+                callback.onCompleted(locationResult.location.copy(weather = weatherResult.weather), errors)
             } else {
                 callback.onCompleted(
                     locationResult.location,
