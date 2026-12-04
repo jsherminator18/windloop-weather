@@ -203,7 +203,9 @@ internal fun RadarMap(
             modifier = modifier,
             state = mapState,
             interactions = northUp,
-            uiOptions = MapUiOptions.None
+            uiOptions = MapUiOptions.Standard,
+            // MapLibre draws its logo, attribution, and scale bar when this slot is omitted.
+            overlay = {}
         )
     }
 }
