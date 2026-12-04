@@ -84,9 +84,6 @@ class MainAdapter(
     private val radarRefreshCount = mutableIntStateOf(0)
     private val listScrolling = mutableStateOf(false)
 
-    val radarPosition: Int
-        get() = mViewTypeList.indexOf(ViewType.RADAR)
-
     fun setListScrolling(scrolling: Boolean) {
         listScrolling.value = scrolling
     }

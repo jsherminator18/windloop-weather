@@ -16,8 +16,6 @@
 
 package org.breezyweather.ui.radar.components
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -64,7 +61,7 @@ import kotlin.time.Duration
 
 private const val DEFAULT_RADAR_PALETTE = "6"
 private const val PLAYBACK_START_BUFFER_MILLIS = 1_500L
-private const val PLAYBACK_FRAME_MILLIS = 650L
+internal const val PLAYBACK_FRAME_MILLIS = 650L
 
 internal fun RadarInfo.preferredRadarPalette(): String? {
     val palettes = colorSchemes.orEmpty()
@@ -97,14 +94,10 @@ internal fun RadarMap(
     isLightTheme: Boolean,
     modifier: Modifier = Modifier,
     opacity: Float = 0.8f,
-    interactive: Boolean = true,
-    playbackActive: Boolean = true,
-    previewAttachment: Int? = null,
-    tileScrolling: Boolean = false,
 ) {
-    val style = if (isLightTheme) "liberty" else "dark"
+    val style = radarBaseStyle(isLightTheme)
     val center = Position(latitude = location?.latitude ?: 0.0, longitude = location?.longitude ?: 0.0)
-    val zoom = if (interactive) INITIAL_ZOOM_LEVEL.toDouble() else 7.5
+    val zoom = INITIAL_ZOOM_LEVEL.toDouble()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val context = LocalContext.current.applicationContext
     val tileProvider = remember(context) { LibreWxrTileProvider.getInstance(context) }
@@ -124,7 +117,7 @@ internal fun RadarMap(
         }.filterNotNull().distinct()
         val mapState = rememberMapState(
             runtime = tileProvider.runtime,
-            baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/$style"),
+            baseStyle = style,
             initialCameraPosition = CameraPosition(center = center, zoom = zoom)
         ) {
             for (url in buffered) {
@@ -139,15 +132,7 @@ internal fun RadarMap(
                     )
                 }
             }
-            if (location?.isUsable == true) {
-                val marker = remember(center) { GeoJsonData.Features(Point(center)) }
-                CircleLayer(
-                    id = "radar-location-dot",
-                    source = rememberGeoJsonSource(data = marker),
-                    color = const(if (isLightTheme) Color(0xFF627887) else Color(0xFF8298A6)),
-                    radius = const(3.dp)
-                )
-            }
+            if (location?.isUsable == true) RadarLocationDot(center, isLightTheme)
         }
         LaunchedEffect(mapState, buffered) {
             loaded = loaded.intersect(buffered.toSet())
@@ -163,24 +148,22 @@ internal fun RadarMap(
                 }
             }
         }
-        if (interactive) {
-            val prefetchUrls = if (timeline.playing) playbackUrls.asReversed() else listOfNotNull(requested)
-            LaunchedEffect(mapState, prefetchUrls, lifecycle) {
-                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                    snapshotFlow {
-                        if (mapState.isCameraMoving || loaded.isEmpty()) {
-                            emptyList()
-                        } else {
-                            val camera = mapState.cameraPosition
-                            mapState.getVisibleBounds()
-                                ?.let { nearbyRadarTiles(it, camera.center, camera.zoom) }
-                                .orEmpty()
-                        }
-                    }.collectLatest { tiles ->
-                        if (tiles.isNotEmpty()) {
-                            delay(300)
-                            tileProvider.prefetch(prefetchUrls, tiles)
-                        }
+        val prefetchUrls = if (timeline.playing) playbackUrls.asReversed() else listOfNotNull(requested)
+        LaunchedEffect(mapState, prefetchUrls, lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                snapshotFlow {
+                    if (mapState.isCameraMoving || loaded.isEmpty()) {
+                        emptyList()
+                    } else {
+                        val camera = mapState.cameraPosition
+                        mapState.getVisibleBounds()
+                            ?.let { nearbyRadarTiles(it, camera.center, camera.zoom) }
+                            .orEmpty()
+                    }
+                }.collectLatest { tiles ->
+                    if (tiles.isNotEmpty()) {
+                        delay(300)
+                        tileProvider.prefetch(prefetchUrls, tiles)
                     }
                 }
             }
@@ -190,16 +173,8 @@ internal fun RadarMap(
         LaunchedEffect(requested, canShowRequested) {
             if (canShowRequested) displayed = requested
         }
-        val scrollPreview = if (previewAttachment != null) {
-            key(center, palette) {
-                rememberRadarScrollPreview(mapState, previewAttachment, playbackActive, displayed, tileScrolling)
-            }
-        } else {
-            null
-        }
-        val canPlayOnMap = playbackActive && scrollPreview == null && !tileScrolling
-        LaunchedEffect(timeline, timeline.playing, palette, lifecycle, canPlayOnMap) {
-            if (timeline.playing && canPlayOnMap) {
+        LaunchedEffect(timeline, timeline.playing, palette, lifecycle) {
+            if (timeline.playing) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     try {
                         if (!playbackStarted && !loaded.containsAll(playbackUrls)) {
@@ -227,20 +202,26 @@ internal fun RadarMap(
         MaplibreMap(
             modifier = modifier,
             state = mapState,
-            interactions = if (interactive) northUp else MapInteractions.None,
-            uiOptions = if (interactive) MapUiOptions.Standard else MapUiOptions.None,
-            overlay = {
-                scrollPreview?.let { image ->
-                    Image(
-                        bitmap = image,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.FillBounds
-                    )
-                }
-            }
+            interactions = northUp,
+            uiOptions = MapUiOptions.Standard
         )
     }
 }
 
 private fun radarLayerId(url: String): String = "radar-frame-${url.hashCode().toUInt()}"
+
+internal fun radarBaseStyle(isLightTheme: Boolean): BaseStyle {
+    val style = if (isLightTheme) "liberty" else "dark"
+    return BaseStyle.Uri("https://tiles.openfreemap.org/styles/$style")
+}
+
+@Composable
+internal fun RadarLocationDot(center: Position, isLightTheme: Boolean) {
+    val marker = remember(center) { GeoJsonData.Features(Point(center)) }
+    CircleLayer(
+        id = "radar-location-dot",
+        source = rememberGeoJsonSource(data = marker),
+        color = const(if (isLightTheme) Color(0xFF627887) else Color(0xFF8298A6)),
+        radius = const(3.dp)
+    )
+}

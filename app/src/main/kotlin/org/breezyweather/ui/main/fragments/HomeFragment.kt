@@ -517,8 +517,6 @@ class HomeFragment : MainModuleFragment() {
             val scrolling = newState != RecyclerView.SCROLL_STATE_IDLE
             weatherView.setListScrolling(scrolling)
             adapter?.setListScrolling(scrolling)
-            val radarPosition = adapter?.radarPosition?.takeIf { scrolling } ?: RecyclerView.NO_POSITION
-            (recyclerView.layoutManager as? MainLayoutManager)?.retainRadarDuringScroll(radarPosition)
         }
 
         override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {

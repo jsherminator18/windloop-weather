@@ -27,36 +27,9 @@ class MainLayoutManager(
 
     private var mDataSetChanged = false
     private val childHeightMap = mutableMapOf<Int, Int>()
-    private var retainedRadarPosition = RecyclerView.NO_POSITION
 
     init {
         recycleChildrenOnDetach = true
-    }
-
-    fun retainRadarDuringScroll(position: Int) {
-        if (retainedRadarPosition == position) return
-        val previous = findViewByPosition(retainedRadarPosition)
-        retainedRadarPosition = position
-        if (position == RecyclerView.NO_POSITION && previous != null &&
-            (getDecoratedBottom(previous) <= paddingTop || getDecoratedTop(previous) >= height - paddingBottom)
-        ) {
-            requestLayout()
-        }
-    }
-
-    override fun calculateExtraLayoutSpace(state: RecyclerView.State, extraLayoutSpace: IntArray) {
-        super.calculateExtraLayoutSpace(state, extraLayoutSpace)
-        if (retainedRadarPosition == RecyclerView.NO_POSITION) return
-        // Only retain a radar that has already entered the layout. Bound the extra window to one screen.
-        val radar = findViewByPosition(retainedRadarPosition) ?: return
-        val viewport = (height - paddingTop - paddingBottom).coerceAtLeast(0)
-        val middle = paddingTop + viewport / 2
-        if (getDecoratedTop(radar) < middle) {
-            extraLayoutSpace[0] = maxOf(extraLayoutSpace[0], viewport)
-        }
-        if (getDecoratedBottom(radar) > middle) {
-            extraLayoutSpace[1] = maxOf(extraLayoutSpace[1], viewport)
-        }
     }
 
     override fun onAdapterChanged(oldAdapter: RecyclerView.Adapter<*>?, newAdapter: RecyclerView.Adapter<*>?) {

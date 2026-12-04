@@ -38,11 +38,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -73,7 +71,7 @@ import org.breezyweather.common.extensions.isDarkMode
 import org.breezyweather.common.source.RadarTileSource
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.ui.main.MainActivity
-import org.breezyweather.ui.radar.components.RadarMap
+import org.breezyweather.ui.radar.components.RadarTilePreview
 import org.breezyweather.ui.radar.components.RadarTimeline
 import org.breezyweather.ui.radar.components.preferredRadarPalette
 import org.breezyweather.ui.radar.components.rememberRadarTimeline
@@ -89,13 +87,11 @@ class RadarViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_radar_card, parent, false)
 ) {
     private var attached by mutableStateOf(false)
-    private var attachment by mutableIntStateOf(0)
     private val content = itemView.findViewById<ComposeView>(R.id.radar_card_content).apply {
-        // Keep the map and timeline when RecyclerView pools the card during a scroll.
+        // Keep rendered radar frames and the timeline while RecyclerView pools the card.
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
         addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) {
-                attachment++
                 attached = true
             }
 
@@ -127,7 +123,6 @@ class RadarViewHolder(
                             isLightTheme,
                             radarRefreshCount.intValue,
                             attached,
-                            attachment,
                             listScrolling.value
                         ) {
                             IntentHelper.startRadarActivity(activity, location)
@@ -146,7 +141,6 @@ private fun RadarCard(
     isLightTheme: Boolean,
     refreshCount: Int,
     attached: Boolean,
-    attachment: Int,
     scrolling: Boolean,
     openRadar: () -> Unit,
 ) {
@@ -154,7 +148,6 @@ private fun RadarCard(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val openLabel = stringResource(R.string.action_open_radar)
     val canLoad by rememberUpdatedState(attached && !scrolling)
-    var hasMap by remember { mutableStateOf(false) }
     var loading by remember(source) { mutableStateOf(true) }
     var radar by remember(source) { mutableStateOf<RadarInfo?>(null) }
     val timeline = rememberRadarTimeline(radar?.url.orEmpty(), location.formattedId, source?.id, refreshCount)
@@ -197,20 +190,16 @@ private fun RadarCard(
                 .clickable(onClickLabel = openLabel, onClick = openRadar),
             contentAlignment = Alignment.Center
         ) {
-            if (timeline.frame != null && (hasMap || !scrolling)) {
-                SideEffect { hasMap = true }
-                RadarMap(
+            if (timeline.frame != null) {
+                RadarTilePreview(
                     location = location,
                     timeline = timeline,
                     palette = radar?.preferredRadarPalette(),
                     isLightTheme = isLightTheme,
                     modifier = Modifier.matchParentSize(),
-                    interactive = false,
-                    playbackActive = attached,
-                    previewAttachment = attachment,
-                    tileScrolling = scrolling
+                    active = attached && !scrolling
                 )
-            } else if (loading || timeline.frame != null) {
+            } else if (loading) {
                 if (!scrolling) CircularProgressIndicator()
             } else {
                 Text(stringResource(R.string.message_radar_unavailable), modifier = Modifier.padding(16.dp))
