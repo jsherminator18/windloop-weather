@@ -215,13 +215,6 @@ fun DetailsWind(
             DetailsMoreButton(showMore) { showMore = !showMore }
         }
         if (showMore) {
-            if ((gustPeak != null || speedPeak != null || mappedValues.size >= DetailScreen.CHART_MIN_COUNT) &&
-                (daily.day?.wind != null || daily.night?.wind != null)
-            ) {
-                item {
-                    DetailsChartCard { WindSummary(daily.day?.wind, daily.night?.wind) }
-                }
-            }
             item {
                 DetailsSectionHeader(stringResource(R.string.wind_speed_about))
             }
