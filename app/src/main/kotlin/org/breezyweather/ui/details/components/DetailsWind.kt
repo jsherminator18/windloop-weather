@@ -16,6 +16,7 @@
 
 package org.breezyweather.ui.details.components
 
+import android.content.Context
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -360,13 +361,8 @@ private fun WindChart(
 ) {
     val context = LocalContext.current
 
-    val settings = SettingsManager.getInstance(context)
-    val speedUnit = settings.getSpeedUnit(context)
-    val speedUnitLabel = speedUnit.getDisplayName(
-        context,
-        context.currentLocale,
-        useMeasureFormat = settings.useMeasureFormat
-    )
+    val speedUnit = SettingsManager.getInstance(context).getSpeedUnit(context)
+    val speedUnitLabel = speedUnit.windDetailsLabel(context)
     val step = speedUnit.chartStep
     val maxY = remember(mappedValues, gustSamples, speedUnit) {
         maxOf(
@@ -518,11 +514,7 @@ private fun WindScale(
                     modifier = Modifier.weight(1.5f)
                 )
                 Text(
-                    speedUnit.getDisplayName(
-                        context,
-                        context.currentLocale,
-                        useMeasureFormat = SettingsManager.getInstance(context).useMeasureFormat
-                    ),
+                    speedUnit.windDetailsLabel(context),
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.End,
                     modifier = Modifier.weight(1.5f)
@@ -583,6 +575,16 @@ private fun WindScale(
             }
         }
     }
+}
+
+private fun SpeedUnit.windDetailsLabel(context: Context): String = if (this == SpeedUnit.MILE_PER_HOUR) {
+    "mph"
+} else {
+    getDisplayName(
+        context,
+        context.currentLocale,
+        useMeasureFormat = SettingsManager.getInstance(context).useMeasureFormat
+    )
 }
 
 private const val GUST_LINE_ALPHA = 160f / 255f
