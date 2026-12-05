@@ -249,12 +249,9 @@ fun BreezyLineChart(
                 ),
                 rangeProvider = cartesianLayerRangeProvider
             ),
-            endAxis = VerticalAxis.rememberEnd(
-                line = rememberAxisLineComponent(fill = Fill(lineColor)),
-                label = rememberAxisLabelComponent(style = TextStyle(color = labelColor)),
+            endAxis = rememberForecastEndAxis(
+                lineColor = lineColor,
                 valueFormatter = endAxisValueFormatter,
-                tick = rememberAxisTickComponent(fill = Fill(lineColor)),
-                guideline = rememberAxisGuidelineComponent(fill = Fill(lineColor)),
                 itemPlacer = endAxisItemPlacer
             ),
             bottomAxis = HorizontalAxis.rememberBottom(
