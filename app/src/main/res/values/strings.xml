@@ -974,7 +974,7 @@
     <string name="about_update_notification_settings">Allow update notifications in Android settings</string>
     <string name="beta_update_install">Install update</string>
     <string name="beta_update_auto_install">Install updates silently</string>
-    <string name="beta_update_auto_install_summary">Once you allow Windloop to install apps, it downloads and installs updates for this app on Wi-Fi or another unmetered connection. If Android needs your confirmation, open App updates to finish installing.</string>
+    <string name="beta_update_auto_install_summary">Download and install updates automatically on Wi-Fi or another unmetered connection. Requires permission to install apps in Android settings.</string>
     <string name="beta_update_downloading">Downloading the update…</string>
     <string name="beta_update_installing">Installing the update…</string>
     <string name="beta_update_ready">Update ready to install</string>
