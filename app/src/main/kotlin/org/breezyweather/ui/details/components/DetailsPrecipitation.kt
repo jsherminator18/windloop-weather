@@ -183,22 +183,22 @@ fun DetailsPrecipitation(
                 if (hasAmount && hasChance) {
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         SegmentedButton(
-                            selected = !chanceSelected,
-                            onClick = {
-                                activeProbabilityItem = null
-                                showChance = false
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(0, 2),
-                            label = { Text(stringResource(R.string.forecast_precipitation_amount)) }
-                        )
-                        SegmentedButton(
                             selected = chanceSelected,
                             onClick = {
                                 activeQuantityItem = null
                                 showChance = true
                             },
-                            shape = SegmentedButtonDefaults.itemShape(1, 2),
+                            shape = SegmentedButtonDefaults.itemShape(0, 2),
                             label = { Text(stringResource(R.string.forecast_precipitation_chance)) }
+                        )
+                        SegmentedButton(
+                            selected = !chanceSelected,
+                            onClick = {
+                                activeProbabilityItem = null
+                                showChance = false
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(1, 2),
+                            label = { Text(stringResource(R.string.forecast_precipitation_amount)) }
                         )
                     }
                 }
