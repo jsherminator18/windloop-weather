@@ -281,14 +281,16 @@ fun DetailsAirQuality(
                     }
                 }
             }
-            item {
-                DetailsSectionHeader(stringResource(R.string.air_quality_index_about))
-            }
-            item {
-                DetailsCardText(
-                    stringResource(R.string.air_quality_index_about_description_1),
-                    stringResource(R.string.air_quality_index_about_description_2)
-                )
+            if (selectedPollutant == null) {
+                item {
+                    DetailsSectionHeader(stringResource(R.string.air_quality_index_about))
+                }
+                item {
+                    DetailsCardText(
+                        stringResource(R.string.air_quality_index_about_description_1),
+                        stringResource(R.string.air_quality_index_about_description_2)
+                    )
+                }
             }
             item {
                 selectedPollutant?.aboutIndex?.let {

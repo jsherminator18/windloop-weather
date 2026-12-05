@@ -16,13 +16,7 @@
 
 package org.breezyweather.ui.details.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,16 +24,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.Hourly
@@ -54,14 +44,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.R
-import org.breezyweather.common.extensions.CLOUD_COVER_BKN
-import org.breezyweather.common.extensions.CLOUD_COVER_FEW
-import org.breezyweather.common.extensions.CLOUD_COVER_OVC
-import org.breezyweather.common.extensions.CLOUD_COVER_SCT
-import org.breezyweather.common.extensions.CLOUD_COVER_SKC
 import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.formatTime
-import org.breezyweather.common.extensions.formatValue
 import org.breezyweather.common.extensions.getCloudCoverDescription
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
@@ -69,7 +53,6 @@ import org.breezyweather.common.extensions.toDate
 import org.breezyweather.domain.weather.model.getRangeDescriptionSummary
 import org.breezyweather.domain.weather.model.getRangeSummary
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
-import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.ratio.Ratio
 import org.breezyweather.unit.ratio.Ratio.Companion.percent
@@ -178,12 +161,6 @@ fun DetailsCloudCover(
             item {
                 DetailsCardText(stringResource(R.string.cloud_cover_about_description))
             }
-            item {
-                DetailsSectionHeader(stringResource(R.string.cloud_cover_scale))
-            }
-            item {
-                CloudCoverScale()
-            }
         }
     }
 }
@@ -245,74 +222,4 @@ fun SunshineItem(
                     )
             }
     )
-}
-
-// TODO: Accessibility
-@Composable
-fun CloudCoverScale(
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val cloudCoverScaleThresholds = listOf(
-        0.0.percent,
-        CLOUD_COVER_SKC.percent,
-        CLOUD_COVER_FEW.percent,
-        CLOUD_COVER_SCT.percent,
-        CLOUD_COVER_BKN.percent,
-        CLOUD_COVER_OVC.percent
-    )
-
-    Material3ExpressiveCardListItem(
-        modifier = modifier,
-        isFirst = true,
-        isLast = true
-    ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = dimensionResource(R.dimen.normal_margin),
-                vertical = dimensionResource(R.dimen.small_margin)
-            )
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    stringResource(R.string.wind_strength_scale_description),
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1.5f)
-                )
-                Text(
-                    "%",
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            cloudCoverScaleThresholds.dropLast(1).forEachIndexed { index, startingValue ->
-                val startingValueFormatted = startingValue.formatValue(context)
-                val endingValueFormatted = cloudCoverScaleThresholds.getOrElse(index + 1) { null }
-                    ?.let { " – ${it.formatValue(context)}" }
-                    ?: "+"
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = dimensionResource(R.dimen.small_margin))
-                ) {
-                    Text(
-                        text = startingValue.getCloudCoverDescription(context)!!,
-                        modifier = Modifier.weight(1.5f)
-                    )
-                    Text(
-                        text = "$startingValueFormatted$endingValueFormatted",
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
 }

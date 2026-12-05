@@ -204,22 +204,25 @@ fun DetailsHumidity(
             DetailsMoreButton(showMore) { showMore = !showMore }
         }
         if (showMore) {
-            item {
-                DetailsSectionHeader(stringResource(R.string.humidity_about))
-            }
-            item {
-                DetailsCardText(stringResource(R.string.humidity_about_description))
-            }
-            item {
-                DetailsSectionHeader(stringResource(R.string.dew_point_about))
-            }
-            item {
-                DetailsCardText(
-                    stringResource(
-                        R.string.dew_point_about_description,
-                        100.percent.formatPercent(context, UnitWidth.NARROW)
+            if (dewPointSelected) {
+                item {
+                    DetailsSectionHeader(stringResource(R.string.dew_point_about))
+                }
+                item {
+                    DetailsCardText(
+                        stringResource(
+                            R.string.dew_point_about_description,
+                            100.percent.formatPercent(context, UnitWidth.NARROW)
+                        )
                     )
-                )
+                }
+            } else {
+                item {
+                    DetailsSectionHeader(stringResource(R.string.humidity_about))
+                }
+                item {
+                    DetailsCardText(stringResource(R.string.humidity_about_description))
+                }
             }
         }
     }

@@ -21,11 +21,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,22 +29,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
@@ -66,9 +58,7 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.R
-import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.formatMeasure
-import org.breezyweather.common.extensions.getBeaufortScaleColor
 import org.breezyweather.common.extensions.getBeaufortScaleStrength
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
@@ -80,15 +70,11 @@ import org.breezyweather.common.utils.UnitUtils
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.drawableArrow
 import org.breezyweather.domain.weather.model.getDirection
-import org.breezyweather.domain.weather.model.getIndex
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
 import org.breezyweather.ui.common.charts.compose.IconCartesianMarker
-import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.unit.formatting.UnitWidth
-import org.breezyweather.unit.formatting.format
 import org.breezyweather.unit.speed.Speed.Companion.beaufort
 import org.breezyweather.unit.speed.Speed.Companion.metersPerSecond
-import org.breezyweather.unit.speed.SpeedUnit
 import org.breezyweather.unit.speed.toSpeed
 import java.util.Date
 
@@ -226,12 +212,6 @@ fun DetailsWind(
             }
             item {
                 DetailsCardText(stringResource(R.string.wind_speed_about_description))
-            }
-            item {
-                DetailsSectionHeader(stringResource(R.string.wind_strength_scale))
-            }
-            item {
-                WindScale()
             }
         }
     }
@@ -429,108 +409,4 @@ private fun WindChart(
         endAxisItemPlacer = remember { VerticalAxis.ItemPlacer.step({ step }) },
         markerVisibilityListener = markerVisibilityListener
     )
-}
-
-// TODO: Accessibility
-@Composable
-fun WindScale(
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val speedUnit = SettingsManager.getInstance(context).getSpeedUnit(context).let {
-        if (it == SpeedUnit.BEAUFORT_SCALE) SpeedUnit.getDefaultUnit(context.currentLocale) else it
-    }
-
-    Material3ExpressiveCardListItem(
-        modifier = modifier,
-        isFirst = true,
-        isLast = true
-    ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = dimensionResource(R.dimen.normal_margin),
-                vertical = dimensionResource(R.dimen.small_margin)
-            )
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    SpeedUnit.BEAUFORT_SCALE.getDisplayName(context, context.currentLocale),
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    stringResource(R.string.wind_strength_scale_description),
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1.5f)
-                )
-                Text(
-                    speedUnit.getDisplayName(
-                        context,
-                        context.currentLocale,
-                        useMeasureFormat = SettingsManager.getInstance(context).useMeasureFormat
-                    ),
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1.5f)
-                )
-            }
-            (0..12).forEach { index ->
-                val beaufort = index.beaufort
-                val nextBeaufort = if (index < 12) (index + 1).beaufort else null
-                val startingValueFormatted = beaufort.formatValue(
-                    unit = speedUnit,
-                    locale = context.currentLocale,
-                    useNumberFormatter = SettingsManager.getInstance(context).useNumberFormatter,
-                    useMeasureFormat = SettingsManager.getInstance(context).useMeasureFormat
-                )
-                val endingValueFormatted = nextBeaufort?.let {
-                    " – ${
-                        it.toDouble(speedUnit).minus(0.1).toSpeed(speedUnit).formatValue(
-                            unit = speedUnit,
-                            locale = context.currentLocale,
-                            useNumberFormatter = SettingsManager.getInstance(context).useNumberFormatter,
-                            useMeasureFormat = SettingsManager.getInstance(context).useMeasureFormat
-                        )
-                    }"
-                } ?: "+"
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = dimensionResource(R.dimen.small_margin))
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
-                    ) {
-                        Icon(
-                            modifier = Modifier
-                                .size(dimensionResource(R.dimen.material_icon_size)),
-                            painter = painterResource(R.drawable.ic_circle),
-                            contentDescription = null,
-                            tint = Color(index.beaufort.getBeaufortScaleColor(context))
-                        )
-                        Text(
-                            text = index.format(decimals = 0, locale = context.currentLocale)
-                        )
-                    }
-                    Text(
-                        text = beaufort.getBeaufortScaleStrength(context)!!,
-                        modifier = Modifier.weight(1.5f)
-                    )
-                    Text(
-                        text = "$startingValueFormatted$endingValueFormatted",
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1.5f)
-                    )
-                }
-            }
-        }
-    }
 }

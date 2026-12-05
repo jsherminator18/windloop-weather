@@ -135,10 +135,7 @@ fun DetailsPressure(
                 DetailsSectionHeader(stringResource(R.string.pressure_about))
             }
             item {
-                DetailsCardText(
-                    stringResource(R.string.pressure_about_description1),
-                    stringResource(R.string.pressure_about_description2)
-                )
+                DetailsCardText(stringResource(R.string.pressure_about_description1))
             }
         }
     }

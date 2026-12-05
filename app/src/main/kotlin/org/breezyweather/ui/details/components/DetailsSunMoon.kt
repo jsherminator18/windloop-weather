@@ -110,23 +110,27 @@ fun DetailsSunMoon(
                 }
             }
         }
-        item {
-            DetailsMoreButton(showMore) { showMore = !showMore }
-        }
-        if (showMore) {
+        if (sun != null || moon != null || twilight != null) {
             item {
-                DetailsSectionHeader(stringResource(R.string.ephemeris_about))
+                DetailsMoreButton(showMore) { showMore = !showMore }
             }
-            item {
-                DetailsCardText(
-                    stringResource(R.string.ephemeris_about_rise) +
-                        " " +
-                        stringResource(R.string.ephemeris_about_set) +
-                        "\n\n" +
-                        stringResource(R.string.ephemeris_about_dawn) +
-                        " " +
-                        stringResource(R.string.ephemeris_about_dusk)
-                )
+            if (showMore) {
+                item {
+                    DetailsSectionHeader(stringResource(R.string.ephemeris_about))
+                }
+                item {
+                    val riseAndSet = if (sun != null || moon != null) {
+                        stringResource(R.string.ephemeris_about_rise) + " " +
+                            stringResource(R.string.ephemeris_about_set)
+                    } else {
+                        null
+                    }
+                    val dawnAndDusk = twilight?.let {
+                        stringResource(R.string.ephemeris_about_dawn) + " " +
+                            stringResource(R.string.ephemeris_about_dusk)
+                    }
+                    DetailsCardText(listOfNotNull(riseAndSet, dawnAndDusk).joinToString("\n\n"))
+                }
             }
         }
     }
