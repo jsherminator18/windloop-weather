@@ -47,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.radar.model.RadarUrl
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -84,14 +85,17 @@ internal fun RadarTilePreview(
     val frames = remember(timeline.playbackFrames, palette) {
         timeline.playbackFrames.map { it.withRadarPalette(palette) }.distinct()
     }
-    val requested = timeline.frame?.withRadarPalette(palette)
+    val requestedFrame = timeline.frame
+    val requested = requestedFrame?.withRadarPalette(palette)
     val requestedFrames by rememberUpdatedState(
         if (timeline.playing) frames.asReversed() else listOfNotNull(requested)
     )
     val images = remember(center, isLightTheme, palette, size, density, direction) {
         mutableStateMapOf<String, ImageBitmap>()
     }
-    var lastImage by remember(center, isLightTheme, palette) { mutableStateOf<ImageBitmap?>(null) }
+    var lastSnapshot by remember(center, isLightTheme, palette) {
+        mutableStateOf<Pair<RadarUrl, ImageBitmap>?>(null)
+    }
     var failedFrame by remember(images) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(images, frames) {
@@ -166,9 +170,13 @@ internal fun RadarTilePreview(
     }
 
     val image = requested?.let { images[it] }
-    if (image != null) SideEffect { lastImage = image }
+    val snapshot = if (requestedFrame != null && image != null) requestedFrame to image else lastSnapshot
+    SideEffect {
+        lastSnapshot = snapshot
+        timeline.displayedFrame = snapshot?.first
+    }
     Box(modifier.onSizeChanged { size = it }, contentAlignment = Alignment.Center) {
-        val visibleImage = image ?: lastImage
+        val visibleImage = snapshot?.second
         if (visibleImage != null) {
             Image(
                 visibleImage,

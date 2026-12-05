@@ -23,6 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -107,13 +108,15 @@ internal fun RadarMap(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val context = LocalContext.current.applicationContext
     val tileProvider = remember(context) { LibreWxrTileProvider.getInstance(context) }
-    val requested = timeline.frame?.withRadarPalette(palette)
+    val requestedFrame = timeline.frame
+    val requested = requestedFrame?.withRadarPalette(palette)
     val playbackFrames = timeline.playbackFrames
     val playbackUrls = remember(playbackFrames, palette) {
         playbackFrames.map { it.withRadarPalette(palette) }.distinct()
     }
     key(style, center) {
-        var displayed by remember(timeline, palette) { mutableStateOf(requested) }
+        var displayedFrame by remember(timeline, palette) { mutableStateOf<RadarUrl?>(null) }
+        val displayed = displayedFrame?.withRadarPalette(palette)
         var loaded by remember(timeline, palette) { mutableStateOf(emptySet<String>()) }
         var playbackStarted by remember(timeline, palette, timeline.playing) { mutableStateOf(false) }
         val buffered = buildList {
@@ -176,8 +179,8 @@ internal fun RadarMap(
         }
         // A layer can exist before its tiles are ready. Keep the previous frame visible until then.
         val canShowRequested = requested == null || requested in loaded
-        LaunchedEffect(requested, canShowRequested) {
-            if (canShowRequested) displayed = requested
+        LaunchedEffect(requestedFrame, canShowRequested) {
+            if (canShowRequested) displayedFrame = requestedFrame
         }
         LaunchedEffect(timeline, timeline.playing, palette, lifecycle) {
             if (timeline.playing) {
@@ -212,6 +215,7 @@ internal fun RadarMap(
             }
             showLoadingCover = false
         }
+        SideEffect { timeline.displayedFrame = displayedFrame.takeUnless { showLoadingCover } }
         val loadingColor = MaterialTheme.colorScheme.surface
         MaplibreMap(
             modifier = modifier,
