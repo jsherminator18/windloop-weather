@@ -57,11 +57,14 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
@@ -86,6 +89,7 @@ import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.Hourly
 import kotlinx.coroutines.launch
 import org.breezyweather.R
+import org.breezyweather.common.extensions.isMotionReduced
 import org.breezyweather.common.extensions.pxToDp
 import org.breezyweather.common.extensions.spToPx
 import org.breezyweather.common.extensions.toCalendarWithTimeZone
@@ -334,8 +338,15 @@ internal fun DetailsChartList(
     content: LazyListScope.() -> Unit,
 ) {
     val spacing = dimensionResource(R.dimen.small_margin)
+    val scope = rememberCoroutineScope()
+    val limit = with(LocalDensity.current) { 32.dp.toPx() }
+    val effect = remember(scope, limit) { DetailsOverscrollEffect(scope, limit) }
+        .takeUnless { LocalContext.current.isMotionReduced }
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .clipToBounds()
+            .graphicsLayer { translationY = effect?.offset ?: 0f },
         contentPadding = PaddingValues(
             start = dimensionResource(R.dimen.normal_margin),
             top = spacing,
@@ -344,7 +355,7 @@ internal fun DetailsChartList(
             bottom = 72.dp
         ),
         verticalArrangement = Arrangement.spacedBy(spacing),
-        overscrollEffect = null
+        overscrollEffect = effect
     ) {
         content()
         item(key = "bottom_inset") {
