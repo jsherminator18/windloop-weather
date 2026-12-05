@@ -89,6 +89,7 @@ import kotlin.math.roundToInt
  * @param layerModel The prepared chart data
  * @param maxY max Y value for this chart
  * @param endAxisValueFormatter value formatter for the right side
+ * @param endAxisLabelLineCount maximum number of lines per vertical axis label
  * @param markerFormatter value formatter for the marker. Leave empty to hide the marker
  * @param topAxisValueFormatter text value formatter for a top axis. Leave null to draw no top
  *   axis. Use this for plain text labels; for images (e.g. weather condition icons, trend
@@ -128,6 +129,7 @@ fun BreezyLineChart(
     endAxisItemPlacer: VerticalAxis.ItemPlacer = remember {
         VerticalAxis.ItemPlacer.step()
     },
+    endAxisLabelLineCount: Int = 1,
     trendHorizontalLines: ImmutableMap<Double, String> = persistentMapOf(),
     minY: Double? = null,
     markerFormatter: DefaultCartesianMarker.ValueFormatter? = null,
@@ -252,7 +254,10 @@ fun BreezyLineChart(
             ),
             endAxis = VerticalAxis.rememberEnd(
                 line = rememberAxisLineComponent(fill = Fill(lineColor)),
-                label = rememberAxisLabelComponent(style = TextStyle(color = labelColor)),
+                label = rememberAxisLabelComponent(
+                    style = TextStyle(color = labelColor),
+                    lineCount = endAxisLabelLineCount
+                ),
                 valueFormatter = endAxisValueFormatter,
                 tick = rememberAxisTickComponent(fill = Fill(lineColor)),
                 guideline = rememberAxisGuidelineComponent(fill = Fill(lineColor)),

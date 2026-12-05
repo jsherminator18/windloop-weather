@@ -70,6 +70,7 @@ import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.R
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.formatMeasure
+import org.breezyweather.common.extensions.formatValue
 import org.breezyweather.common.extensions.getBeaufortScaleColor
 import org.breezyweather.common.extensions.getBeaufortScaleStrength
 import org.breezyweather.common.extensions.getColorResource
@@ -359,7 +360,13 @@ private fun WindChart(
 ) {
     val context = LocalContext.current
 
-    val speedUnit = SettingsManager.getInstance(context).getSpeedUnit(context)
+    val settings = SettingsManager.getInstance(context)
+    val speedUnit = settings.getSpeedUnit(context)
+    val speedUnitLabel = speedUnit.getDisplayName(
+        context,
+        context.currentLocale,
+        useMeasureFormat = settings.useMeasureFormat
+    )
     val step = speedUnit.chartStep
     val maxY = remember(mappedValues, gustSamples, speedUnit) {
         maxOf(
@@ -455,7 +462,10 @@ private fun WindChart(
                 }
             }
         },
-        endAxisValueFormatter = { _, value, _ -> value.toSpeed(speedUnit).formatMeasure(context) },
+        endAxisValueFormatter = { _, value, _ ->
+            "${value.toSpeed(speedUnit).formatValue(context)}\n$speedUnitLabel"
+        },
+        endAxisLabelLineCount = 2,
         colors = colors,
         minY = 0.0,
         trendHorizontalLines = buildMap {
