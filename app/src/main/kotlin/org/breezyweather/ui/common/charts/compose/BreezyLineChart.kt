@@ -252,7 +252,8 @@ fun BreezyLineChart(
             endAxis = rememberForecastEndAxis(
                 lineColor = lineColor,
                 valueFormatter = endAxisValueFormatter,
-                itemPlacer = endAxisItemPlacer
+                itemPlacer = endAxisItemPlacer,
+                hasTopAnnotations = topIconValues.isNotEmpty() || topAxisValueFormatter != null
             ),
             bottomAxis = HorizontalAxis.rememberBottom(
                 line = rememberAxisLineComponent(fill = Fill(lineColor)),
