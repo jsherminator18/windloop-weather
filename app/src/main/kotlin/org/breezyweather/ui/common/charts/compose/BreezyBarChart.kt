@@ -175,9 +175,12 @@ fun BreezyBarChart(
                 ),
                 rangeProvider = cartesianLayerRangeProvider
             ),
-            endAxis = rememberForecastEndAxis(
-                lineColor = lineColor,
+            endAxis = VerticalAxis.rememberEnd(
+                line = rememberAxisLineComponent(fill = Fill(lineColor)),
+                label = rememberAxisLabelComponent(style = TextStyle(color = labelColor)),
                 valueFormatter = endAxisValueFormatter,
+                tick = rememberAxisTickComponent(fill = Fill(lineColor)),
+                guideline = rememberAxisGuidelineComponent(fill = Fill(lineColor)),
                 itemPlacer = endAxisItemPlacer
             ),
             bottomAxis = HorizontalAxis.rememberBottom(

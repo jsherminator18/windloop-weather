@@ -30,6 +30,7 @@ import breezyweather.domain.location.model.Location
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisGuidelineComponent
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLineComponent
@@ -134,9 +135,12 @@ fun EphemerisChart(
                 ),
                 rangeProvider = cartesianLayerRangeProvider
             ),
-            endAxis = rememberForecastEndAxis(
-                lineColor = lineColor,
+            endAxis = VerticalAxis.rememberEnd(
+                line = rememberAxisLineComponent(fill = Fill(lineColor)),
+                label = rememberAxisLabelComponent(style = TextStyle(color = labelColor)),
                 valueFormatter = endAxisValueFormatter,
+                tick = rememberAxisTickComponent(fill = Fill(lineColor)),
+                guideline = rememberAxisGuidelineComponent(fill = Fill(lineColor)),
                 itemPlacer = remember {
                     SpecificVerticalAxisItemPlacer(listOf(0.0, 90.0))
                 }
