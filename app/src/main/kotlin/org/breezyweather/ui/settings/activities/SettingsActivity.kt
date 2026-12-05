@@ -326,7 +326,7 @@ class SettingsActivity : BreezyActivity() {
                         val locationId = intent.getStringExtra(KEY_WEATHER_SOURCES_LOCATION_ID)
                         val recommendationLocation by produceState<Location?>(null, locationId) {
                             val requestedLocation = locationId?.let {
-                                locationRepository.getLocation(it, withParameters = false)
+                                locationRepository.getLocation(it, withParameters = editOverrides)
                             }
                             value = if (editOverrides) {
                                 requestedLocation

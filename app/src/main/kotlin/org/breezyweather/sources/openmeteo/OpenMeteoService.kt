@@ -17,21 +17,6 @@
 package org.breezyweather.sources.openmeteo
 
 import android.content.Context
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.location.model.LocationAddressInfo
@@ -62,7 +47,6 @@ import com.google.maps.android.model.LatLng
 import com.google.maps.android.model.LatLngBounds
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.reactivex.rxjava3.core.Observable
-import kotlinx.collections.immutable.ImmutableList
 import org.breezyweather.R
 import org.breezyweather.common.exceptions.InvalidLocationException
 import org.breezyweather.common.exceptions.LocationSearchException
@@ -76,8 +60,8 @@ import org.breezyweather.common.preference.Preference
 import org.breezyweather.common.source.ConfigurableSource
 import org.breezyweather.common.source.HttpSource
 import org.breezyweather.common.source.LocationSearchSource
-import org.breezyweather.common.source.PreferencesParametersSource
 import org.breezyweather.common.source.WeatherSource
+import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.settings.SourceConfigStore
 import org.breezyweather.sources.openmeteo.json.OpenMeteoAirQualityHourly
 import org.breezyweather.sources.openmeteo.json.OpenMeteoAirQualityResult
@@ -87,9 +71,6 @@ import org.breezyweather.sources.openmeteo.json.OpenMeteoWeatherDaily
 import org.breezyweather.sources.openmeteo.json.OpenMeteoWeatherHourly
 import org.breezyweather.sources.openmeteo.json.OpenMeteoWeatherMinutely
 import org.breezyweather.sources.openmeteo.json.OpenMeteoWeatherResult
-import org.breezyweather.ui.common.composables.AlertDialogNoPadding
-import org.breezyweather.ui.settings.preference.composables.PreferenceView
-import org.breezyweather.ui.settings.preference.composables.SwitchPreferenceView
 import org.breezyweather.unit.distance.Distance.Companion.meters
 import org.breezyweather.unit.pollen.PollenConcentration.Companion.perCubicMeter
 import org.breezyweather.unit.pollutant.PollutantConcentration.Companion.microgramsPerCubicMeter
@@ -101,7 +82,6 @@ import org.breezyweather.unit.speed.Speed.Companion.metersPerSecond
 import org.breezyweather.unit.temperature.Temperature.Companion.celsius
 import retrofit2.HttpException
 import retrofit2.Retrofit
-import java.text.Collator
 import java.util.Calendar
 import java.util.Date
 import javax.inject.Inject
@@ -112,9 +92,9 @@ import kotlin.time.Duration.Companion.seconds
 class OpenMeteoService @Inject constructor(
     @ApplicationContext context: Context,
     @Named("JsonClient") val client: Retrofit.Builder,
-) : HttpSource(), WeatherSource, LocationSearchSource, ConfigurableSource, PreferencesParametersSource {
+) : HttpSource(), WeatherSource, LocationSearchSource, ConfigurableSource {
 
-    override val id = "openmeteo"
+    override val id = ID
     override val name = "Open-Meteo"
     override val continent = SourceContinent.WORLDWIDE
     override val privacyPolicyUrl = "https://open-meteo.com/en/terms#privacy"
@@ -241,10 +221,13 @@ class OpenMeteoService @Inject constructor(
                 "precipitation"
             )
 
+            val settings = SettingsManager.getInstance(context)
+            val weatherModels = weatherModelOverride(settings, location).ifEmpty { listOf(defaultWeatherModel(settings)) }
+
             mForecastApi.getWeather(
                 location.latitude,
                 location.longitude,
-                getWeatherModels(location).joinToString(",") { it.id },
+                weatherModels.joinToString(",") { it.id },
                 if (SourceFeature.FORECAST in requestedFeatures) {
                     daily.joinToString(",")
                 } else {
@@ -758,196 +741,29 @@ class OpenMeteoService @Inject constructor(
         )
     }
 
-    // Per-location preferences
-    override fun hasPreferencesScreen(
-        location: Location,
-        features: List<SourceFeature>,
-    ): Boolean {
-        return SourceFeature.FORECAST in features ||
-            SourceFeature.CURRENT in features ||
-            SourceFeature.MINUTELY in features
-    }
+    internal fun defaultWeatherModel(settings: SettingsManager): OpenMeteoWeatherModel =
+        OpenMeteoWeatherModel.getInstance(settings.openMeteoDefaultModelId.orEmpty())
+            ?: OpenMeteoWeatherModel.BEST_MATCH
 
-    private fun getWeatherModels(
-        location: Location,
-    ): List<OpenMeteoWeatherModel> {
-        return location.parameters
-            .getOrElse(id) { null }?.getOrElse("weatherModels") { null }
-            ?.split(",")
-            ?.mapNotNull {
-                OpenMeteoWeatherModel.getInstance(it)
-            } ?: listOf(OpenMeteoWeatherModel.BEST_MATCH)
-    }
+    internal fun weatherModelOverride(settings: SettingsManager, location: Location): List<OpenMeteoWeatherModel> =
+        settings.getOpenMeteoModelOverride(location.formattedId, location.parameters[id]?.get("weatherModels"))
+            ?.split(',')
+            ?.mapNotNull { OpenMeteoWeatherModel.getInstance(it) }
+            .orEmpty()
 
-    data class WeatherModelStatus(
-        val model: OpenMeteoWeatherModel,
-        val enabled: Boolean,
-    )
-
-    @Composable
-    override fun PerLocationPreferences(
-        context: Context,
-        location: Location,
-        features: ImmutableList<SourceFeature>,
-        onSave: (Map<String, String>) -> Unit,
-    ) {
-        val dialogModelsOpenState = remember { mutableStateOf(false) }
-        val changedWeatherModelsState = remember { mutableStateOf(false) }
-        val weatherModels = remember {
-            mutableStateListOf<WeatherModelStatus>().apply {
-                val cv = getWeatherModels(location)
-                addAll(
-                    OpenMeteoWeatherModel.entries.map {
-                        WeatherModelStatus(
-                            model = it,
-                            enabled = cv.contains(it)
-                        )
-                    }
-                )
-            }
-        }
-
-        PreferenceView(
-            title = stringResource(R.string.settings_weather_source_open_meteo_weather_models),
-            summary = weatherModels
-                .filter { it.enabled }
-                .sortedWith { ws1, ws2 ->
-                    // Sort by name because there are now a lot of sources
-                    Collator.getInstance(
-                        context.currentLocale
-                    ).compare(ws1.model.getName(context), ws2.model.getName(context))
-                }
-                .joinToString(context.getString(org.breezyweather.unit.R.string.locale_separator)) {
-                    it.model.getName(context)
-                },
-            colors = ListItemDefaults.colors(
-                containerColor = Color.Transparent
-            )
-        ) {
-            dialogModelsOpenState.value = true
-        }
-
-        if (dialogModelsOpenState.value) {
-            AlertDialogNoPadding(
-                title = {
-                    Text(
-                        text = stringResource(R.string.settings_weather_source_open_meteo_weather_models),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                },
-                text = {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxHeight()
-                    ) {
-                        items(
-                            weatherModels,
-                            { key ->
-                                // Doesn’t update otherwise
-                                key.hashCode()
-                            }
-                        ) { model ->
-                            if (model.model.id.endsWith("_seamless")) {
-                                HorizontalDivider()
-                            }
-                            SwitchPreferenceView(
-                                title = model.model.getName(context),
-                                summary = { context, _ -> model.model.getDescription(context) },
-                                checked = model.enabled,
-                                card = false,
-                                colors = ListItemDefaults.colors(
-                                    containerColor = Color.Transparent
-                                )
-                            ) { checked ->
-                                if (checked) {
-                                    OpenMeteoWeatherModel
-                                        .entries
-                                        .filter { id != model.model.id }
-                                        .forEach { incompatibleSource ->
-                                            weatherModels.indexOfFirst { it.model.id == incompatibleSource.id }.let {
-                                                if (it != -1) {
-                                                    weatherModels[it] = weatherModels[it].copy(enabled = false)
-                                                }
-                                            }
-                                        }
-                                    weatherModels.indexOfFirst { it.model == model.model }.let {
-                                        if (it != -1) {
-                                            weatherModels[it] = weatherModels[it].copy(enabled = true)
-                                        }
-                                    }
-                                } else {
-                                    weatherModels.indexOfFirst { it.model == model.model }.let {
-                                        if (it != -1) {
-                                            weatherModels[it] = weatherModels[it].copy(enabled = false)
-                                        }
-                                    }
-                                }
-                                changedWeatherModelsState.value = true
-                            }
-                            if (model.model == OpenMeteoWeatherModel.BEST_MATCH) {
-                                HorizontalDivider()
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            if (changedWeatherModelsState.value) {
-                                onSave(
-                                    mapOf(
-                                        "weatherModels" to weatherModels.filter { it.enabled }
-                                            .joinToString(",") { it.model.id }
-                                            .ifEmpty { OpenMeteoWeatherModel.BEST_MATCH.id }
-                                    )
-                                )
-                            }
-                            dialogModelsOpenState.value = false
-                        }
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_confirm),
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            val cv = getWeatherModels(location)
-                            weatherModels.forEachIndexed { key, value ->
-                                weatherModels[key] = value.copy(
-                                    enabled = cv.contains(value.model)
-                                )
-                            }
-                            dialogModelsOpenState.value = false
-                        }
-                    ) {
-                        Text(
-                            text = stringResource(android.R.string.cancel),
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                },
-                onDismissRequest = {
-                    val cv = getWeatherModels(location)
-                    weatherModels.forEachIndexed { key, value ->
-                        weatherModels[key] = value.copy(
-                            enabled = cv.contains(value.model)
-                        )
-                    }
-                    dialogModelsOpenState.value = false
-                }
-            )
-        }
+    internal fun needsWeatherModelRefresh(settings: SettingsManager, location: Location): Boolean {
+        val lastRefresh = location.weather?.base?.refreshTime?.time ?: 0
+        val usesAppDefault = weatherModelOverride(settings, location).isEmpty()
+        return lastRefresh < settings.openMeteoModelChangedAt(location.formattedId, usesAppDefault)
     }
 
     // Uses GeoNames database which has no ambiguous codes
     override val knownAmbiguousCountryCodes: Array<String> = emptyArray()
 
     companion object {
+        internal const val ID = "openmeteo"
+        internal val modelFeatures = setOf(SourceFeature.FORECAST, SourceFeature.CURRENT, SourceFeature.MINUTELY)
+
         private const val OPEN_METEO_AIR_QUALITY_BASE_URL = "https://air-quality-api.open-meteo.com/"
         private const val OPEN_METEO_GEOCODING_BASE_URL = "https://geocoding-api.open-meteo.com/"
         private const val OPEN_METEO_FORECAST_BASE_URL = "https://api.open-meteo.com/"

@@ -266,6 +266,38 @@ class SettingsManager private constructor(
     private fun weatherSourceKey(feature: SourceFeature): String =
         if (feature == SourceFeature.FORECAST) "default_weather_source" else "weather_source_${feature.name}"
 
+    var openMeteoDefaultModelId: String?
+        set(value) {
+            if (value == openMeteoDefaultModelId) return
+            config.edit()
+                .putString("open_meteo_default_model", value)
+                .putLong("open_meteo_default_model_changed_at", System.currentTimeMillis())
+                .apply()
+            notifySettingsChanged()
+        }
+        get() = config.getString("open_meteo_default_model", null)
+
+    fun getOpenMeteoModelOverride(locationId: String, legacyModelIds: String?): String? =
+        config.getString("open_meteo_model:$locationId", legacyModelIds)?.takeIf { it.isNotBlank() }
+
+    fun setOpenMeteoModelOverride(locationId: String, modelId: String?) {
+        // An empty value explicitly restores inheritance for locations with a legacy model.
+        config.edit()
+            .putString("open_meteo_model:$locationId", modelId.orEmpty())
+            .putLong("open_meteo_model_changed_at:$locationId", System.currentTimeMillis())
+            .apply()
+        notifySettingsChanged()
+    }
+
+    fun openMeteoModelChangedAt(locationId: String, usesAppDefault: Boolean): Long {
+        val localChange = config.getLong("open_meteo_model_changed_at:$locationId", 0)
+        return if (usesAppDefault) {
+            maxOf(localChange, config.getLong("open_meteo_default_model_changed_at", 0))
+        } else {
+            localChange
+        }
+    }
+
     var radarSource: String
         set(value) {
             config.edit().putString("radar_source", value).apply()

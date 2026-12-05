@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,6 +61,8 @@ import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.source.resourceName
 import org.breezyweather.sources.SourceManager
+import org.breezyweather.sources.openmeteo.OpenMeteoService
+import org.breezyweather.sources.openmeteo.OpenMeteoWeatherModel
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
@@ -108,11 +111,40 @@ fun WeatherSourcesSettingsScreen(
     val settings = SettingsManager.getInstance(context)
     val overrideLocation = recommendationLocation.takeIf { editOverrides }
     val overrideLocationId = overrideLocation?.formattedId
-    var globalForecast by remember { mutableStateOf(settings.getWeatherSource(SourceFeature.FORECAST)) }
-    var forecastOverride by remember(overrideLocationId) {
-        mutableStateOf(overrideLocationId?.let { settings.getWeatherSourceOverride(it, SourceFeature.FORECAST) })
-    }
     val features = if (editOverrides && overrideLocation == null) emptyList() else weatherFeatures
+    val selectedSources = remember(overrideLocationId, editOverrides) {
+        mutableStateMapOf<SourceFeature, String>().apply {
+            weatherFeatures.forEach { feature ->
+                this[feature] = if (overrideLocationId == null) {
+                    settings.getWeatherSource(feature)
+                } else {
+                    settings.getWeatherSourceOverride(overrideLocationId, feature) ?: USE_GLOBAL_SOURCE
+                }
+            }
+        }
+    }
+    val globalForecast = if (editOverrides) {
+        settings.getWeatherSource(SourceFeature.FORECAST)
+    } else {
+        selectedSources.getValue(SourceFeature.FORECAST)
+    }
+    val forecastOverride = selectedSources[SourceFeature.FORECAST]?.takeIf { editOverrides && it != USE_GLOBAL_SOURCE }
+    val openMeteo = sourceManager.getWeatherSource(OpenMeteoService.ID) as? OpenMeteoService
+    val usesOpenMeteo = overrideLocation?.let { location ->
+        val forecast = sourceManager.resolvePreferredWeatherSource(
+            location, SourceFeature.FORECAST, globalForecast, forecastOverride
+        )
+        forecast == OpenMeteoService.ID ||
+            listOf(SourceFeature.CURRENT, SourceFeature.MINUTELY).any { feature ->
+                sourceManager.resolvePreferredWeatherSource(
+                    location,
+                    feature,
+                    settings.getWeatherSource(feature),
+                    selectedSources[feature]?.takeUnless { it == USE_GLOBAL_SOURCE },
+                    forecastSourceId = forecast.takeIf { feature == SourceFeature.CURRENT }
+                ) == OpenMeteoService.ID
+            }
+    } ?: false
 
     Material3Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -190,15 +222,7 @@ fun WeatherSourcesSettingsScreen(
             features.forEachIndexed { index, feature ->
                 listPreferenceItem(feature.resourceName) { id ->
                     val globalSource = settings.getWeatherSource(feature)
-                    var selectedSource by remember(overrideLocationId, feature) {
-                        mutableStateOf(
-                            if (overrideLocationId == null) {
-                                globalSource
-                            } else {
-                                settings.getWeatherSourceOverride(overrideLocationId, feature) ?: USE_GLOBAL_SOURCE
-                            }
-                        )
-                    }
+                    val selectedSource = selectedSources.getValue(feature)
                     val choices = weatherSourceChoices(
                         context,
                         sourceManager,
@@ -218,14 +242,12 @@ fun WeatherSourcesSettingsScreen(
                             selectedKey = selectedSource,
                             choices = choices
                         ) { sourceId ->
-                            selectedSource = sourceId
+                            selectedSources[feature] = sourceId
                             if (overrideLocationId == null) {
                                 settings.setWeatherSource(feature, sourceId)
-                                if (feature == SourceFeature.FORECAST) globalForecast = sourceId
                             } else {
                                 val override = sourceId.takeUnless { it == USE_GLOBAL_SOURCE }
                                 settings.setWeatherSourceOverride(overrideLocationId, feature, override)
-                                if (feature == SourceFeature.FORECAST) forecastOverride = override
                             }
                         }
                     }
@@ -244,6 +266,14 @@ fun WeatherSourcesSettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
                 )
+            }
+
+            if (openMeteo != null && (!editOverrides || usesOpenMeteo)) {
+                item(key = "open_meteo_model") {
+                    Material3ExpressiveCardListItem(isFirst = true, isLast = true) {
+                        OpenMeteoModelPreference(context, openMeteo, settings, overrideLocation)
+                    }
+                }
             }
 
             configurableSources
@@ -317,10 +347,63 @@ private data class WeatherSourceChoices(
 )
 
 @Composable
+private fun OpenMeteoModelPreference(
+    context: Context,
+    openMeteo: OpenMeteoService,
+    settings: SettingsManager,
+    location: Location?,
+) {
+    var defaultModel by remember { mutableStateOf(openMeteo.defaultWeatherModel(settings)) }
+    var overrides by remember(location) {
+        mutableStateOf(location?.let { openMeteo.weatherModelOverride(settings, it) }.orEmpty())
+    }
+    val defaultLabel = stringResource(
+        R.string.settings_weather_source_open_meteo_use_default_model,
+        defaultModel.getName(context)
+    )
+    val modelChoices = buildList {
+        if (location != null) add(WeatherSourceChoice(USE_GLOBAL_SOURCE, defaultLabel))
+        OpenMeteoWeatherModel.entries.forEach { model ->
+            add(WeatherSourceChoice(model.id, model.getName(context), model.getDescription(context)))
+        }
+    }
+    WeatherSourcePreference(
+        title = stringResource(R.string.settings_weather_source_open_meteo_model),
+        selectedKey = if (location == null) {
+            defaultModel.id
+        } else if (overrides.isEmpty()) {
+            USE_GLOBAL_SOURCE
+        } else {
+            overrides.singleOrNull()?.id.orEmpty()
+        },
+        choices = WeatherSourceChoices(modelChoices, emptyMap(), emptyList()),
+        summary = if (location == null) {
+            defaultModel.getName(context)
+        } else if (overrides.isEmpty()) {
+            defaultLabel
+        } else {
+            overrides.joinToString(stringResource(R.string.dot_separator)) { it.getName(context) }
+        }
+    ) { id ->
+        val model = OpenMeteoWeatherModel.getInstance(id)
+        if (location == null) {
+            if (model != null) {
+                settings.openMeteoDefaultModelId = model.id
+                defaultModel = model
+            }
+        } else if (overrides != listOfNotNull(model)) {
+            settings.setOpenMeteoModelOverride(location.formattedId, model?.id)
+            overrides = listOfNotNull(model)
+        }
+    }
+}
+
+@Composable
 private fun WeatherSourcePreference(
     title: String,
     selectedKey: String,
     choices: WeatherSourceChoices,
+    summary: String? = null,
     onValueChanged: (String) -> Unit,
 ) {
     var dialogOpen by remember { mutableStateOf(false) }
@@ -330,7 +413,7 @@ private fun WeatherSourcePreference(
     val separator = stringResource(R.string.dot_separator)
     PreferenceView(
         title = title,
-        summary = selected?.let { listOfNotNull(it.title, it.detail).joinToString(separator) },
+        summary = summary ?: selected?.let { listOfNotNull(it.title, it.detail).joinToString(separator) },
         card = true,
         onClick = { dialogOpen = true }
     )

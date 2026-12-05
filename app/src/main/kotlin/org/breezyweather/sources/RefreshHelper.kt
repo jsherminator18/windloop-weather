@@ -98,6 +98,7 @@ import org.breezyweather.remoteviews.presenters.MultiCityWidgetIMP
 import org.breezyweather.remoteviews.presenters.TextWidgetIMP
 import org.breezyweather.remoteviews.presenters.WeekWidgetIMP
 import org.breezyweather.remoteviews.presenters.notification.WidgetNotificationIMP
+import org.breezyweather.sources.openmeteo.OpenMeteoService
 import org.breezyweather.ui.main.utils.RefreshErrorType
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.wallpaper.MaterialLiveWallpaperService
@@ -413,8 +414,13 @@ class RefreshHelper @Inject constructor(
 
     fun weatherSourcesChanged(context: Context, location: Location): Boolean {
         val settings = SettingsManager.getInstance(context)
+        val openMeteo = sourceManager.getWeatherSource(OpenMeteoService.ID) as? OpenMeteoService
         return (location.isUsable && settings.needsLocationAddressRefresh(location.formattedId)) ||
-            !location.hasSameWeatherSources(location.withWeatherSources(sourceManager, settings))
+            !location.hasSameWeatherSources(location.withWeatherSources(sourceManager, settings)) ||
+            (
+                OpenMeteoService.ID in listOf(location.forecastSource, location.currentSource, location.minutelySource) &&
+                    openMeteo?.needsWeatherModelRefresh(settings, location) == true
+            )
     }
 
     /**
@@ -606,7 +612,8 @@ class RefreshHelper @Inject constructor(
             val refreshTime = Date()
             val base = location.weather?.base?.copy(refreshTime = refreshTime) ?: Base(refreshTime = refreshTime)
 
-            val languageUpdateTime = SettingsManager.getInstance(context).languageUpdateLastTimestamp
+            val settings = SettingsManager.getInstance(context)
+            val languageUpdateTime = settings.languageUpdateLastTimestamp
             val locationParameters = location.parameters.toMutableMap()
 
             // COMPLETE BACK TO YESTERDAY 00:00 MAX
@@ -648,6 +655,8 @@ class RefreshHelper @Inject constructor(
                                     if (service == null) {
                                         errors.add(RefreshError(RefreshErrorType.SOURCE_NOT_INSTALLED, entry.key))
                                     } else {
+                                        val modelChanged = service is OpenMeteoService &&
+                                            service.needsWeatherModelRefresh(settings, location)
                                         val featuresToUpdate = entry.value
                                             .filter {
                                                 // Remove sources that are not configured
@@ -712,6 +721,7 @@ class RefreshHelper @Inject constructor(
                                             .filter {
                                                 service !is HttpSource ||
                                                     ignoreCaching ||
+                                                    (modelChanged && it in OpenMeteoService.modelFeatures) ||
                                                     !isWeatherDataStillValid(
                                                         location,
                                                         it,
