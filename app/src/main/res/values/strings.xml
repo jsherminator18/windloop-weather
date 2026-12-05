@@ -867,7 +867,7 @@
     <string name="settings_main_cards_other_element_animations_switch">Other element animations</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_notifications_summary">Notifications of weather alerts, precipitations or forecast for the first location</string>
-    <string name="settings_notifications_app_updates_check">Notifications of app updates</string>
+    <string name="settings_notifications_app_updates_check">App update notifications</string>
     <string name="settings_notifications_permission">Notification permission required</string>
     <!-- %s is the string with the key action_grant_permission -->
     <string name="settings_notifications_permission_summary">Needed to notify about alerts, forecasts and app updates. %s</string>
@@ -970,8 +970,8 @@
     <string name="about_check_for_app_updates">Check for app updates</string>
     <string name="about_update_notification_settings">Allow update notifications in Android settings</string>
     <string name="beta_update_install">Install update</string>
-    <string name="beta_update_auto_install">Install Beta updates automatically</string>
-    <string name="beta_update_auto_install_summary">After you allow installs from Windloop, updates download on unmetered networks. Android may ask you to confirm.</string>
+    <string name="beta_update_auto_install">Install updates automatically</string>
+    <string name="beta_update_auto_install_summary">Once you allow Windloop to install apps, it downloads and installs updates for this app on Wi-Fi or another unmetered connection. If Android needs your confirmation, Windloop sends a notification.</string>
     <string name="beta_update_downloading">Downloading the update…</string>
     <string name="beta_update_installing">Installing the update…</string>
     <string name="beta_update_ready">Update ready to install</string>
