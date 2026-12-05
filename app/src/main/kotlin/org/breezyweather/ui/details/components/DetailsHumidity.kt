@@ -23,7 +23,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,8 +35,7 @@ import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.Hourly
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import kotlinx.collections.immutable.ImmutableList
@@ -239,22 +237,18 @@ private fun HumidityChart(
 
     val maxY = 100.0
 
-    val modelProducer = remember { CartesianChartModelProducer() }
-
-    LaunchedEffect(mappedValues) {
-        modelProducer.runTransaction {
-            lineModel {
-                series(
-                    x = mappedValues.keys,
-                    y = mappedValues.values.map { it.inPercent }
-                )
-            }
+    val layerModel = remember(mappedValues) {
+        LineCartesianLayerModel.build {
+            series(
+                x = mappedValues.keys,
+                y = mappedValues.values.map { it.inPercent }
+            )
         }
     }
 
     BreezyLineChart(
         location = location,
-        modelProducer = modelProducer,
+        layerModel = layerModel,
         theDay = daily.date,
         maxY = maxY,
         endAxisValueFormatter = { _, value, _ -> value.percent.formatPercent(context) },
@@ -290,22 +284,18 @@ private fun DewPointChart(
             .coerceAtLeast(minY + step)
     }
 
-    val modelProducer = remember { CartesianChartModelProducer() }
-
-    LaunchedEffect(mappedValues, temperatureUnit) {
-        modelProducer.runTransaction {
-            lineModel {
-                series(
-                    x = mappedValues.keys,
-                    y = mappedValues.values.map { it.toDouble(temperatureUnit) }
-                )
-            }
+    val layerModel = remember(mappedValues, temperatureUnit) {
+        LineCartesianLayerModel.build {
+            series(
+                x = mappedValues.keys,
+                y = mappedValues.values.map { it.toDouble(temperatureUnit) }
+            )
         }
     }
 
     BreezyLineChart(
         location = location,
-        modelProducer = modelProducer,
+        layerModel = layerModel,
         theDay = daily.date,
         maxY = maxY,
         endAxisValueFormatter = { _, value, _ ->

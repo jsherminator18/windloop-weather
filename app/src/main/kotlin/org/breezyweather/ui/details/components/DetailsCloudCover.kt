@@ -18,7 +18,6 @@ package org.breezyweather.ui.details.components
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,8 +33,7 @@ import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.Hourly
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import kotlinx.collections.immutable.ImmutableList
@@ -175,21 +173,18 @@ private fun CloudCoverChart(
     val context = LocalContext.current
 
     val lineColor = MaterialTheme.colorScheme.primary
-    val modelProducer = remember { CartesianChartModelProducer() }
-    LaunchedEffect(mappedValues) {
-        modelProducer.runTransaction {
-            lineModel {
-                series(
-                    x = mappedValues.keys,
-                    y = mappedValues.values.map { it.inPercent }
-                )
-            }
+    val layerModel = remember(mappedValues) {
+        LineCartesianLayerModel.build {
+            series(
+                x = mappedValues.keys,
+                y = mappedValues.values.map { it.inPercent }
+            )
         }
     }
 
     BreezyLineChart(
         location = location,
-        modelProducer = modelProducer,
+        layerModel = layerModel,
         theDay = daily.date,
         maxY = 100.0,
         endAxisValueFormatter = { _, value, _ -> value.percent.formatPercent(context) },

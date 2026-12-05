@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,8 +48,7 @@ import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.Hourly
 import breezyweather.domain.weather.model.Wind
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import kotlinx.collections.immutable.ImmutableList
@@ -359,28 +357,24 @@ private fun WindChart(
     val configuration = LocalConfiguration.current
     val arrows = remember(context, configuration, iconSizePx) { mutableMapOf<Int, ImageBitmap?>() }
 
-    val modelProducer = remember { CartesianChartModelProducer() }
-
-    LaunchedEffect(mappedValues, gustSamples, speedUnit) {
-        modelProducer.runTransaction {
-            lineModel {
+    val layerModel = remember(mappedValues, gustSamples, speedUnit) {
+        LineCartesianLayerModel.build {
+            series(
+                x = mappedValues.keys,
+                y = mappedValues.values.map { it.speed!!.toDouble(speedUnit) }
+            )
+            if (gustSamples.isNotEmpty()) {
                 series(
-                    x = mappedValues.keys,
-                    y = mappedValues.values.map { it.speed!!.toDouble(speedUnit) }
+                    x = gustSamples.keys,
+                    y = gustSamples.values.map { it.gusts!!.toDouble(speedUnit) }
                 )
-                if (gustSamples.isNotEmpty()) {
-                    series(
-                        x = gustSamples.keys,
-                        y = gustSamples.values.map { it.gusts!!.toDouble(speedUnit) }
-                    )
-                }
             }
         }
     }
 
     BreezyLineChart(
         location = location,
-        modelProducer = modelProducer,
+        layerModel = layerModel,
         theDay = daily.date,
         maxY = maxY,
         topIconValues = remember(mappedValues) { mappedValues.keys.toImmutableList() },

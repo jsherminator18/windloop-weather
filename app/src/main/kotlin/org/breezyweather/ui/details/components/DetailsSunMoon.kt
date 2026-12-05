@@ -23,7 +23,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,8 +45,7 @@ import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Astro
 import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.MoonPhase
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
@@ -175,30 +173,26 @@ fun EphemerisChart(
     }
     if (seriesLabels.isEmpty()) return
 
-    val modelProducer = remember { CartesianChartModelProducer() }
-
-    LaunchedEffect(mappedMoonValues, mappedSunValues) {
-        modelProducer.runTransaction {
-            lineModel {
-                if (mappedMoonValues.isNotEmpty()) {
-                    series(
-                        x = mappedMoonValues.keys,
-                        y = mappedMoonValues.values
-                    )
-                }
-                if (mappedSunValues.isNotEmpty()) {
-                    series(
-                        x = mappedSunValues.keys,
-                        y = mappedSunValues.values
-                    )
-                }
+    val layerModel = remember(mappedMoonValues, mappedSunValues) {
+        LineCartesianLayerModel.build {
+            if (mappedMoonValues.isNotEmpty()) {
+                series(
+                    x = mappedMoonValues.keys,
+                    y = mappedMoonValues.values
+                )
+            }
+            if (mappedSunValues.isNotEmpty()) {
+                series(
+                    x = mappedSunValues.keys,
+                    y = mappedSunValues.values
+                )
             }
         }
     }
 
     EphemerisChart(
         location,
-        modelProducer,
+        layerModel,
         { _, value, _ ->
             // Hack
             TemperatureUnit.CELSIUS.format(

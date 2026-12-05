@@ -43,7 +43,6 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,8 +72,7 @@ import breezyweather.domain.weather.model.Hourly
 import breezyweather.domain.weather.model.Normals
 import breezyweather.domain.weather.reference.WeatherCode
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import kotlinx.collections.immutable.ImmutableList
@@ -707,38 +705,35 @@ private fun TemperatureChart(
         }.deciCelsius.toDouble(temperatureUnit).roundUpToNearestMultiplier(step)
     }
 
-    val modelProducer = remember { CartesianChartModelProducer() }
     val iconSizePx = with(LocalDensity.current) { IconCartesianMarker.DEFAULT_ICON_SIZE.roundToPx() }
     val weatherIcons = remember(provider, iconSizePx) { mutableMapOf<Pair<WeatherCode, Boolean>, ImageBitmap>() }
 
-    LaunchedEffect(mappedValues, showRealTemp) {
-        modelProducer.runTransaction {
-            lineModel {
+    val layerModel = remember(mappedValues, showRealTemp, temperatureUnit) {
+        LineCartesianLayerModel.build {
+            series(
+                x = mappedValues.keys,
+                y = mappedValues.values.map {
+                    if (showRealTemp) {
+                        it.temperature!!.temperature!!
+                    } else {
+                        it.temperature!!.feelsLikeTemperature!!
+                    }.toDouble(temperatureUnit)
+                }
+            )
+            if (!showRealTemp) {
                 series(
                     x = mappedValues.keys,
                     y = mappedValues.values.map {
-                        if (showRealTemp) {
-                            it.temperature!!.temperature!!
-                        } else {
-                            it.temperature!!.feelsLikeTemperature!!
-                        }.toDouble(temperatureUnit)
+                        it.temperature!!.temperature!!.toDouble(temperatureUnit)
                     }
                 )
-                if (!showRealTemp) {
-                    series(
-                        x = mappedValues.keys,
-                        y = mappedValues.values.map {
-                            it.temperature!!.temperature!!.toDouble(temperatureUnit)
-                        }
-                    )
-                }
             }
         }
     }
 
     BreezyLineChart(
         location = location,
-        modelProducer = modelProducer,
+        layerModel = layerModel,
         theDay = daily.date,
         maxY = maxY,
         topIconValues = remember(mappedValues) { mappedValues.keys.toImmutableList() },

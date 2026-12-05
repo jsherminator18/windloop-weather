@@ -34,9 +34,10 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisGuidelineCom
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLineComponent
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisTickComponent
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
@@ -62,13 +63,13 @@ import kotlin.math.roundToInt
  * A line chart with time as X-Axis and a formatted value on Y-Axis
  *
  * @param location The location
- * @param modelProducer Model producer containing the data
+ * @param layerModel The prepared chart data
  * @param endAxisValueFormatter value formatter for the right side
  */
 @Composable
 fun EphemerisChart(
     location: Location,
-    modelProducer: CartesianChartModelProducer,
+    layerModel: LineCartesianLayerModel,
     endAxisValueFormatter: CartesianValueFormatter,
     lineColors: ImmutableList<Int>,
     startingDate: Long,
@@ -152,11 +153,10 @@ fun EphemerisChart(
             ),
             markerController = CartesianMarkerController.rememberShowOnPress(consumeMoveEvents = true)
         ),
-        modelProducer = modelProducer,
+        model = remember(layerModel) { CartesianChartModel(layerModel) },
         modifier = modifier
             .height(max(LINE_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
-        scrollState = rememberVicoScrollState(scrollEnabled = false),
-        initialAnimationSpec = null
+        scrollState = rememberVicoScrollState(scrollEnabled = false)
     )
 }
 

@@ -37,9 +37,10 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisGuidelineCom
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLineComponent
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisTickComponent
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.ColumnCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
@@ -75,7 +76,7 @@ import kotlin.math.max
  * A bar chart with time as X-Axis and a formatted value on Y-Axis
  *
  * @param location The location
- * @param modelProducer Model producer containing the data
+ * @param layerModel The prepared chart data
  * @param maxY max Y value for this chart
  * @param endAxisValueFormatter value formatter for the right side
  * @param markerFormatter value formatter for the marker. Leave empty to hide the marker
@@ -83,7 +84,7 @@ import kotlin.math.max
 @Composable
 fun BreezyBarChart(
     location: Location,
-    modelProducer: CartesianChartModelProducer,
+    layerModel: ColumnCartesianLayerModel,
     theDay: Date,
     maxY: Double,
     endAxisValueFormatter: CartesianValueFormatter,
@@ -206,11 +207,10 @@ fun BreezyBarChart(
             markerVisibilityListener = markerVisibilityListener,
             markerController = CartesianMarkerController.rememberShowOnPress(consumeMoveEvents = true)
         ),
-        modelProducer = modelProducer,
+        model = remember(layerModel) { CartesianChartModel(layerModel) },
         modifier = modifier
             .height(max(BAR_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
-        scrollState = rememberVicoScrollState(scrollEnabled = false),
-        initialAnimationSpec = null
+        scrollState = rememberVicoScrollState(scrollEnabled = false)
     )
 }
 
