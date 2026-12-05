@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.withSave
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import breezyweather.domain.location.model.Location
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
+import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.BaseAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -49,7 +51,6 @@ import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerController
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
@@ -212,46 +213,48 @@ fun BreezyLineChart(
         }
     }
 
+    val lineProvider = LineCartesianLayer.LineProvider.series(
+        colors.mapIndexed { index, colorList ->
+            LineCartesianLayer.rememberLine(
+                fill = LineCartesianLayer.LineFill.colorScale(
+                    if (context.isRtl) {
+                        Axis.Position.Vertical.Start
+                    } else {
+                        Axis.Position.Vertical.End
+                    }
+                ) {
+                    colorList.entries.forEach {
+                        it.value at it.key
+                    }
+                },
+                areaFill = if (index == 0) {
+                    LineCartesianLayer.AreaFill.colorScale(
+                        if (context.isRtl) {
+                            Axis.Position.Vertical.Start
+                        } else {
+                            Axis.Position.Vertical.End
+                        }
+                    ) {
+                        colorList.entries.forEach {
+                            Color(
+                                ColorUtils.setAlphaComponent(it.value.toArgb(), (255 * 0.5).roundToInt())
+                            ) at it.key
+                        }
+                    }
+                } else {
+                    null
+                },
+                stroke = LineCartesianLayer.LineStroke.Continuous(LINE_THICKNESS_DP.dp)
+            )
+        }
+    )
+    val lineLayer = remember(lineProvider, cartesianLayerRangeProvider) {
+        ForecastLineLayer(lineProvider, cartesianLayerRangeProvider)
+    }
+
     CartesianChartHost(
         rememberCartesianChart(
-            rememberLineCartesianLayer(
-                LineCartesianLayer.LineProvider.series(
-                    colors.mapIndexed { index, colorList ->
-                        LineCartesianLayer.rememberLine(
-                            fill = LineCartesianLayer.LineFill.colorScale(
-                                if (context.isRtl) {
-                                    Axis.Position.Vertical.Start
-                                } else {
-                                    Axis.Position.Vertical.End
-                                }
-                            ) {
-                                colorList.entries.forEach {
-                                    it.value at it.key
-                                }
-                            },
-                            areaFill = if (index == 0) {
-                                LineCartesianLayer.AreaFill.colorScale(
-                                    if (context.isRtl) {
-                                        Axis.Position.Vertical.Start
-                                    } else {
-                                        Axis.Position.Vertical.End
-                                    }
-                                ) {
-                                    colorList.entries.forEach {
-                                        Color(
-                                            ColorUtils.setAlphaComponent(it.value.toArgb(), (255 * 0.5).roundToInt())
-                                        ) at it.key
-                                    }
-                                }
-                            } else {
-                                null
-                            },
-                            stroke = LineCartesianLayer.LineStroke.Continuous(LINE_THICKNESS_DP.dp)
-                        )
-                    }
-                ),
-                rangeProvider = cartesianLayerRangeProvider
-            ),
+            lineLayer,
             endAxis = VerticalAxis.rememberEnd(
                 line = rememberAxisLineComponent(fill = Fill(lineColor)),
                 label = rememberAxisLabelComponent(
@@ -311,7 +314,20 @@ fun BreezyLineChart(
     )
 }
 
+private class ForecastLineLayer(
+    lineProvider: LineProvider,
+    rangeProvider: CartesianLayerRangeProvider,
+) : LineCartesianLayer(lineProvider = lineProvider, rangeProvider = rangeProvider) {
+    override fun drawInternal(context: CartesianDrawingContext, model: LineCartesianLayerModel) {
+        context.canvas.withSave {
+            // Vico reserves space for half the stroke outside the plot. Keep it above the bottom axis.
+            context.canvas.clipRect(0f, 0f, context.canvasSize.width, context.layerBounds.bottom)
+            super.drawInternal(context, model)
+        }
+    }
+}
+
 private const val LINE_CHART_HEIGHT_MIN_DP = 100
-private const val LINE_THICKNESS_DP = 5f
+private const val LINE_THICKNESS_DP = 3f
 private const val LABEL_BACKGROUND_SHADOW_RADIUS_DP = 4
 private const val LABEL_BACKGROUND_SHADOW_SPREAD_DP = 2
