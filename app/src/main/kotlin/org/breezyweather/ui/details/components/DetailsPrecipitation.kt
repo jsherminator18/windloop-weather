@@ -167,7 +167,7 @@ fun DetailsPrecipitation(
     val hasChanceBreakdown = listOfNotNull(dayChance, nightChance).any {
         listOfNotNull(it.rain, it.snow, it.ice, it.thunderstorm).any { chance -> chance.value > 0 }
     }
-    var showChance by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+    var showChance by rememberSaveable(daily.date.time) { mutableStateOf(true) }
     var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
     val chanceSelected = hasChance && (showChance || !hasAmount)
     val hasBreakdown = if (chanceSelected) hasChanceBreakdown else hasAmountBreakdown
