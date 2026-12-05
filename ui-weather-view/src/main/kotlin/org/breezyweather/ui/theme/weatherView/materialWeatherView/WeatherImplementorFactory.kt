@@ -28,6 +28,7 @@ import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.Cl
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.HailImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.MeteorShowerImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.RainImplementor
+import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.SkyLayersImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.SnowImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.SunImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.WindImplementor
@@ -67,31 +68,13 @@ object WeatherImplementorFactory {
                 )
 
             WeatherView.WEATHER_KIND_CLOUDY ->
-                CloudImplementor(
-                    sizes,
-                    animate,
-                    CloudImplementor.TYPE_CLOUDY,
-                    daytime,
-                    darkMode
-                )
+                SkyLayersImplementor(SkyLayersImplementor.Kind.OVERCAST, animate, daytime && !darkMode)
 
             WeatherView.WEATHER_KIND_FOG ->
-                CloudImplementor(
-                    sizes,
-                    animate,
-                    CloudImplementor.TYPE_FOG,
-                    daytime,
-                    darkMode
-                )
+                SkyLayersImplementor(SkyLayersImplementor.Kind.FOG, animate, daytime && !darkMode)
 
             WeatherView.WEATHER_KIND_HAZE ->
-                CloudImplementor(
-                    sizes,
-                    animate,
-                    CloudImplementor.TYPE_HAZE,
-                    daytime,
-                    darkMode
-                )
+                SkyLayersImplementor(SkyLayersImplementor.Kind.HAZE, animate, daytime && !darkMode)
 
             WeatherView.WEATHER_KIND_RAINY ->
                 RainImplementor(
