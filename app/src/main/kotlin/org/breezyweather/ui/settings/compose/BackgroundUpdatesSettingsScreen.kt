@@ -45,6 +45,8 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.delay
 import org.breezyweather.R
 import org.breezyweather.background.weather.WeatherUpdateJob
@@ -86,6 +88,13 @@ fun BackgroundSettingsScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     val scrollBehavior = generateCollapsedScrollBehavior()
+    val packageName = context.packageName
+    var batteryOptimizationDisabled by remember(context) {
+        mutableStateOf(context.powerManager.isIgnoringBatteryOptimizations(packageName))
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        batteryOptimizationDisabled = context.powerManager.isIgnoringBatteryOptimizations(packageName)
+    }
 
     Material3Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -221,10 +230,41 @@ fun BackgroundSettingsScreen(
                     summaryOffId = R.string.settings_disabled,
                     checked = SettingsManager.getInstance(context).ignoreUpdatesWhenBatteryLow,
                     enabled = updateInterval != UpdateInterval.INTERVAL_NEVER,
-                    isLast = true,
                     onValueChanged = {
                         SettingsManager.getInstance(context).ignoreUpdatesWhenBatteryLow = it
                         WeatherUpdateJob.setupTask(context)
+                    }
+                )
+            }
+            smallSeparatorItem()
+            switchPreferenceItem(R.string.settings_background_updates_battery_optimization) { id ->
+                SwitchPreferenceView(
+                    titleId = id,
+                    summaryOnId = R.string.settings_background_updates_battery_optimization_summary,
+                    summaryOffId = R.string.settings_background_updates_battery_optimization_summary,
+                    checked = batteryOptimizationDisabled,
+                    withState = false,
+                    isLast = true,
+                    onValueChanged = { disableOptimization ->
+                        @SuppressLint("BatteryLife")
+                        val intent = if (disableOptimization) {
+                            Intent(
+                                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                "package:$packageName".toUri()
+                            )
+                        } else {
+                            // Only Android Settings can remove the app from its exemption list.
+                            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        }
+                        try {
+                            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        } catch (_: ActivityNotFoundException) {
+                            SnackbarHelper.showSnackbar(
+                                context.getString(
+                                    R.string.settings_background_updates_battery_optimization_activity_not_found
+                                )
+                            )
+                        }
                     }
                 )
             }
@@ -233,41 +273,11 @@ fun BackgroundSettingsScreen(
             largeSeparatorItem()
 
             sectionHeaderItem(R.string.settings_background_updates_section_troubleshoot)
-            clickablePreferenceItem(R.string.settings_background_updates_battery_optimization) { id ->
-                PreferenceViewWithCard(
-                    titleId = id,
-                    summaryId = R.string.settings_background_updates_battery_optimization_summary,
-                    isFirst = true
-                ) {
-                    val packageName: String = context.packageName
-                    if (!context.powerManager.isIgnoringBatteryOptimizations(packageName)) {
-                        try {
-                            @SuppressLint("BatteryLife")
-                            val intent = Intent().apply {
-                                action = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
-                                data = "package:$packageName".toUri()
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            context.startActivity(intent)
-                        } catch (e: ActivityNotFoundException) {
-                            SnackbarHelper.showSnackbar(
-                                context.getString(
-                                    R.string.settings_background_updates_battery_optimization_activity_not_found
-                                )
-                            )
-                        }
-                    } else {
-                        SnackbarHelper.showSnackbar(
-                            context.getString(R.string.settings_background_updates_battery_optimization_disabled)
-                        )
-                    }
-                }
-            }
-            smallSeparatorItem()
             clickablePreferenceItem(R.string.settings_background_updates_dont_kill_my_app_title) { id ->
                 PreferenceViewWithCard(
                     titleId = id,
-                    summaryId = R.string.settings_background_updates_dont_kill_my_app_summary
+                    summaryId = R.string.settings_background_updates_dont_kill_my_app_summary,
+                    isFirst = true
                 ) {
                     uriHandler.openUri("https://dontkillmyapp.com/")
                 }
