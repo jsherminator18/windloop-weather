@@ -393,6 +393,13 @@ configure<ApplicationExtension> {
     }
 
     sourceSets {
+        getByName("main") {
+            kotlin.directories += if (!Config.isBreezy && !windloopStable) {
+                "src/src_fork_beta"
+            } else {
+                "src/src_without_beta_preview"
+            }
+        }
         getByName("basic") {
             kotlin.directories += "src/src_nonfreenet"
             if (!Config.isBreezy && !windloopStable && windloopVersionCode != null) {

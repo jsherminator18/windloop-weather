@@ -16,6 +16,7 @@
 
 package org.breezyweather.ui.theme.weatherView
 
+import android.content.Context
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.reference.WeatherCode
 import org.breezyweather.BreezyWeather
@@ -44,6 +45,10 @@ object WeatherViewController {
 
     @WeatherKindRule
     fun getWeatherKind(location: Location?): Int = getWeatherKind(location?.weather?.current?.weatherCode)
+
+    @WeatherKindRule
+    fun getBackgroundKind(context: Context, weatherCode: WeatherCode?): Int =
+        getWeatherKind(backgroundPreviewCode(context) ?: weatherCode)
 
     fun isDaylight(location: Location?): Boolean = location?.isDaylight ?: true
 
