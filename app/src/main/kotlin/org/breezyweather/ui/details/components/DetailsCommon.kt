@@ -343,7 +343,8 @@ internal fun DetailsChartList(
             // Keep the last card scrollable above the floating chart button.
             bottom = 72.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(spacing)
+        verticalArrangement = Arrangement.spacedBy(spacing),
+        overscrollEffect = null
     ) {
         content()
         item(key = "bottom_inset") {
