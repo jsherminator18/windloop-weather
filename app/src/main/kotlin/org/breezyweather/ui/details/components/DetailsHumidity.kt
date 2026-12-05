@@ -71,6 +71,8 @@ fun DetailsHumidity(
     daily: Daily,
     defaultHumidityValue: Pair<Date, Ratio>?,
     defaultDewPointValue: Pair<Date, Temperature>?,
+    showDewPoint: Boolean,
+    onShowDewPointChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -87,7 +89,6 @@ fun DetailsHumidity(
     val humiditySamples = remember(daySamples) { daySamples.filter { it.relativeHumidity != null } }
     val lowHumidity = remember(humiditySamples) { humiditySamples.minByOrNull { it.relativeHumidity!! } }
     val highHumidity = remember(humiditySamples) { humiditySamples.maxByOrNull { it.relativeHumidity!! } }
-    var showDewPoint by rememberSaveable(daily.date.time) { mutableStateOf(false) }
     var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
     var selectedTime by remember(hourlyList, showDewPoint) { mutableStateOf<Long?>(null) }
     val markerVisibilityListener = remember(hourlyList, showDewPoint) {
@@ -176,13 +177,13 @@ fun DetailsHumidity(
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         SegmentedButton(
                             selected = !dewPointSelected,
-                            onClick = { showDewPoint = false },
+                            onClick = { onShowDewPointChange(false) },
                             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                             label = { Text(stringResource(R.string.humidity)) }
                         )
                         SegmentedButton(
                             selected = dewPointSelected,
-                            onClick = { showDewPoint = true },
+                            onClick = { onShowDewPointChange(true) },
                             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                             label = { Text(stringResource(R.string.dew_point)) }
                         )

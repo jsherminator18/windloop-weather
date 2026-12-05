@@ -137,6 +137,8 @@ internal fun DailyWeatherScreen(
 ) {
     val detailsUiState by detailsViewModel.uiState.collectAsState()
     var showOverview by rememberSaveable { mutableStateOf(startInOverview) }
+    var showPrecipitationChance by rememberSaveable { mutableStateOf(true) }
+    var showDewPoint by rememberSaveable { mutableStateOf(false) }
     val goBack = {
         if (startInOverview && !showOverview) showOverview = true else onBackPressed()
     }
@@ -293,6 +295,10 @@ internal fun DailyWeatherScreen(
                                             setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) },
                                             selectedPollutant = detailsUiState.selectedPollutant,
                                             setSelectedPollutant = detailsViewModel::setSelectedPollutant,
+                                            showPrecipitationChance = showPrecipitationChance,
+                                            onShowPrecipitationChanceChange = { showPrecipitationChance = it },
+                                            showDewPoint = showDewPoint,
+                                            onShowDewPointChange = { showDewPoint = it },
                                             pollenIndexSource = pollenIndexSource
                                         )
                                     }
@@ -473,6 +479,10 @@ private fun DailyPagerContent(
     setSelectedChart: (DetailScreen) -> Unit,
     selectedPollutant: PollutantIndex?,
     setSelectedPollutant: (PollutantIndex?) -> Unit,
+    showPrecipitationChance: Boolean,
+    onShowPrecipitationChanceChange: (Boolean) -> Unit,
+    showDewPoint: Boolean,
+    onShowDewPointChange: (Boolean) -> Unit,
     pollenIndexSource: PollenIndexSource?,
     modifier: Modifier = Modifier,
 ) {
@@ -515,7 +525,13 @@ private fun DailyPagerContent(
                 )
             }
             DetailScreen.TAG_PRECIPITATION -> {
-                DetailsPrecipitation(location, hourlyList, daily)
+                DetailsPrecipitation(
+                    location,
+                    hourlyList,
+                    daily,
+                    showChance = showPrecipitationChance,
+                    onShowChanceChange = onShowPrecipitationChanceChange
+                )
             }
             DetailScreen.TAG_WIND -> {
                 DetailsWind(
@@ -576,7 +592,9 @@ private fun DailyPagerContent(
                     },
                     current?.dewPoint?.let { dewPoint ->
                         Pair(currentUpdateTime, dewPoint)
-                    }
+                    },
+                    showDewPoint = showDewPoint,
+                    onShowDewPointChange = onShowDewPointChange
                 )
             }
             DetailScreen.TAG_PRESSURE -> {

@@ -87,6 +87,8 @@ fun DetailsPrecipitation(
     location: Location,
     hourlyList: ImmutableList<Hourly>,
     daily: Daily,
+    showChance: Boolean,
+    onShowChanceChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val mappedQuantityValues = remember(hourlyList) {
@@ -97,10 +99,10 @@ fun DetailsPrecipitation(
             }
         }.toImmutableMap()
     }
-    var activeQuantityItem: Pair<Date, Precipitation>? by remember(mappedQuantityValues) {
+    var activeQuantityItem: Pair<Date, Precipitation>? by remember(mappedQuantityValues, showChance) {
         mutableStateOf(null)
     }
-    val quantityMarkerVisibilityListener = remember(mappedQuantityValues) {
+    val quantityMarkerVisibilityListener = remember(mappedQuantityValues, showChance) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeQuantityItem = targets.firstOrNull()?.let { target ->
@@ -128,8 +130,10 @@ fun DetailsPrecipitation(
             }
         }.toImmutableMap()
     }
-    var activeProbabilityItem: Pair<Date, Ratio>? by remember(mappedProbabilityValues) { mutableStateOf(null) }
-    val probabilityMarkerVisibilityListener = remember(mappedProbabilityValues) {
+    var activeProbabilityItem: Pair<Date, Ratio>? by remember(mappedProbabilityValues, showChance) {
+        mutableStateOf(null)
+    }
+    val probabilityMarkerVisibilityListener = remember(mappedProbabilityValues, showChance) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeProbabilityItem = targets.firstOrNull()?.let { target ->
@@ -165,7 +169,6 @@ fun DetailsPrecipitation(
     val hasChanceBreakdown = listOfNotNull(dayChance, nightChance).any {
         listOfNotNull(it.rain, it.snow, it.ice, it.thunderstorm).any { chance -> chance.value > 0 }
     }
-    var showChance by rememberSaveable(daily.date.time) { mutableStateOf(true) }
     var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
     val chanceSelected = hasChance && (showChance || !hasAmount)
     val hasBreakdown = if (chanceSelected) hasChanceBreakdown else hasAmountBreakdown
@@ -182,19 +185,13 @@ fun DetailsPrecipitation(
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         SegmentedButton(
                             selected = chanceSelected,
-                            onClick = {
-                                activeQuantityItem = null
-                                showChance = true
-                            },
+                            onClick = { onShowChanceChange(true) },
                             shape = SegmentedButtonDefaults.itemShape(0, 2),
                             label = { Text(stringResource(R.string.forecast_precipitation_chance)) }
                         )
                         SegmentedButton(
                             selected = !chanceSelected,
-                            onClick = {
-                                activeProbabilityItem = null
-                                showChance = false
-                            },
+                            onClick = { onShowChanceChange(false) },
                             shape = SegmentedButtonDefaults.itemShape(1, 2),
                             label = { Text(stringResource(R.string.forecast_precipitation_amount)) }
                         )
