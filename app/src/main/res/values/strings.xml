@@ -733,6 +733,7 @@
     <string name="settings_location_access_precise_summaryOn">Enabled. Device’s network provider will be used in priority and most of the time, but GPS can also be used as a fallback.</string>
     <string name="settings_location_access_precise_summaryOff">Enable “Use precise location” if you have trouble getting a location.</string>
     <string name="settings_global">Global settings</string>
+    <string name="settings_global_summary">Manage app-wide preferences like units, appearance, and default weather sources.</string>
     <!-- In other words: "Preferences of the location" -->
     <string name="settings_per_location">Location preferences</string>
     <string name="settings_per_location_summary">Additional customizations for this location</string>

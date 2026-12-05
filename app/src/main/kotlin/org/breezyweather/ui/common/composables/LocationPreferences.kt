@@ -119,6 +119,7 @@ fun LocationPreference(
         PreferenceView(
             titleId = R.string.settings_global,
             iconId = R.drawable.ic_settings,
+            summaryId = R.string.settings_global_summary,
             colors = ListItemDefaults.colors(
                 containerColor = Color.Transparent
             )
