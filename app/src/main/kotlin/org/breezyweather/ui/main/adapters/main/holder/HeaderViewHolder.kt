@@ -118,31 +118,32 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
         } ?: run {
             mTemperatureContainer.visibility = View.GONE
         }
-        temperature?.feelsLikeTemperature?.let { feelsLike ->
-            if (temperature.temperature?.toDouble(temperatureUnit)?.roundToInt() !=
-                feelsLike.toDouble(temperatureUnit).roundToInt()
-            ) {
-                mFeelsLike.visibility = View.VISIBLE
-                mFeelsLike.text = context.getString(
-                    R.string.temperature_feels_like_with_unit,
-                    feelsLike.formatMeasure(
-                        context,
-                        temperatureUnit,
-                        valueWidth = UnitWidth.NARROW,
-                        unitWidth = UnitWidth.NARROW
-                    )
+        val feelsLike = temperature?.feelsLikeTemperature
+        val feelsLikeDiffers = feelsLike?.toDouble(temperatureUnit)?.roundToInt() !=
+            temperature?.temperature?.toDouble(temperatureUnit)?.roundToInt()
+        if (feelsLike != null && (day != null || feelsLikeDiffers)) {
+            mFeelsLike.visibility = View.VISIBLE
+            mFeelsLike.text = context.getString(
+                R.string.temperature_feels_like_with_unit,
+                feelsLike.formatMeasure(
+                    context,
+                    temperatureUnit,
+                    valueWidth = UnitWidth.NARROW,
+                    unitWidth = UnitWidth.NARROW
                 )
-                mFeelsLike.contentDescription = context.getString(R.string.temperature_feels_like) +
-                    context.getString(R.string.colon_separator) +
-                    feelsLike.formatMeasure(
-                        context,
-                        temperatureUnit,
-                        unitWidth = UnitWidth.LONG
-                    )
-            } else {
-                mFeelsLike.visibility = View.GONE
-            }
-        } ?: run {
+            )
+            mFeelsLike.contentDescription = context.getString(R.string.temperature_feels_like) +
+                context.getString(R.string.colon_separator) +
+                feelsLike.formatMeasure(
+                    context,
+                    temperatureUnit,
+                    unitWidth = UnitWidth.LONG
+                )
+        } else if (day != null) {
+            mFeelsLike.visibility = View.VISIBLE
+            mFeelsLike.text = context.getString(R.string.temperature_feels_like_with_unit, "—")
+            mFeelsLike.contentDescription = context.getString(R.string.temperature_feels_like_unavailable)
+        } else {
             mFeelsLike.visibility = View.GONE
         }
 
