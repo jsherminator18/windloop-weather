@@ -2,4 +2,5 @@
 <resources>
     <!-- App -->
     <string name="brand_name" translatable="false">Windloop Weather Beta</string>
+    <string name="beta_weather_background_preview">Weather background preview</string>
 </resources>

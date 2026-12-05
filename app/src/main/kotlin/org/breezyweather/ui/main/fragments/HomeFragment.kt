@@ -125,6 +125,7 @@ class HomeFragment : MainModuleFragment() {
     override fun onResume() {
         super.onResume()
         applyWeatherDisplaySettings()
+        updateWeatherBackground(viewModel.getValidLocation(previewOffset.value))
         weatherView.setDrawable(!isHidden)
     }
 
@@ -403,11 +404,6 @@ class HomeFragment : MainModuleFragment() {
     private fun updatePreviewSubviews() {
         val location = viewModel.getValidLocation(previewOffset.value)
         val daylight = WeatherViewController.isDaylight(location)
-        val backgroundWeatherKind = if (SettingsManager.getInstance(requireContext()).mainScreenBackgroundEnabled) {
-            WeatherViewController.getWeatherKind(location)
-        } else {
-            WeatherView.WEATHER_KIND_NULL
-        }
 
         // Show "current position" icon:
         // - On the left on mobile because it might not be visible on small displays otherwise
@@ -417,7 +413,7 @@ class HomeFragment : MainModuleFragment() {
             (location?.getPlace(requireContext()) ?: "") +
             (if (location?.isCurrentPosition == true && requireContext().isTabletDevice) " ⊙" else "")
 
-        weatherView.setWeather(backgroundWeatherKind, daylight, requireContext().isDarkMode)
+        updateWeatherBackground(location)
         binding.refreshLayout.setColorSchemeColors(
             ThemeManager
                 .getInstance(requireContext())
@@ -428,6 +424,16 @@ class HomeFragment : MainModuleFragment() {
                     daylight
                 )[0]
         )
+    }
+
+    private fun updateWeatherBackground(location: Location?) {
+        val context = requireContext()
+        val backgroundKind = if (SettingsManager.getInstance(context).mainScreenBackgroundEnabled) {
+            WeatherViewController.getBackgroundKind(context, location?.weather?.current?.weatherCode)
+        } else {
+            WeatherView.WEATHER_KIND_NULL
+        }
+        weatherView.setWeather(backgroundKind, WeatherViewController.isDaylight(location), context.isDarkMode)
     }
 
     private fun setRefreshing(isRefreshing: Boolean) {
