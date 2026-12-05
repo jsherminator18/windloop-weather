@@ -21,13 +21,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -35,13 +40,17 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
@@ -51,6 +60,7 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
+import java.util.Date
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -58,8 +68,11 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.R
+import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.formatMeasure
+import org.breezyweather.common.extensions.getBeaufortScaleColor
 import org.breezyweather.common.extensions.getBeaufortScaleStrength
+import org.breezyweather.common.extensions.getColorResource
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.roundUpToNearestMultiplier
@@ -72,11 +85,13 @@ import org.breezyweather.domain.weather.model.drawableArrow
 import org.breezyweather.domain.weather.model.getDirection
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
 import org.breezyweather.ui.common.charts.compose.IconCartesianMarker
+import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.unit.formatting.UnitWidth
+import org.breezyweather.unit.formatting.format
 import org.breezyweather.unit.speed.Speed.Companion.beaufort
 import org.breezyweather.unit.speed.Speed.Companion.metersPerSecond
+import org.breezyweather.unit.speed.SpeedUnit
 import org.breezyweather.unit.speed.toSpeed
-import java.util.Date
 
 @Composable
 fun DetailsWind(
@@ -127,8 +142,6 @@ fun DetailsWind(
     val gustSamples = remember(mappedValues) { mappedValues.filterValues { it.gusts != null }.toImmutableMap() }
     val showGustLine = gustSamples.size >= DetailScreen.CHART_MIN_COUNT
     val context = LocalContext.current
-    val windColor = MaterialTheme.colorScheme.primary
-    val gustColor = MaterialTheme.colorScheme.tertiary
     val selection = selectedTime
     val selectedWind = selection?.let(mappedValues::get)
 
@@ -198,14 +211,13 @@ fun DetailsWind(
                         mappedValues,
                         daily,
                         if (showGustLine) gustSamples else persistentMapOf(),
-                        windColor,
-                        gustColor,
                         markerVisibilityListener
                     )
                     if (showGustLine) {
+                        val legendColor = colorResource(R.color.windStrength_bf3)
                         DetailsChartLegend(
-                            stringResource(R.string.wind) to windColor,
-                            stringResource(R.string.wind_gusts_short) to gustColor
+                            stringResource(R.string.wind) to legendColor,
+                            stringResource(R.string.wind_gusts_short) to legendColor.copy(alpha = GUST_LINE_ALPHA)
                         )
                     }
                 }
@@ -220,6 +232,12 @@ fun DetailsWind(
             }
             item {
                 DetailsCardText(stringResource(R.string.wind_speed_about_description))
+            }
+            item {
+                DetailsSectionHeader(stringResource(R.string.wind_strength_scale))
+            }
+            item {
+                WindScale()
             }
         }
     }
@@ -337,8 +355,6 @@ private fun WindChart(
     mappedValues: ImmutableMap<Long, Wind>,
     daily: Daily,
     gustSamples: ImmutableMap<Long, Wind>,
-    windColor: Color,
-    gustColor: Color,
     markerVisibilityListener: CartesianMarkerVisibilityListener,
 ) {
     val context = LocalContext.current
@@ -372,6 +388,52 @@ private fun WindChart(
         }
     }
 
+    val windColors = remember(context, configuration, speedUnit) {
+        persistentMapOf(
+            104.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(128, 128, 128),
+            77.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(205, 202, 112),
+            51.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(219, 212, 135),
+            46.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(231, 215, 215),
+            36.0.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf12),
+            30.5.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf11),
+            26.4.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf10),
+            24.475.metersPerSecond.toDouble(speedUnit).toFloat() to Color(109, 97, 163),
+            22.55.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf9),
+            18.9.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf8),
+            17.175.metersPerSecond.toDouble(speedUnit).toFloat() to Color(129, 58, 78),
+            15.45.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf7),
+            13.85.metersPerSecond.toDouble(speedUnit).toFloat() to Color(159, 127, 58),
+            12.25.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf6),
+            9.3.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf5),
+            6.7.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf4),
+            4.4.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf3),
+            2.4.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf2),
+            1.0.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf1),
+            0.0.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf0)
+        )
+    }
+    val colors = remember(windColors, gustSamples.isNotEmpty()) {
+        if (gustSamples.isEmpty()) {
+            persistentListOf(windColors)
+        } else {
+            val gustColors = windColors.mapValues { (_, color) -> color.copy(alpha = GUST_LINE_ALPHA) }.toImmutableMap()
+            persistentListOf(windColors, gustColors)
+        }
+    }
+
     BreezyLineChart(
         location = location,
         layerModel = layerModel,
@@ -394,14 +456,7 @@ private fun WindChart(
             }
         },
         endAxisValueFormatter = { _, value, _ -> value.toSpeed(speedUnit).formatMeasure(context) },
-        colors = if (gustSamples.isNotEmpty()) {
-            persistentListOf(
-                persistentMapOf(0f to windColor, maxY.toFloat() to windColor),
-                persistentMapOf(0f to gustColor, maxY.toFloat() to gustColor)
-            )
-        } else {
-            persistentListOf(persistentMapOf(0f to windColor, maxY.toFloat() to windColor))
-        },
+        colors = colors,
         minY = 0.0,
         trendHorizontalLines = buildMap {
             if (maxY > 7.beaufort.toDouble(speedUnit)) {
@@ -416,3 +471,108 @@ private fun WindChart(
         markerVisibilityListener = markerVisibilityListener
     )
 }
+
+@Composable
+private fun WindScale(
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val speedUnit = SettingsManager.getInstance(context).getSpeedUnit(context).let {
+        if (it == SpeedUnit.BEAUFORT_SCALE) SpeedUnit.getDefaultUnit(context.currentLocale) else it
+    }
+
+    Material3ExpressiveCardListItem(
+        modifier = modifier,
+        isFirst = true,
+        isLast = true
+    ) {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = dimensionResource(R.dimen.normal_margin),
+                vertical = dimensionResource(R.dimen.small_margin)
+            )
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    SpeedUnit.BEAUFORT_SCALE.getDisplayName(context, context.currentLocale),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    stringResource(R.string.wind_strength_scale_description),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1.5f)
+                )
+                Text(
+                    speedUnit.getDisplayName(
+                        context,
+                        context.currentLocale,
+                        useMeasureFormat = SettingsManager.getInstance(context).useMeasureFormat
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1.5f)
+                )
+            }
+            (0..12).forEach { index ->
+                val beaufort = index.beaufort
+                val nextBeaufort = if (index < 12) (index + 1).beaufort else null
+                val startingValueFormatted = beaufort.formatValue(
+                    unit = speedUnit,
+                    locale = context.currentLocale,
+                    useNumberFormatter = SettingsManager.getInstance(context).useNumberFormatter,
+                    useMeasureFormat = SettingsManager.getInstance(context).useMeasureFormat
+                )
+                val endingValueFormatted = nextBeaufort?.let {
+                    " – ${
+                        it.toDouble(speedUnit).minus(0.1).toSpeed(speedUnit).formatValue(
+                            unit = speedUnit,
+                            locale = context.currentLocale,
+                            useNumberFormatter = SettingsManager.getInstance(context).useNumberFormatter,
+                            useMeasureFormat = SettingsManager.getInstance(context).useMeasureFormat
+                        )
+                    }"
+                } ?: "+"
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = dimensionResource(R.dimen.small_margin))
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
+                    ) {
+                        Icon(
+                            modifier = Modifier
+                                .size(dimensionResource(R.dimen.material_icon_size)),
+                            painter = painterResource(R.drawable.ic_circle),
+                            contentDescription = null,
+                            tint = Color(index.beaufort.getBeaufortScaleColor(context))
+                        )
+                        Text(
+                            text = index.format(decimals = 0, locale = context.currentLocale)
+                        )
+                    }
+                    Text(
+                        text = beaufort.getBeaufortScaleStrength(context)!!,
+                        modifier = Modifier.weight(1.5f)
+                    )
+                    Text(
+                        text = "$startingValueFormatted$endingValueFormatted",
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1.5f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val GUST_LINE_ALPHA = 160f / 255f

@@ -16,7 +16,6 @@
 
 package org.breezyweather.ui.details.components
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import breezyweather.domain.location.model.Location
@@ -33,6 +33,9 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
+import java.util.Date
+import kotlin.math.max
+import kotlin.math.min
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -48,12 +51,10 @@ import org.breezyweather.common.extensions.toDate
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
 import org.breezyweather.unit.pressure.Pressure
+import org.breezyweather.unit.pressure.Pressure.Companion.hectopascals
 import org.breezyweather.unit.pressure.Pressure.Companion.pascals
 import org.breezyweather.unit.pressure.PressureUnit
 import org.breezyweather.unit.pressure.toPressure
-import java.util.Date
-import kotlin.math.max
-import kotlin.math.min
 
 @Composable
 fun DetailsPressure(
@@ -162,7 +163,6 @@ private fun PressureChart(
             mappedValues.values.minOf { it.toDouble(pressureUnit) }
         ).roundDownToNearestMultiplier(chartStep)
     }
-    val lineColor = MaterialTheme.colorScheme.primary
 
     val layerModel = remember(mappedValues, pressureUnit) {
         LineCartesianLayerModel.build {
@@ -179,7 +179,28 @@ private fun PressureChart(
         theDay = daily.date,
         maxY = maxY,
         endAxisValueFormatter = { _, value, _ -> value.toPressure(pressureUnit).formatMeasure(context) },
-        colors = persistentListOf(persistentMapOf(minY.toFloat() to lineColor, maxY.toFloat() to lineColor)),
+        colors = remember(pressureUnit) {
+            persistentListOf(
+                persistentMapOf(
+                    1080.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(48, 8, 24),
+                    1046.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(111, 24, 64),
+                    1038.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(142, 47, 57),
+                    1030.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(159, 81, 44),
+                    1024.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(163, 116, 67),
+                    1019.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(167, 147, 107),
+                    1015.25.hectopascals.toDouble(pressureUnit).toFloat() to Color(176, 174, 152),
+                    1013.25.hectopascals.toDouble(pressureUnit).toFloat() to Color(182, 182, 182),
+                    1011.25.hectopascals.toDouble(pressureUnit).toFloat() to Color(155, 183, 172),
+                    1007.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(103, 162, 155),
+                    1002.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(26, 140, 147),
+                    995.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(0, 117, 146),
+                    986.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(0, 90, 148),
+                    976.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(0, 52, 146),
+                    950.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(0, 32, 96),
+                    900.0.hectopascals.toDouble(pressureUnit).toFloat() to Color(8, 16, 48)
+                )
+            )
+        },
         trendHorizontalLines = persistentMapOf(
             PressureUnit.STANDARD.pascals.toDouble(pressureUnit) to
                 context.getString(R.string.pressure_standard)

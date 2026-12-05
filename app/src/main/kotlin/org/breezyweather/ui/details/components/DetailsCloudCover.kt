@@ -16,7 +16,6 @@
 
 package org.breezyweather.ui.details.components
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,6 +36,9 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
+import java.util.Date
+import kotlin.time.Duration
+import kotlin.time.DurationUnit
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -54,9 +57,6 @@ import org.breezyweather.ui.common.charts.compose.BreezyLineChart
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.ratio.Ratio
 import org.breezyweather.unit.ratio.Ratio.Companion.percent
-import java.util.Date
-import kotlin.time.Duration
-import kotlin.time.DurationUnit
 
 @Composable
 fun DetailsCloudCover(
@@ -172,7 +172,6 @@ private fun CloudCoverChart(
 ) {
     val context = LocalContext.current
 
-    val lineColor = MaterialTheme.colorScheme.primary
     val layerModel = remember(mappedValues) {
         LineCartesianLayerModel.build {
             series(
@@ -188,7 +187,18 @@ private fun CloudCoverChart(
         theDay = daily.date,
         maxY = 100.0,
         endAxisValueFormatter = { _, value, _ -> value.percent.formatPercent(context) },
-        colors = persistentListOf(persistentMapOf(0f to lineColor, 100f to lineColor)),
+        colors = remember {
+            persistentListOf(
+                persistentMapOf(
+                    100f to Color(213, 213, 205),
+                    98f to Color(198, 201, 201),
+                    95f to Color(171, 180, 179),
+                    50f to Color(116, 116, 116),
+                    10f to Color(132, 119, 70),
+                    0f to Color(146, 130, 70)
+                )
+            )
+        },
         endAxisItemPlacer = remember { VerticalAxis.ItemPlacer.step({ 20.0 }) }, // Every 20 %
         markerVisibilityListener = markerVisibilityListener
     )

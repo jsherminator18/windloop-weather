@@ -17,7 +17,6 @@
 package org.breezyweather.ui.details.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -29,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import breezyweather.domain.location.model.Location
@@ -38,6 +38,7 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
+import java.util.Date
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -59,9 +60,9 @@ import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.ratio.Ratio
 import org.breezyweather.unit.ratio.Ratio.Companion.percent
 import org.breezyweather.unit.temperature.Temperature
+import org.breezyweather.unit.temperature.Temperature.Companion.celsius
 import org.breezyweather.unit.temperature.TemperatureUnit
 import org.breezyweather.unit.temperature.toTemperature
-import java.util.Date
 
 @Composable
 fun DetailsHumidity(
@@ -252,12 +253,26 @@ private fun HumidityChart(
         theDay = daily.date,
         maxY = maxY,
         endAxisValueFormatter = { _, value, _ -> value.percent.formatPercent(context) },
-        colors = persistentListOf(
-            persistentMapOf(
-                0f to MaterialTheme.colorScheme.primary,
-                100f to MaterialTheme.colorScheme.primary
+        colors = remember {
+            persistentListOf(
+                persistentMapOf(
+                    100f to Color(56, 70, 114),
+                    97f to Color(56, 98, 157),
+                    93f to Color(56, 123, 173),
+                    90f to Color(56, 132, 173),
+                    87f to Color(56, 135, 173),
+                    83f to Color(56, 148, 173),
+                    80f to Color(56, 157, 173),
+                    75f to Color(56, 160, 173),
+                    70f to Color(56, 174, 173),
+                    60f to Color(56, 173, 121),
+                    50f to Color(105, 173, 56),
+                    40f to Color(173, 146, 56),
+                    30f to Color(173, 110, 56),
+                    0f to Color(173, 85, 56)
+                )
             )
-        ),
+        },
         minY = 0.0,
         endAxisItemPlacer = remember { VerticalAxis.ItemPlacer.step({ 20.0 }) }, // Every 20 %
         markerVisibilityListener = markerVisibilityListener
@@ -302,12 +317,26 @@ private fun DewPointChart(
             value.toTemperature(temperatureUnit)
                 .formatMeasure(context, temperatureUnit, valueWidth = UnitWidth.NARROW, unitWidth = UnitWidth.NARROW)
         },
-        colors = persistentListOf(
-            persistentMapOf(
-                minY.toFloat() to MaterialTheme.colorScheme.primary,
-                maxY.toFloat() to MaterialTheme.colorScheme.primary
+        colors = remember(temperatureUnit) {
+            persistentListOf(
+                persistentMapOf(
+                    // TODO: Duplicate of temperature colors
+                    47.celsius.toDouble(temperatureUnit).toFloat() to Color(71, 14, 0),
+                    30.celsius.toDouble(temperatureUnit).toFloat() to Color(232, 83, 25),
+                    21.celsius.toDouble(temperatureUnit).toFloat() to Color(243, 183, 4),
+                    10.celsius.toDouble(temperatureUnit).toFloat() to Color(128, 147, 24),
+                    1.celsius.toDouble(temperatureUnit).toFloat() to Color(68, 125, 99),
+                    0.celsius.toDouble(temperatureUnit).toFloat() to Color(93, 133, 198),
+                    -4.celsius.toDouble(temperatureUnit).toFloat() to Color(100, 166, 189),
+                    -8.celsius.toDouble(temperatureUnit).toFloat() to Color(106, 191, 181),
+                    -15.celsius.toDouble(temperatureUnit).toFloat() to Color(157, 219, 217),
+                    -25.celsius.toDouble(temperatureUnit).toFloat() to Color(143, 89, 169),
+                    -40.celsius.toDouble(temperatureUnit).toFloat() to Color(162, 70, 145),
+                    -55.celsius.toDouble(temperatureUnit).toFloat() to Color(202, 172, 195),
+                    -70.celsius.toDouble(temperatureUnit).toFloat() to Color(115, 70, 105)
+                )
             )
-        ),
+        },
         minY = minY,
         endAxisItemPlacer = remember { VerticalAxis.ItemPlacer.step({ step }) },
         markerVisibilityListener = markerVisibilityListener
