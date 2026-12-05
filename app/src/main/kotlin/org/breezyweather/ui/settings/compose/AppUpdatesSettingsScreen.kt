@@ -112,55 +112,54 @@ internal fun AppUpdatesSettingsScreen(
             paddingValues = paddings.plus(PaddingValues(horizontal = dimensionResource(R.dimen.normal_margin)))
         ) {
             clickablePreferenceItem(R.string.about_check_for_app_updates) { id ->
+                val releaseLink = availableRelease
+                val version = pendingInstall?.first
+                    ?: releaseLink?.substringAfterLast('/')?.let(BetaAppUpdate::versionCode)
+                val updateAvailable = version != null || releaseLink != null
+                val status = pendingInstall?.second
+                val busy = status == BetaAppUpdateStatus.Downloading || status == BetaAppUpdateStatus.Installing
+                val summaryId = if (checking) {
+                    R.string.settings_app_updates_checking
+                } else {
+                    when (status) {
+                        BetaAppUpdateStatus.ConfirmationRequired -> R.string.beta_update_ready
+                        BetaAppUpdateStatus.Failed -> R.string.beta_update_failed
+                        BetaAppUpdateStatus.Downloading -> R.string.beta_update_downloading
+                        BetaAppUpdateStatus.Installing -> R.string.beta_update_installing
+                        else -> if (releaseLink != null && version == null) R.string.beta_update_open_release else null
+                    }
+                }
                 PreferenceViewWithCard(
-                    titleId = id,
-                    summaryId = if (checking) R.string.settings_app_updates_checking else null,
+                    titleId = if (updateAvailable) R.string.beta_update_install else id,
+                    summaryId = summaryId,
                     iconId = R.drawable.ic_sync,
-                    enabled = !checking,
+                    enabled = !checking && !busy,
                     isFirst = true,
                     isLast = !supportsBackgroundChecks
                 ) {
-                    if (!supportsBackgroundChecks) {
-                        showReleaseLink = true
-                    } else if (!checking) {
-                        checking = true
-                        scope.launch {
-                            try {
-                                when (val result = checkForUpdate()) {
-                                    is GetApplicationRelease.Result.NewUpdate -> {
-                                        val betaVersion = BetaAppUpdate.versionCode(result.release)
-                                        SnackbarHelper.showSnackbar(
-                                            context.getString(R.string.notification_app_update_available),
-                                            context.getString(
-                                                if (betaVersion == null) {
-                                                    R.string.action_download
-                                                } else {
-                                                    R.string.beta_update_install
-                                                }
-                                            )
-                                        ) {
-                                            if (betaVersion == null) {
-                                                uriHandler.openUri(result.release.releaseLink)
-                                            } else {
-                                                context.startActivity(
-                                                    BetaAppUpdate.activityIntent(context, betaVersion)
-                                                )
-                                            }
-                                        }
+                    when {
+                        version != null -> context.startActivity(BetaAppUpdate.activityIntent(context, version))
+                        releaseLink != null -> uriHandler.openUri(releaseLink)
+                        !supportsBackgroundChecks -> showReleaseLink = true
+                        !checking -> {
+                            checking = true
+                            scope.launch {
+                                try {
+                                    when (checkForUpdate()) {
+                                        is GetApplicationRelease.Result.NoNewUpdate ->
+                                            SnackbarHelper.showSnackbar(context.getString(R.string.about_no_new_updates))
+                                        is GetApplicationRelease.Result.OsTooOld ->
+                                            SnackbarHelper.showSnackbar(context.getString(R.string.about_update_check_eol))
+                                        else -> Unit
                                     }
-                                    is GetApplicationRelease.Result.NoNewUpdate ->
-                                        SnackbarHelper.showSnackbar(context.getString(R.string.about_no_new_updates))
-                                    is GetApplicationRelease.Result.OsTooOld ->
-                                        SnackbarHelper.showSnackbar(context.getString(R.string.about_update_check_eol))
-                                    else -> Unit
+                                } catch (exception: CancellationException) {
+                                    throw exception
+                                } catch (exception: Exception) {
+                                    exception.message?.let { SnackbarHelper.showSnackbar(it) }
+                                } finally {
+                                    availableRelease = settings.availableAppUpdateLink
+                                    checking = false
                                 }
-                            } catch (exception: CancellationException) {
-                                throw exception
-                            } catch (exception: Exception) {
-                                exception.message?.let { SnackbarHelper.showSnackbar(it) }
-                            } finally {
-                                availableRelease = settings.availableAppUpdateLink
-                                checking = false
                             }
                         }
                     }
@@ -222,30 +221,6 @@ internal fun AppUpdatesSettingsScreen(
                     clickablePreferenceItem(R.string.about_update_notification_settings) { id ->
                         PreferenceViewWithCard(titleId = id, iconId = R.drawable.ic_notifications, isLast = true) {
                             IntentHelper.startNotificationSettingsActivity(context)
-                        }
-                    }
-                }
-            }
-            if (pendingInstall != null || availableRelease != null) {
-                smallSeparatorItem()
-                item {
-                    val releaseLink = availableRelease
-                    val code =
-                        pendingInstall?.first ?: releaseLink?.substringAfterLast('/')?.let(BetaAppUpdate::versionCode)
-                    val status = pendingInstall?.second
-                    val busy = status == BetaAppUpdateStatus.Downloading || status == BetaAppUpdateStatus.Installing
-                    val title = when (status) {
-                        BetaAppUpdateStatus.ConfirmationRequired -> R.string.beta_update_ready
-                        BetaAppUpdateStatus.Failed -> R.string.beta_update_failed
-                        BetaAppUpdateStatus.Downloading -> R.string.beta_update_downloading
-                        BetaAppUpdateStatus.Installing -> R.string.beta_update_installing
-                        else -> R.string.notification_app_update_available
-                    }
-                    PreferenceViewWithCard(titleId = title, enabled = !busy, isFirst = true, isLast = true) {
-                        if (code != null) {
-                            context.startActivity(BetaAppUpdate.activityIntent(context, code))
-                        } else if (releaseLink != null) {
-                            uriHandler.openUri(releaseLink)
                         }
                     }
                 }
