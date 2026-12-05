@@ -101,7 +101,6 @@ import org.breezyweather.ui.common.widgets.AnimatableIconView
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
-import org.breezyweather.unit.ratio.Ratio
 import org.breezyweather.unit.temperature.Temperature
 import org.breezyweather.unit.temperature.Temperature.Companion.celsius
 import org.breezyweather.unit.temperature.Temperature.Companion.deciCelsius
@@ -154,35 +153,6 @@ fun DetailsConditions(
 
             override fun onHidden(marker: CartesianMarker) {
                 activeItem = null
-            }
-        }
-    }
-
-    val mappedProbabilityValues = remember(hourlyList) {
-        buildMap(hourlyList.size) {
-            hourlyList.forEach { hourly ->
-                val precipitationProbabilityTotal = hourly.precipitationProbability?.total ?: return@forEach
-                put(hourly.date.time, precipitationProbabilityTotal)
-            }
-        }.toImmutableMap()
-    }
-    var activeProbabilityItem: Pair<Date, Ratio>? by remember { mutableStateOf(null) }
-    val probabilityMarkerVisibilityListener = remember {
-        object : CartesianMarkerVisibilityListener {
-            override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
-                activeProbabilityItem = targets.firstOrNull()?.let { target ->
-                    mappedProbabilityValues.getOrElse(target.x.toLong()) { null }?.let {
-                        Pair(target.x.toLong().toDate(), it)
-                    }
-                }
-            }
-
-            override fun onUpdated(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
-                onShown(marker, targets)
-            }
-
-            override fun onHidden(marker: CartesianMarker) {
-                activeProbabilityItem = null
             }
         }
     }
@@ -321,28 +291,6 @@ fun DetailsConditions(
                             withHelp = true
                         )
                     }
-                }
-            }
-        }
-        if (daily.day?.precipitationProbability != null ||
-            daily.night?.precipitationProbability != null ||
-            mappedProbabilityValues.isNotEmpty()
-        ) {
-            item {
-                DetailsChartCard(title = stringResource(R.string.precipitation_probability)) {
-                    PrecipitationProbabilityHeader(location, daily, activeProbabilityItem)
-                    DetailsChart(mappedProbabilityValues.size) {
-                        PrecipitationProbabilityChart(
-                            location,
-                            mappedProbabilityValues,
-                            daily,
-                            probabilityMarkerVisibilityListener
-                        )
-                    }
-                    PrecipitationProbabilityDetails(
-                        daily.day?.precipitationProbability,
-                        daily.night?.precipitationProbability
-                    )
                 }
             }
         }

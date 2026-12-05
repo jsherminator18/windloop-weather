@@ -507,7 +507,7 @@ fun DailyPrecipitationDetail(
 }
 
 @Composable
-fun PrecipitationProbabilityHeader(
+private fun PrecipitationProbabilityHeader(
     location: Location,
     daily: Daily,
     activeItem: Pair<Date, Ratio>?,
@@ -589,7 +589,7 @@ private fun PrecipitationProbabilitySummary(
 }
 
 @Composable
-internal fun PrecipitationProbabilityChart(
+private fun PrecipitationProbabilityChart(
     location: Location,
     mappedValues: ImmutableMap<Long, Ratio>,
     daily: Daily,
@@ -633,7 +633,7 @@ internal fun PrecipitationProbabilityChart(
 }
 
 @Composable
-internal fun PrecipitationProbabilityDetails(
+private fun PrecipitationProbabilityDetails(
     daytimePrecProb: PrecipitationProbability?,
     nighttimePrecProb: PrecipitationProbability?,
 ) {
