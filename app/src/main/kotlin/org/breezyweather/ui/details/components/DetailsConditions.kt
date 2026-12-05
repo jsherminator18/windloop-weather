@@ -52,7 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
@@ -672,7 +674,9 @@ private fun TemperatureChart(
 ) {
     val context = LocalContext.current
 
-    val provider = ResourcesProviderFactory.newInstance
+    val iconPack = SettingsManager.getInstance(context).iconProvider
+    val configuration = LocalConfiguration.current
+    val provider = remember(iconPack, configuration) { ResourcesProviderFactory.getNewInstance(iconPack) }
     val step = temperatureUnit.chartStep
     val minY = remember(mappedValues, showRealTemp, normals) {
         if (showRealTemp) {
@@ -705,6 +709,7 @@ private fun TemperatureChart(
 
     val modelProducer = remember { CartesianChartModelProducer() }
     val iconSizePx = with(LocalDensity.current) { IconCartesianMarker.DEFAULT_ICON_SIZE.roundToPx() }
+    val weatherIcons = remember(provider, iconSizePx) { mutableMapOf<Pair<WeatherCode, Boolean>, ImageBitmap>() }
 
     LaunchedEffect(mappedValues, showRealTemp) {
         modelProducer.runTransaction {
@@ -737,13 +742,15 @@ private fun TemperatureChart(
         theDay = daily.date,
         maxY = maxY,
         topIconValues = remember(mappedValues) { mappedValues.keys.toImmutableList() },
-        topIconProvider = remember(mappedValues, iconSizePx) {
+        topIconProvider = remember(mappedValues, provider, iconSizePx) {
             { x: Long ->
                 mappedValues[x]?.let { hourly ->
-                    hourly.weatherCode?.let {
-                        ResourceHelper.getWeatherIcon(provider, it, hourly.isDaylight)
-                            .toBitmap(iconSizePx, iconSizePx)
-                            .asImageBitmap()
+                    hourly.weatherCode?.let { code ->
+                        weatherIcons.getOrPut(code to hourly.isDaylight) {
+                            ResourceHelper.getWeatherIcon(provider, code, hourly.isDaylight)
+                                .toBitmap(iconSizePx, iconSizePx)
+                                .asImageBitmap()
+                        }
                     }
                 }
             }

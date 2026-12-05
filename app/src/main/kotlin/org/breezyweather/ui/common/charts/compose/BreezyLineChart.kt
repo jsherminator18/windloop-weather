@@ -300,7 +300,8 @@ fun BreezyLineChart(
         modifier = modifier
             .height(max(LINE_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
         scrollState = rememberVicoScrollState(scrollEnabled = false),
-        animateIn = SettingsManager.getInstance(context).isElementsAnimationEnabled
+        // A day swipe already animates the chart into view.
+        initialAnimationSpec = null
     )
 }
 

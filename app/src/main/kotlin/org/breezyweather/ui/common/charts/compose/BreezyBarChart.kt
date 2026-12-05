@@ -210,7 +210,7 @@ fun BreezyBarChart(
         modifier = modifier
             .height(max(BAR_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
         scrollState = rememberVicoScrollState(scrollEnabled = false),
-        animateIn = SettingsManager.getInstance(context).isElementsAnimationEnabled
+        initialAnimationSpec = null
     )
 }
 

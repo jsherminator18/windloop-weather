@@ -251,7 +251,8 @@ internal fun DailyWeatherScreen(
                             HorizontalPager(
                                 state = pagerState,
                                 key = { days[it].date.time },
-                                beyondViewportPageCount = 1,
+                                // Keep the tile pages ready, but let the pager prefetch charts in the swipe direction.
+                                beyondViewportPageCount = if (showOverview) 1 else 0,
                                 flingBehavior = PagerDefaults.flingBehavior(
                                     state = pagerState,
                                     snapAnimationSpec = settleAnimation

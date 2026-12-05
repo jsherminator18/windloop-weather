@@ -31,7 +31,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
@@ -354,6 +356,8 @@ private fun WindChart(
     }
     val iconColor = MaterialTheme.colorScheme.onSurface
     val iconSizePx = with(LocalDensity.current) { IconCartesianMarker.DEFAULT_ICON_SIZE.roundToPx() }
+    val configuration = LocalConfiguration.current
+    val arrows = remember(context, configuration, iconSizePx) { mutableMapOf<Int, ImageBitmap?>() }
 
     val modelProducer = remember { CartesianChartModelProducer() }
 
@@ -381,10 +385,10 @@ private fun WindChart(
         maxY = maxY,
         topIconValues = remember(mappedValues) { mappedValues.keys.toImmutableList() },
         topIconTint = iconColor,
-        topIconProvider = remember(mappedValues, iconSizePx) {
+        topIconProvider = remember(mappedValues, context, configuration, iconSizePx) {
             { x: Long ->
-                mappedValues[x]?.let { wind ->
-                    wind.drawableArrow?.let { drawableArrow ->
+                mappedValues[x]?.drawableArrow?.let { drawableArrow ->
+                    arrows.getOrPut(drawableArrow) {
                         AppCompatResources.getDrawable(context, drawableArrow)?.let {
                             // Clear the vector's own baked-in `android:tint`
                             it.mutate()

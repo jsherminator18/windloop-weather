@@ -22,6 +22,7 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.layer.CartesianLayerDimensions
+import com.patrykandpatrick.vico.compose.common.data.CacheStore
 import kotlinx.collections.immutable.ImmutableList
 import org.breezyweather.common.extensions.toTimezoneSpecificHour
 import java.util.Date
@@ -73,6 +74,7 @@ class TimeTopAxisItemPlacer(
 ) : HorizontalAxis.ItemPlacer by HorizontalAxis.ItemPlacer.segmented(
     shiftExtremeLines = shiftExtremeLines
 ) {
+    private val labelCache = CacheStore.KeyNamespace()
 
     override fun getLabelValues(
         context: CartesianDrawingContext,
@@ -80,16 +82,26 @@ class TimeTopAxisItemPlacer(
         fullXRange: ClosedFloatingPointRange<Double>,
         maxLabelWidth: Float,
     ): List<Double> {
+        // Each persistent icon asks for the same labels. Reuse their positions while the plot size and range match.
+        val minX = context.ranges.minX
+        val maxX = context.ranges.maxX
+        val plotWidth = context.layerBounds.width
+        return context.cacheStore.getOrSet(labelCache, minX, maxX, plotWidth, maxLabelWidth) {
+            getLabels(minX, maxX, plotWidth, maxLabelWidth)
+        }
+    }
+
+    private fun getLabels(minX: Double, maxX: Double, plotWidth: Float, maxLabelWidth: Float): List<Double> {
         // Can be 23, 24 or 25 hours
-        val nbHoursDisplayed = (context.ranges.maxX - context.ranges.minX).milliseconds.inWholeHours
+        val nbHoursDisplayed = (maxX - minX).milliseconds.inWholeHours
         // Divide layer width by max label width to know how many labels can fit. For example 16
-        val maxLabelsThatCanFit = floor(context.layerBounds.width.div(maxLabelWidth))
+        val maxLabelsThatCanFit = floor(plotWidth.div(maxLabelWidth))
         // If there are 16 labels that can fit in a 24-hour chart, then a minimum of 2 hours is needed between hours
         val hoursToSkip = ceil(nbHoursDisplayed.div(maxLabelsThatCanFit)).coerceAtLeast(0f).toInt()
 
-        val firstDisplayableLabel = (context.ranges.minX.milliseconds + (hoursToSkip - 1).coerceAtLeast(1).hours)
+        val firstDisplayableLabel = (minX.milliseconds + (hoursToSkip - 1).coerceAtLeast(1).hours)
             .inWholeMilliseconds
-        val lastDisplayableLabel = (context.ranges.maxX.milliseconds - (hoursToSkip - 1).coerceAtLeast(1).hours)
+        val lastDisplayableLabel = (maxX.milliseconds - (hoursToSkip - 1).coerceAtLeast(1).hours)
             .inWholeMilliseconds
 
         val labelsToDisplay = mutableListOf<Double>()
