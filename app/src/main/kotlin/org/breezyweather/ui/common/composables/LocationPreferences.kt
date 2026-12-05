@@ -130,6 +130,7 @@ fun LocationPreference(
         PreferenceView(
             titleId = R.string.action_open_in_other_app,
             iconId = R.drawable.ic_open_in_new,
+            summaryId = R.string.action_open_in_other_app_description,
             enabled = location.isUsable,
             colors = ListItemDefaults.colors(
                 containerColor = Color.Transparent
