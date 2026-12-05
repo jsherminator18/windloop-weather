@@ -136,8 +136,8 @@ fun MainScreenSettingsScreen(
             switchPreferenceItem(R.string.settings_main_threshold_lines_on_charts) { id ->
                 SwitchPreferenceView(
                     titleId = id,
-                    summaryOnId = R.string.settings_main_threshold_lines_on_charts_summary,
-                    summaryOffId = R.string.settings_main_threshold_lines_on_charts_summary,
+                    summaryOnId = R.string.settings_enabled,
+                    summaryOffId = R.string.settings_disabled,
                     checked = SettingsManager.getInstance(context).isTrendHorizontalLinesEnabled,
                     isLast = true,
                     onValueChanged = {
