@@ -178,6 +178,12 @@ class SettingsManager private constructor(
                 ?: (if (BreezyWeather.instance.debugMode) "never" else "1:30")
         )
 
+    var refreshWeatherOnAppOpen: Boolean
+        set(value) {
+            config.edit().putBoolean("refresh_weather_on_app_open", value).apply()
+        }
+        get() = config.getBoolean("refresh_weather_on_app_open", true)
+
     var ignoreUpdatesWhenBatteryLow: Boolean
         set(value) {
             config.edit().putBoolean("refresh_ignore_battery_low", value).apply()
