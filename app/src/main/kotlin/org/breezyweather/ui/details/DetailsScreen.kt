@@ -51,6 +51,7 @@ import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -69,6 +70,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -237,51 +240,62 @@ internal fun DailyWeatherScreen(
                             forecastTextColor = forecastTextColor
                         )
                         val backGestureExclusionHeight = with(LocalDensity.current) { 160.dp.toPx() }
-                        HorizontalPager(
-                            state = pagerState,
-                            key = { days[it].date.time },
-                            beyondViewportPageCount = 1,
-                            flingBehavior = PagerDefaults.flingBehavior(
+                        val contentViewConfiguration = LocalViewConfiguration.current
+                        val daySwipeViewConfiguration = remember(contentViewConfiguration) {
+                            object : ViewConfiguration by contentViewConfiguration {
+                                // Let the page's vertical scroller reach its normal drag threshold first.
+                                override val touchSlop = contentViewConfiguration.touchSlop * 2f
+                            }
+                        }
+                        CompositionLocalProvider(LocalViewConfiguration provides daySwipeViewConfiguration) {
+                            HorizontalPager(
                                 state = pagerState,
-                                snapAnimationSpec = settleAnimation
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .clipToBounds()
-                                // Keep Android Back available along the top and bottom edges.
-                                .systemGestureExclusion { coordinates ->
-                                    val height = coordinates.size.height.toFloat()
-                                    val padding = ((height - backGestureExclusionHeight) / 2f).coerceAtLeast(0f)
-                                    Rect(0f, padding, coordinates.size.width.toFloat(), height - padding)
-                                }
-                        ) { page ->
-                            val day = days.getOrNull(page) ?: return@HorizontalPager
-                            val date = day.date.time
-                            if (showOverview) {
-                                DayForecastTiles(
-                                    location = location,
-                                    daily = day,
-                                    pollenIndexSource = pollenIndexSource,
-                                    bottomPadding = paddings.calculateBottomPadding(),
-                                    savedLayout = overviewLayouts[date],
-                                    onSaveLayout = { overviewLayouts[date] = it },
-                                    onScroll = { scrollOffsets[date] = it },
-                                    onOpenChart = { chart ->
-                                        detailsViewModel.setSelectedChart(chart)
-                                        showOverview = false
+                                key = { days[it].date.time },
+                                beyondViewportPageCount = 1,
+                                flingBehavior = PagerDefaults.flingBehavior(
+                                    state = pagerState,
+                                    snapAnimationSpec = settleAnimation
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .clipToBounds()
+                                    // Keep Android Back available along the top and bottom edges.
+                                    .systemGestureExclusion { coordinates ->
+                                        val height = coordinates.size.height.toFloat()
+                                        val padding = ((height - backGestureExclusionHeight) / 2f).coerceAtLeast(0f)
+                                        Rect(0f, padding, coordinates.size.width.toFloat(), height - padding)
                                     }
-                                )
-                            } else {
-                                DailyPagerContent(
-                                    location = location,
-                                    daily = day,
-                                    selectedChart = detailsUiState.selectedChart,
-                                    setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) },
-                                    selectedPollutant = detailsUiState.selectedPollutant,
-                                    setSelectedPollutant = detailsViewModel::setSelectedPollutant,
-                                    pollenIndexSource = pollenIndexSource
-                                )
+                            ) { page ->
+                                val day = days.getOrNull(page) ?: return@HorizontalPager
+                                val date = day.date.time
+                                CompositionLocalProvider(LocalViewConfiguration provides contentViewConfiguration) {
+                                    if (showOverview) {
+                                        DayForecastTiles(
+                                            location = location,
+                                            daily = day,
+                                            pollenIndexSource = pollenIndexSource,
+                                            bottomPadding = paddings.calculateBottomPadding(),
+                                            savedLayout = overviewLayouts[date],
+                                            onSaveLayout = { overviewLayouts[date] = it },
+                                            onScroll = { scrollOffsets[date] = it },
+                                            onOpenChart = { chart ->
+                                                detailsViewModel.setSelectedChart(chart)
+                                                showOverview = false
+                                            }
+                                        )
+                                    } else {
+                                        DailyPagerContent(
+                                            location = location,
+                                            daily = day,
+                                            selectedChart = detailsUiState.selectedChart,
+                                            setSelectedChart = { chart -> detailsViewModel.setSelectedChart(chart) },
+                                            selectedPollutant = detailsUiState.selectedPollutant,
+                                            setSelectedPollutant = detailsViewModel::setSelectedPollutant,
+                                            pollenIndexSource = pollenIndexSource
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
