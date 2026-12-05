@@ -41,7 +41,8 @@ class GetApplicationRelease @Inject constructor(
     ): Result {
         val now = Date().time
 
-        val lastChecked = SettingsManager.getInstance(context).appUpdateCheckLastTimestamp
+        val settings = SettingsManager.getInstance(context)
+        val lastChecked = settings.appUpdateCheckLastTimestamp
 
         // Limit checks to once every day at most
         if (!arguments.forceCheck && now < lastChecked + 1.days.inWholeMilliseconds) {
@@ -55,19 +56,20 @@ class GetApplicationRelease @Inject constructor(
                 arguments.windloopChannel,
                 arguments.versionCode
             )
-            SettingsManager.getInstance(context).appUpdateCheckLastTimestamp = now
+            settings.availableAppUpdateLink = release?.releaseLink
+            settings.appUpdateCheckLastTimestamp = now
             return release?.let { Result.NewUpdate(it) } ?: Result.NoNewUpdate
         }
 
         val release = service.latest(arguments.org, arguments.repository)
-
-        SettingsManager.getInstance(context).appUpdateCheckLastTimestamp = now
 
         // Check if latest version is different from current version
         val isNewVersion = isNewVersion(
             arguments.versionName,
             release.version
         )
+        settings.availableAppUpdateLink = release.releaseLink.takeIf { isNewVersion }
+        settings.appUpdateCheckLastTimestamp = now
         return when {
             isNewVersion -> Result.NewUpdate(release)
             else -> Result.NoNewUpdate

@@ -94,6 +94,28 @@ class SettingsManager private constructor(
         }
         get() = config.getBoolean("app_update_check_switch", false)
 
+    var isAppUpdateNotificationEnabled: Boolean
+        set(value) {
+            config.edit().putBoolean("app_update_notification_switch", value).apply()
+        }
+        get() = config.getBoolean("app_update_notification_switch", isAppUpdateCheckEnabled)
+
+    var availableAppUpdateLink: String?
+        set(value) {
+            config.edit()
+                .putInt("app_update_checked_version", BuildConfig.VERSION_CODE)
+                .putString("app_update_available_link", value)
+                .apply()
+        }
+        get() = config.getString("app_update_available_link", null)
+            .takeIf { config.getInt("app_update_checked_version", -1) == BuildConfig.VERSION_CODE }
+
+    var pendingBetaAppUpdate: String?
+        set(value) {
+            config.edit().putString("pending_beta_app_update", value).apply()
+        }
+        get() = config.getString("pending_beta_app_update", null)
+
     var isBetaAutoInstallEnabled: Boolean
         set(value) {
             config.edit().putBoolean("beta_auto_install", value).apply()

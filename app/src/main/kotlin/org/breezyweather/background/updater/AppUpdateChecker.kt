@@ -72,7 +72,9 @@ class AppUpdateChecker @Inject constructor(
                     ) {
                         BetaAppUpdate.enqueue(context, betaVersion, automatic = true)
                     }
-                    AppUpdateNotifier(context).promptUpdate(result.release)
+                    if (!forceCheck && settings.isAppUpdateNotificationEnabled) {
+                        AppUpdateNotifier(context).promptUpdate(result.release)
+                    }
                 }
                 else -> {}
             }

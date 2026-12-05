@@ -426,7 +426,10 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                                     onClick = {
                                         viewModel.statementManager.setAppUpdateCheckDialogAlreadyShown()
                                         notificationAppUpdateCheckDismissed = true
-                                        SettingsManager.getInstance(requireContext()).isAppUpdateCheckEnabled = true
+                                        SettingsManager.getInstance(requireContext()).apply {
+                                            isAppUpdateCheckEnabled = true
+                                            isAppUpdateNotificationEnabled = true
+                                        }
                                     },
                                     onClose = {
                                         viewModel.statementManager.setAppUpdateCheckDialogAlreadyShown()

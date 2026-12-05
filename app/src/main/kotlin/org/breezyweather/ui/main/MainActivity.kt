@@ -17,6 +17,7 @@
 package org.breezyweather.ui.main
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -48,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
@@ -70,6 +72,9 @@ import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.Migrations
 import org.breezyweather.R
+import org.breezyweather.background.updater.BetaAppUpdate
+import org.breezyweather.background.updater.BetaAppUpdateReceiver
+import org.breezyweather.background.updater.BetaAppUpdateStatus
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.bus.EventBus
 import org.breezyweather.common.extensions.conditional
@@ -84,6 +89,8 @@ import org.breezyweather.common.utils.helpers.LogHelper
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.databinding.ActivityMainBinding
 import org.breezyweather.domain.settings.SettingsChangedMessage
+import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.remoteviews.Notifications
 import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.common.composables.AlertDialogConfirmOnly
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
@@ -137,6 +144,8 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         private const val PERMISSION_CODE_LOCATION_ACCESS = 1
         private const val PERMISSION_CODE_ACCESS_BACKGROUND_LOCATION = 2
     }
+
+    private var shownUpdatePrompt: Pair<Int, BetaAppUpdateStatus>? = null
 
     private val backgroundUpdateObserver: Observer<Location> = Observer { location ->
         viewModel.updateLocationFromBackground(location)
@@ -302,6 +311,32 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
                     right = 0
                 )
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val pending = BetaAppUpdateReceiver.pendingStatus(this)
+        if (pending == null) {
+            shownUpdatePrompt = null
+            return
+        }
+        val notificationManager = NotificationManagerCompat.from(this)
+        val canNotify = SettingsManager.getInstance(this).isAppUpdateNotificationEnabled &&
+            notificationManager.areNotificationsEnabled() &&
+            notificationManager.getNotificationChannel(Notifications.CHANNEL_APP_UPDATE)?.importance !=
+            NotificationManager.IMPORTANCE_NONE
+        if (canNotify || pending == shownUpdatePrompt) return
+
+        val (code, status) = pending
+        val title = when (status) {
+            BetaAppUpdateStatus.ConfirmationRequired -> R.string.beta_update_ready
+            BetaAppUpdateStatus.Failed -> R.string.beta_update_failed
+            else -> R.string.notification_app_update_available
+        }
+        shownUpdatePrompt = pending
+        SnackbarHelper.showSnackbar(getString(title), getString(R.string.beta_update_install), this) {
+            startActivity(BetaAppUpdate.activityIntent(this, code))
         }
     }
 

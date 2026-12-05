@@ -18,6 +18,7 @@ package org.breezyweather.ui.settings.compose
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,17 +31,23 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
 import org.breezyweather.background.updater.BetaAppUpdate
+import org.breezyweather.background.updater.BetaAppUpdateReceiver
+import org.breezyweather.background.updater.BetaAppUpdateStatus
 import org.breezyweather.background.updater.interactor.GetApplicationRelease
+import org.breezyweather.common.extensions.cancelNotification
 import org.breezyweather.common.extensions.plus
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.remoteviews.Notifications
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.generateCollapsedScrollBehavior
@@ -76,6 +83,18 @@ internal fun AppUpdatesSettingsScreen(
     val supportsBackgroundChecks = BreezyWeather.instance.isGitHubUpdateCheckerEnabled
     val betaUpdaterEnabled = BetaAppUpdate.enabled
     var updateChecksEnabled by remember(settings) { mutableStateOf(settings.isAppUpdateCheckEnabled) }
+    var notificationsEnabled by remember(settings) { mutableStateOf(settings.isAppUpdateNotificationEnabled) }
+    var availableRelease by remember(settings) { mutableStateOf(settings.availableAppUpdateLink) }
+    var savedInstall by remember(context) { mutableStateOf(BetaAppUpdateReceiver.pendingStatus(context)) }
+    val liveInstall by BetaAppUpdateReceiver.latestStatus.collectAsState()
+    val pendingInstall = (liveInstall ?: savedInstall)?.takeIf {
+        betaUpdaterEnabled &&
+            BetaAppUpdate.isNewVersion(it.first)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        availableRelease = settings.availableAppUpdateLink
+        savedInstall = BetaAppUpdateReceiver.pendingStatus(context)
+    }
     var checking by remember { mutableStateOf(false) }
     var showReleaseLink by rememberSaveable { mutableStateOf(false) }
 
@@ -140,6 +159,7 @@ internal fun AppUpdatesSettingsScreen(
                             } catch (exception: Exception) {
                                 exception.message?.let { SnackbarHelper.showSnackbar(it) }
                             } finally {
+                                availableRelease = settings.availableAppUpdateLink
                                 checking = false
                             }
                         }
@@ -150,15 +170,36 @@ internal fun AppUpdatesSettingsScreen(
                 smallSeparatorItem()
                 item {
                     SwitchPreferenceView(
+                        titleId = R.string.settings_app_updates_auto_check,
+                        summaryOnId = R.string.settings_app_updates_auto_check_summary,
+                        summaryOffId = R.string.settings_app_updates_auto_check_summary,
+                        checked = updateChecksEnabled,
+                        withState = false,
+                        onValueChanged = {
+                            // Preserve the old combined preference before changing its fallback value.
+                            settings.isAppUpdateNotificationEnabled = notificationsEnabled
+                            settings.isAppUpdateCheckEnabled = it
+                            updateChecksEnabled = it
+                        }
+                    )
+                }
+                smallSeparatorItem()
+                item {
+                    SwitchPreferenceView(
                         titleId = R.string.settings_notifications_app_updates_check,
                         summaryOnId = R.string.settings_enabled,
                         summaryOffId = R.string.settings_disabled,
-                        checked = updateChecksEnabled,
-                        enabled = hasNotificationPermission,
+                        checked = notificationsEnabled,
+                        withState = false,
+                        enabled = updateChecksEnabled && hasNotificationPermission,
                         isLast = !betaUpdaterEnabled && hasNotificationPermission,
                         onValueChanged = {
-                            settings.isAppUpdateCheckEnabled = it
-                            updateChecksEnabled = it
+                            settings.isAppUpdateNotificationEnabled = it
+                            notificationsEnabled = it
+                            if (!it) {
+                                context.cancelNotification(Notifications.ID_APP_UPDATER)
+                                context.cancelNotification(Notifications.ID_APP_UPDATE_PROMPT)
+                            }
                         }
                     )
                 }
@@ -170,7 +211,7 @@ internal fun AppUpdatesSettingsScreen(
                             summaryOnId = R.string.beta_update_auto_install_summary,
                             summaryOffId = R.string.beta_update_auto_install_summary,
                             checked = settings.isBetaAutoInstallEnabled,
-                            enabled = hasNotificationPermission && updateChecksEnabled,
+                            enabled = updateChecksEnabled,
                             isLast = hasNotificationPermission,
                             onValueChanged = { settings.isBetaAutoInstallEnabled = it }
                         )
@@ -181,6 +222,30 @@ internal fun AppUpdatesSettingsScreen(
                     clickablePreferenceItem(R.string.about_update_notification_settings) { id ->
                         PreferenceViewWithCard(titleId = id, iconId = R.drawable.ic_notifications, isLast = true) {
                             IntentHelper.startNotificationSettingsActivity(context)
+                        }
+                    }
+                }
+            }
+            if (pendingInstall != null || availableRelease != null) {
+                smallSeparatorItem()
+                item {
+                    val releaseLink = availableRelease
+                    val code =
+                        pendingInstall?.first ?: releaseLink?.substringAfterLast('/')?.let(BetaAppUpdate::versionCode)
+                    val status = pendingInstall?.second
+                    val busy = status == BetaAppUpdateStatus.Downloading || status == BetaAppUpdateStatus.Installing
+                    val title = when (status) {
+                        BetaAppUpdateStatus.ConfirmationRequired -> R.string.beta_update_ready
+                        BetaAppUpdateStatus.Failed -> R.string.beta_update_failed
+                        BetaAppUpdateStatus.Downloading -> R.string.beta_update_downloading
+                        BetaAppUpdateStatus.Installing -> R.string.beta_update_installing
+                        else -> R.string.notification_app_update_available
+                    }
+                    PreferenceViewWithCard(titleId = title, enabled = !busy, isFirst = true, isLast = true) {
+                        if (code != null) {
+                            context.startActivity(BetaAppUpdate.activityIntent(context, code))
+                        } else if (releaseLink != null) {
+                            uriHandler.openUri(releaseLink)
                         }
                     }
                 }

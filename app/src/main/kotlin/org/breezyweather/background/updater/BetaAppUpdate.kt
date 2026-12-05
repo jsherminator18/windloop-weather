@@ -45,8 +45,10 @@ internal object BetaAppUpdate {
 
     fun isNewVersion(code: Int): Boolean = code in (BuildConfig.VERSION_CODE + 1)..2100000000
 
-    fun versionCode(release: Release): Int? = release.version.takeIf { enabled && it.startsWith(TAG_PREFIX) }
-        ?.removePrefix(TAG_PREFIX)?.toIntOrNull()?.takeIf { isNewVersion(it) && release.version == "$TAG_PREFIX$it" }
+    fun versionCode(release: Release): Int? = versionCode(release.version)
+
+    fun versionCode(tag: String): Int? = tag.takeIf { enabled && it.startsWith(TAG_PREFIX) }
+        ?.removePrefix(TAG_PREFIX)?.toIntOrNull()?.takeIf { isNewVersion(it) && tag == "$TAG_PREFIX$it" }
 
     fun canInstall(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
         context.packageManager.canRequestPackageInstalls()

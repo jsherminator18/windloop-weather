@@ -948,6 +948,8 @@
     <string name="notification_channel_crash_logs">Crash logs</string>
     <string name="notification_channel_app_updates">App updates</string>
     <string name="settings_app_updates_summary">Check for new versions of the app</string>
+    <string name="settings_app_updates_auto_check">Check for updates automatically</string>
+    <string name="settings_app_updates_auto_check_summary">Check during weather refreshes, up to once a day.</string>
     <string name="settings_app_updates_checking">Checking for updates…</string>
     <string name="notification_running_in_background">Running in background to keep updating</string>
     <string name="notification_updating_weather_data">Updating weather data (%1$d/%2$d)</string>
@@ -970,8 +972,8 @@
     <string name="about_check_for_app_updates">Check for app updates</string>
     <string name="about_update_notification_settings">Allow update notifications in Android settings</string>
     <string name="beta_update_install">Install update</string>
-    <string name="beta_update_auto_install">Install updates automatically</string>
-    <string name="beta_update_auto_install_summary">Once you allow Windloop to install apps, it downloads and installs updates for this app on Wi-Fi or another unmetered connection. If Android needs your confirmation, Windloop sends a notification.</string>
+    <string name="beta_update_auto_install">Install updates silently</string>
+    <string name="beta_update_auto_install_summary">Once you allow Windloop to install apps, it downloads and installs updates for this app on Wi-Fi or another unmetered connection. If Android needs your confirmation, open App updates to finish installing.</string>
     <string name="beta_update_downloading">Downloading the update…</string>
     <string name="beta_update_installing">Installing the update…</string>
     <string name="beta_update_ready">Update ready to install</string>
