@@ -954,7 +954,7 @@
     <string name="settings_app_updates_checking">Checking for updates…</string>
     <string name="notification_running_in_background">Running in background to keep updating</string>
     <string name="notification_updating_weather_data">Updating weather data (%1$d/%2$d)</string>
-    <string name="main_weather_partial_refresh">%1$s · Partial refresh</string>
+    <string name="main_weather_partial_refresh">%1$s\nPartial refresh</string>
     <string name="notification_weather_update_incomplete">Weather update incomplete</string>
     <string name="notification_weather_update_incomplete_details">%1$s · Tap for details</string>
     <string name="notification_precipitation_starting">Precipitation soon</string>
