@@ -56,6 +56,7 @@ import org.breezyweather.ui.main.utils.RefreshErrorType
 import org.breezyweather.ui.main.utils.StatementManager
 import java.util.Date
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 interface WeatherRequestCallback {
@@ -338,11 +339,11 @@ class MainActivityViewModel @Inject constructor(
         updating = false
     }
 
-    private fun checkToUpdateCurrentLocation() {
+    private fun checkToUpdateCurrentLocation(onAppOpen: Boolean = false) {
         // is not loading
         if (!updating) {
             // if already valid, just return.
-            if (currentLocationIsValid()) return
+            if (currentLocationIsValid(onAppOpen)) return
 
             // If we don't have any location yet, just return
             if (currentLocation.value?.location == null) {
@@ -373,11 +374,17 @@ class MainActivityViewModel @Inject constructor(
         // is loading, do nothing.
     }
 
-    private fun currentLocationIsValid(): Boolean {
+    private fun currentLocationIsValid(onAppOpen: Boolean): Boolean {
         val location = currentLocation.value?.location ?: return false
         val application = getApplication<Application>()
-        return !refreshHelper.weatherSourcesChanged(application, location) &&
-            location.weather?.isValid(SettingsManager.getInstance(application).updateInterval.validity) == true
+        if (refreshHelper.weatherSourcesChanged(application, location)) return false
+        val weather = location.weather ?: return false
+        val settings = SettingsManager.getInstance(application)
+        return if (onAppOpen) {
+            !settings.refreshWeatherOnAppOpen || weather.isValid(15.minutes)
+        } else {
+            weather.isValid(settings.updateInterval.validity)
+        }
     }
 
     // update.
@@ -474,8 +481,8 @@ class MainActivityViewModel @Inject constructor(
         _loading.value = false
     }
 
-    fun checkToUpdate() {
-        checkToUpdateCurrentLocation()
+    fun checkToUpdate(onAppOpen: Boolean = false) {
+        checkToUpdateCurrentLocation(onAppOpen)
     }
 
     fun updateLocationFromBackground(location: Location) {

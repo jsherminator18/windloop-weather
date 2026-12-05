@@ -223,6 +223,17 @@ fun BackgroundSettingsScreen(
                 }
             }
             smallSeparatorItem()
+            switchPreferenceItem(R.string.settings_refresh_weather_on_app_open) { id ->
+                val settings = SettingsManager.getInstance(context)
+                SwitchPreferenceView(
+                    titleId = id,
+                    summaryOnId = R.string.settings_refresh_weather_on_app_open_summary,
+                    summaryOffId = R.string.settings_refresh_weather_on_app_open_summary,
+                    checked = settings.refreshWeatherOnAppOpen,
+                    onValueChanged = { settings.refreshWeatherOnAppOpen = it }
+                )
+            }
+            smallSeparatorItem()
             switchPreferenceItem(R.string.settings_background_updates_refresh_skip_when_battery_low) { id ->
                 SwitchPreferenceView(
                     titleId = id,

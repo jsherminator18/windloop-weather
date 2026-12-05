@@ -294,7 +294,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
             viewModel.emptyLocationListFake()
             LicenseComplianceDialog.show(this)
         } else {
-            viewModel.checkToUpdate()
+            viewModel.checkToUpdate(onAppOpen = true)
         }
 
         binding.root.doOnApplyWindowInsets { view, insets ->
