@@ -130,10 +130,11 @@ object IntentHelper {
         )
     }
 
-    fun startRadarActivity(activity: Activity, location: Location) {
+    fun startRadarActivity(activity: Activity, location: Location, isLightTheme: Boolean) {
         activity.startActivity(
             Intent(activity, RadarActivity::class.java).apply {
                 putExtra(RadarActivity.KEY_LOCATION, location)
+                putExtra(RadarActivity.KEY_LIGHT_THEME, isLightTheme)
             }
         )
     }

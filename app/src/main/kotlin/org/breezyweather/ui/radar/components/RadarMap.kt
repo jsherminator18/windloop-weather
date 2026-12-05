@@ -16,6 +16,11 @@
 
 package org.breezyweather.ui.radar.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -40,7 +46,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.breezyweather.ui.radar.INITIAL_ZOOM_LEVEL
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layers.CircleLayer
@@ -60,6 +65,7 @@ import org.maplibre.spatialk.geojson.Position
 import kotlin.time.Duration
 
 private const val DEFAULT_RADAR_PALETTE = "6"
+private const val MAP_STARTUP_TIMEOUT_MILLIS = 5_000L
 private const val PLAYBACK_START_BUFFER_MILLIS = 1_500L
 internal const val PLAYBACK_FRAME_MILLIS = 650L
 
@@ -106,7 +112,7 @@ internal fun RadarMap(
     val playbackUrls = remember(playbackFrames, palette) {
         playbackFrames.map { it.withRadarPalette(palette) }.distinct()
     }
-    key(style) {
+    key(style, center) {
         var displayed by remember(timeline, palette) { mutableStateOf(requested) }
         var loaded by remember(timeline, palette) { mutableStateOf(emptySet<String>()) }
         var playbackStarted by remember(timeline, palette, timeline.playing) { mutableStateOf(false) }
@@ -196,16 +202,33 @@ internal fun RadarMap(
                 }
             }
         }
-        LaunchedEffect(center, zoom) {
-            mapState.animateCamera(CameraUpdate(center = center, zoom = zoom))
+        var showLoadingCover by remember(mapState) { mutableStateOf(true) }
+        LaunchedEffect(mapState) {
+            withTimeoutOrNull(MAP_STARTUP_TIMEOUT_MILLIS) {
+                mapState.events.first { event ->
+                    event == MapEvent.Idle || event is MapEvent.StyleLoadFailed ||
+                        (event is MapEvent.FrameRendered && event.stats?.mode == RenderStats.Mode.Full)
+                }
+            }
+            showLoadingCover = false
         }
+        val loadingColor = MaterialTheme.colorScheme.surface
         MaplibreMap(
             modifier = modifier,
             state = mapState,
             interactions = northUp,
             uiOptions = MapUiOptions.Standard,
-            // MapLibre draws its logo, attribution, and scale bar when this slot is omitted.
-            overlay = {}
+            // An explicit overlay also keeps MapLibre's default logo and controls hidden.
+            overlay = {
+                if (showLoadingCover) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(loadingColor),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+            }
         )
     }
 }

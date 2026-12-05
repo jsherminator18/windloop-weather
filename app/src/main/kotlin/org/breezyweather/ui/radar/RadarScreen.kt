@@ -65,6 +65,7 @@ import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 @Composable
 internal fun RadarScreen(
     onBackPressed: () -> Unit,
+    initialLightTheme: Boolean? = null,
     radarViewModel: RadarViewModel = viewModel(),
 ) {
     val radarUiState by radarViewModel.uiState.collectAsState()
@@ -79,7 +80,7 @@ internal fun RadarScreen(
     var selectedSource by remember(settings) { mutableStateOf(settings.radarSource) }
     var retryCount by remember { mutableIntStateOf(0) }
 
-    val isLightTheme = ThemeManager.isLightTheme(context, radarUiState.location)
+    val isLightTheme = initialLightTheme ?: ThemeManager.isLightTheme(context, radarUiState.location)
 
     LaunchedEffect(activity, isLightTheme) {
         activity?.window?.setSystemBarStyle(isLightTheme)

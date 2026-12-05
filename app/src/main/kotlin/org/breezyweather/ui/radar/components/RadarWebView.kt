@@ -19,9 +19,11 @@ package org.breezyweather.ui.radar.components
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import org.breezyweather.ui.radar.RadarUiState
 import org.breezyweather.ui.radar.RadarWebViewClient
@@ -53,6 +55,7 @@ fun SimpleWebView(
     blockedUrls: Array<String>,
     modifier: Modifier = Modifier,
 ) {
+    val backgroundColor = MaterialTheme.colorScheme.surface.toArgb()
     key(initialUrl, allowedDomains, blockedUrls) {
         AndroidView(
             modifier = modifier.fillMaxSize(),
@@ -69,9 +72,11 @@ fun SimpleWebView(
                         allowFileAccess = false
                         allowContentAccess = false
                     }
+                    setBackgroundColor(backgroundColor)
                     loadUrl(initialUrl)
                 }
             },
+            update = { webView -> webView.setBackgroundColor(backgroundColor) },
             onRelease = { webView ->
                 webView.stopLoading()
                 webView.destroy()

@@ -125,7 +125,7 @@ class RadarViewHolder(
                             attached,
                             listScrolling.value
                         ) {
-                            IntentHelper.startRadarActivity(activity, location)
+                            IntentHelper.startRadarActivity(activity, location, isLightTheme)
                         }
                     }
                 }
