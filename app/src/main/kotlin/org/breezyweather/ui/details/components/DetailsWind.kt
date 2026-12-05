@@ -169,6 +169,19 @@ fun DetailsWind(
                         ),
                         speedPeak.wind!!.speed!!.formatMeasure(context, unitWidth = UnitWidth.SHORT)
                     )
+                    mappedValues.size >= DetailScreen.CHART_MIN_COUNT -> {
+                        // Boundary samples can make a chart even when no hour falls inside this day.
+                        val dailySpeed = (daily.day?.wind?.speed ?: daily.night?.wind?.speed)
+                        DetailsReading(
+                            defaultValue?.first?.getFormattedTime(location, context, context.is12Hour)
+                                ?: stringResource(R.string.wind),
+                            (defaultValue?.second?.speed ?: dailySpeed)?.formatMeasure(
+                                context,
+                                unitWidth = UnitWidth.SHORT
+                            )
+                                ?: stringResource(R.string.chart_no_daily_data)
+                        )
+                    }
                     daily.day?.wind != null || daily.night?.wind != null -> WindSummary(
                         daily.day?.wind,
                         daily.night?.wind
@@ -202,7 +215,9 @@ fun DetailsWind(
             DetailsMoreButton(showMore) { showMore = !showMore }
         }
         if (showMore) {
-            if ((gustPeak != null || speedPeak != null) && (daily.day?.wind != null || daily.night?.wind != null)) {
+            if ((gustPeak != null || speedPeak != null || mappedValues.size >= DetailScreen.CHART_MIN_COUNT) &&
+                (daily.day?.wind != null || daily.night?.wind != null)
+            ) {
                 item {
                     DetailsChartCard { WindSummary(daily.day?.wind, daily.night?.wind) }
                 }

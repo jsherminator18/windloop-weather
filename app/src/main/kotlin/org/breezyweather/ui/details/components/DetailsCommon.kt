@@ -407,11 +407,23 @@ internal fun forecastDaySamples(location: Location, daily: Daily, samples: List<
 
 @Composable
 internal fun DetailsReading(label: String, value: String, supportingText: String? = null) {
-    Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(value, style = MaterialTheme.typography.headlineMedium)
-    supportingText?.let {
-        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    // Reserve the same space for the daily summary and every hourly reading.
+    val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
+    TextFixedHeight(
+        label,
+        style = MaterialTheme.typography.labelLarge,
+        color = secondaryColor,
+        overflow = TextOverflow.Ellipsis
+    )
+    TextFixedHeight(value, style = MaterialTheme.typography.headlineMedium, overflow = TextOverflow.Ellipsis)
+    Text(
+        supportingText.orEmpty(),
+        style = MaterialTheme.typography.bodyMedium,
+        color = secondaryColor,
+        minLines = 2,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis
+    )
 }
 
 @Composable

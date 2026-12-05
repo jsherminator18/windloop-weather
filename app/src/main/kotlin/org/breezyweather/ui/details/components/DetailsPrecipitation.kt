@@ -311,12 +311,17 @@ private fun PrecipitationSummary(
                 .weight(1f)
                 .semantics { isTraversalGroup = true }
         ) {
-            daytimePrecipitation?.total?.let {
-                PrecipitationItem(
-                    header = { DaytimeLabel() },
-                    precipitation = it
-                )
-            }
+            val dayTotal = daytimePrecipitation?.total
+            PrecipitationItem(
+                header = {
+                    if (dayTotal != null) {
+                        DaytimeLabel()
+                    } else {
+                        TextFixedHeight("", style = MaterialTheme.typography.labelMedium)
+                    }
+                },
+                precipitation = dayTotal
+            )
         }
         Column(
             modifier = Modifier

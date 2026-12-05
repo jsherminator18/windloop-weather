@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -427,13 +428,20 @@ private fun WeatherConditionSummary(
                 .weight(1f)
                 .semantics { isTraversalGroup = true }
         ) {
-            daily.day?.let { day ->
+            val day = daily.day
+            if (day != null || daily.night == null) {
                 WeatherConditionItem(
-                    header = { DaytimeLabel() },
+                    header = {
+                        if (day != null) {
+                            DaytimeLabel()
+                        } else {
+                            TextFixedHeight("", style = MaterialTheme.typography.labelMedium)
+                        }
+                    },
                     showRealTemp = showRealTemp,
-                    temperature = day.temperature,
-                    weatherCode = day.weatherCode,
-                    weatherText = day.weatherText,
+                    temperature = day?.temperature,
+                    weatherCode = day?.weatherCode,
+                    weatherText = day?.weatherText,
                     isDaytime = true,
                     animated = true,
                     normals = normals,
@@ -641,6 +649,7 @@ fun WeatherCondition(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val iconSize = dimensionResource(R.dimen.small_weather_icon_size)
 
     val tooltipState = rememberTooltipState(isPersistent = true)
     val coroutineScope = rememberCoroutineScope()
@@ -648,7 +657,7 @@ fun WeatherCondition(
     Row(
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth().heightIn(min = iconSize)
     ) {
         if (weatherCode != null) {
             val provider = ResourcesProviderFactory.newInstance
@@ -667,14 +676,14 @@ fun WeatherCondition(
                         }
                     },
                     modifier = Modifier
-                        .size(dimensionResource(R.dimen.small_weather_icon_size))
+                        .size(iconSize)
                 )
             } else {
                 Image(
                     bitmap = provider.getWeatherIcon(weatherCode, isDaytime).toBitmap().asImageBitmap(),
                     contentDescription = null,
                     modifier = Modifier
-                        .size(dimensionResource(R.dimen.small_weather_icon_size))
+                        .size(iconSize)
                 )
             }
         }
