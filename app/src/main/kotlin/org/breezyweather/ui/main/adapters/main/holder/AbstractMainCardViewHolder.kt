@@ -33,6 +33,17 @@ abstract class AbstractMainCardViewHolder(
     view: View,
 ) : AbstractMainViewHolder(view) {
     protected var mLocation: Location? = null
+    private var boundForecastContentVersion: Any? = null
+    protected var boundForecastTab: String? = null
+
+    protected fun canReuseForecastContent(version: Any?, selectedTab: String?): Boolean {
+        if (version != null && version === boundForecastContentVersion && selectedTab == boundForecastTab) {
+            return true
+        }
+        boundForecastContentVersion = version
+        boundForecastTab = selectedTab
+        return false
+    }
 
     @CallSuper
     open fun onBindView(
@@ -67,6 +78,7 @@ abstract class AbstractMainCardViewHolder(
         listAnimationEnabled: Boolean,
         itemAnimationEnabled: Boolean,
         selectedTab: String?,
+        forecastContentVersion: Any? = null,
         setSelectedTab: (String?) -> Unit,
     ) {
         onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)

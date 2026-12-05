@@ -58,11 +58,16 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         listAnimationEnabled: Boolean,
         itemAnimationEnabled: Boolean,
         selectedTab: String?,
+        forecastContentVersion: Any?,
         setSelectedTab: (String?) -> Unit,
     ) {
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
         val weather = location.weather ?: return
+        if (canReuseForecastContent(forecastContentVersion, selectedTab)) {
+            refreshChartThresholds()
+            return
+        }
 
         if (forecastDay != null || weather.current?.hourlyForecast.isNullOrEmpty()) {
             subtitle.visibility = View.GONE
@@ -87,6 +92,7 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                 if (it >= 0) {
                     trendAdapter.selectedIndex = it
                 } else {
+                    boundForecastTab = null
                     setSelectedTab(null) // Reset
                 }
             }
@@ -125,6 +131,7 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                         isChecked = index == trendAdapter.selectedIndex
                         setOnClickListener {
                             trendAdapter.selectedIndex = index
+                            boundForecastTab = button.name
                             setSelectedTab(button.name)
                             buttonGroup.children
                                 .filter { it is MaterialButton && it.tag != MaterialButtonGroup.OVERFLOW_BUTTON_TAG }

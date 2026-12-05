@@ -79,6 +79,7 @@ class MainAdapter(
     private var mHeaderCurrentTemperatureTextHeight = 0
     private var mListAnimationEnabled = false
     private var mItemAnimationEnabled = false
+    private var forecastContentVersion = Any()
     private var selectedDailyTab: String? = null
     private var selectedHourlyTab: String? = null
     private val radarRefreshCount = mutableIntStateOf(0)
@@ -105,6 +106,7 @@ class MainAdapter(
         mHost = host
         mWeatherView = weatherView
         mLocation = location
+        forecastContentVersion = Any()
         mProvider = provider
         mViewTypeList.clear()
         mViewHasAnimatedList.clear()
@@ -207,6 +209,7 @@ class MainAdapter(
                         mListAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true,
                         mItemAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true,
                         if (holder is HourlyViewHolder) selectedHourlyTab else selectedDailyTab,
+                        forecastContentVersion,
                         if (holder is HourlyViewHolder) {
                             { tab -> selectedHourlyTab = tab }
                         } else {
