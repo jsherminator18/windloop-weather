@@ -1030,7 +1030,8 @@ class RefreshHelper @Inject constructor(
                     alertsUpdateTime = alertsUpdateTime,
                     normalsUpdateTime = normalsUpdateTime,
                     normalsUpdateLatitude = normalsUpdateLatitude,
-                    normalsUpdateLongitude = normalsUpdateLongitude
+                    normalsUpdateLongitude = normalsUpdateLongitude,
+                    refreshIncomplete = errors.isNotEmpty()
                 ),
                 current = if (location.currentSource.isNullOrEmpty()) {
                     currentAirQuality?.let { Current(airQuality = it) }

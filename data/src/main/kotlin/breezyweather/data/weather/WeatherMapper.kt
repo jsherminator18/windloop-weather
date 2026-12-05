@@ -91,6 +91,7 @@ object WeatherMapper {
         ceiling: Distance?,
         dailyForecast: String?,
         hourlyForecast: String?,
+        refreshIncomplete: Boolean,
     ): Weather = Weather(
         Base(
             refreshTime?.let { Date(it) },
@@ -102,7 +103,8 @@ object WeatherMapper {
             alertsUpdateTime?.let { Date(it) },
             normalsUpdateTime?.let { Date(it) },
             normalsUpdateLatitude,
-            normalsUpdateLongitude
+            normalsUpdateLongitude,
+            refreshIncomplete
         ),
         Current(
             weatherText,

@@ -34,4 +34,5 @@ data class Base(
     val normalsUpdateTime: Date? = null,
     val normalsUpdateLatitude: Double = 0.0,
     val normalsUpdateLongitude: Double = 0.0,
+    val refreshIncomplete: Boolean = false,
 ) : Serializable

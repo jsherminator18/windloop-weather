@@ -74,11 +74,11 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
             )
         }
 
-        location.weather?.base?.let {
-            listOfNotNull(it.currentUpdateTime, it.forecastUpdateTime).minOrNull()
-        }?.takeIf { forecastDay == null }?.let {
+        val weatherBase = location.weather?.base
+        weatherBase?.refreshTime?.takeIf { forecastDay == null }?.let {
             refreshTimeText.visibility = View.VISIBLE
-            refreshTimeText.setDate(it)
+            refreshTimeText.maxLines = if (weatherBase.refreshIncomplete) 2 else 1
+            refreshTimeText.setDate(it, weatherBase.refreshIncomplete)
         } ?: run {
             refreshTimeText.visibility = View.GONE
         }
