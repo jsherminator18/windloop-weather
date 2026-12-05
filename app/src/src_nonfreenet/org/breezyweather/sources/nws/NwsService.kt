@@ -936,8 +936,8 @@ class NwsService @Inject constructor(
                     contains("wind") -> WeatherCode.WIND
                     contains("bkn") -> WeatherCode.CLOUDY
                     contains("ovc") -> WeatherCode.CLOUDY
-                    contains("few") -> WeatherCode.PARTLY_CLOUDY
-                    contains("sct") -> WeatherCode.CLEAR
+                    contains("few") -> WeatherCode.CLEAR
+                    contains("sct") -> WeatherCode.PARTLY_CLOUDY
                     contains("skc") -> WeatherCode.CLEAR
                     else -> null
                 }

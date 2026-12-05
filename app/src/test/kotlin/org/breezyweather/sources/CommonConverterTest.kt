@@ -1,12 +1,15 @@
 package org.breezyweather.sources
 
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.AirQuality
 import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.HalfDay
 import breezyweather.domain.weather.model.Hourly
 import breezyweather.domain.weather.model.Precipitation
 import breezyweather.domain.weather.model.Temperature
 import breezyweather.domain.weather.reference.WeatherCode
+import breezyweather.domain.weather.wrappers.AirQualityWrapper
+import breezyweather.domain.weather.wrappers.WeatherWrapper
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockkObject
@@ -71,7 +74,34 @@ class CommonConverterTest {
             completed.overviewCondition?.weatherText shouldBe "Cloudy"
         }
 
-    private fun completeForecast(day: HalfDay?, includeHourlyForecast: Boolean = true): Daily {
+    @Test
+    fun `daily air quality survives a missing weather forecast`() {
+        val date = Date.from(Instant.parse("2026-12-03T00:00:00Z"))
+        val airQuality = AirQuality()
+        val weather = WeatherWrapper(airQuality = AirQualityWrapper(dailyForecast = mapOf(date to airQuality)))
+
+        val result = convertDailyWrapperToDailyList(weather).single()
+        result.date shouldBe date
+        result.airQuality shouldBe airQuality
+        result.day shouldBe null
+    }
+
+    @Test
+    fun `NWS daily headline retains precipitation qualifiers`() {
+        val completed = completeForecast(
+            day = HalfDay(weatherText = "Chance Snow", weatherCode = WeatherCode.SNOW),
+            includeHourlyForecast = false,
+            location = Location(forecastSource = "nws")
+        )
+        completed.overviewCondition?.weatherCode shouldBe WeatherCode.SNOW
+        completed.overviewCondition?.weatherText shouldBe "Chance Snow"
+    }
+
+    private fun completeForecast(
+        day: HalfDay?,
+        includeHourlyForecast: Boolean = true,
+        location: Location = Location(),
+    ): Daily {
         val daily = Daily(
             date = Date.from(Instant.parse("2026-12-03T00:00:00Z")),
             day = day,
@@ -92,7 +122,7 @@ class CommonConverterTest {
             hourlyPollen = emptyMap(),
             hourlySunshine = emptyMap(),
             currentPollen = null,
-            location = Location()
+            location = location
         ).single()
     }
 }

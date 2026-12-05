@@ -31,6 +31,7 @@ import breezyweather.domain.location.model.Location
 import breezyweather.domain.location.model.LocationAddressInfo
 import breezyweather.domain.source.SourceFeature
 import breezyweather.domain.weather.model.Base
+import breezyweather.domain.weather.model.Current
 import breezyweather.domain.weather.model.Weather
 import breezyweather.domain.weather.reference.Month
 import breezyweather.domain.weather.reference.WeatherCode
@@ -1005,14 +1006,19 @@ class RefreshHelper @Inject constructor(
                 )
             }
 
-            // Example: 15:01 -> starts at 15:00, 15:59 -> starts at 15:00
-            val currentHour = hourlyForecast.firstOrNull {
-                it.date.time >= System.currentTimeMillis() - 1.hours.inWholeMilliseconds
-            }
+            val now = Date()
+            val currentSampleWindow = (now.time - 1.hours.inWholeMilliseconds)..now.time
+            val currentHour = hourlyForecast.lastOrNull { it.date.time in currentSampleWindow }
             val currentDay = dailyForecast.firstOrNull {
-                // Adding 23 hours just to be safe in case of DST
-                it.date.time >= yesterdayMidnight.time + 23.hours.inWholeMilliseconds
+                it.date.getIsoFormattedDate(location) == now.getIsoFormattedDate(location)
             }
+            val currentAirQuality = weatherWrapperCompleted.airQuality?.current?.toValid()
+                ?: location.weather?.current?.airQuality?.takeIf {
+                    isUpdateStillValid(base.airQualityUpdateTime, wait = 30)
+                }
+                ?: weatherWrapperCompleted.airQuality?.hourlyForecast?.entries
+                    ?.filter { it.key.time in currentSampleWindow }
+                    ?.maxByOrNull { it.key }?.value
 
             val weather = Weather(
                 base = base.copy(
@@ -1026,27 +1032,20 @@ class RefreshHelper @Inject constructor(
                     normalsUpdateLatitude = normalsUpdateLatitude,
                     normalsUpdateLongitude = normalsUpdateLongitude
                 ),
-                current = completeCurrentFromHourlyData(
-                    weatherWrapperCompleted.current
-                        ?: if (isUpdateStillValid(base.currentUpdateTime, wait = 30)) {
-                            // Allow to re-use current data if it was successfully refreshed less than 30 min ago
-                            location.weather?.current?.toCurrentWrapper()
-                        } else {
-                            null
-                        },
-                    currentHour,
-                    currentDay,
-                    weatherWrapperCompleted.airQuality?.current?.toValid()
-                        ?: if (isUpdateStillValid(base.currentUpdateTime, wait = 30)) {
-                            // Allow to re-use current data if it was successfully refreshed less than 30 min ago
-                            location.weather?.current?.airQuality
-                        } else {
-                            null
-                        } ?: weatherWrapperCompleted.airQuality?.hourlyForecast?.entries?.firstOrNull {
-                        it.key.time >= System.currentTimeMillis() - 1.hours.inWholeMilliseconds
-                    }?.value, // Workaround for incompatibility with hourly forecast times
-                    location
-                ),
+                current = if (location.currentSource.isNullOrEmpty()) {
+                    currentAirQuality?.let { Current(airQuality = it) }
+                } else {
+                    completeCurrentFromHourlyData(
+                        weatherWrapperCompleted.current
+                            ?: location.weather?.current?.toCurrentWrapper()?.takeIf {
+                                isUpdateStillValid(base.currentUpdateTime, wait = 30)
+                            },
+                        currentHour,
+                        currentDay,
+                        currentAirQuality,
+                        location
+                    )
+                },
                 dailyForecast = dailyForecast,
                 hourlyForecast = hourlyForecast,
                 minutelyForecast = weatherWrapperCompleted.minutelyForecast

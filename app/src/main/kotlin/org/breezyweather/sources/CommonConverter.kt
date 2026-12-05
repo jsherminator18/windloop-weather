@@ -201,21 +201,15 @@ internal fun ensureValidPollen(
 internal fun convertDailyWrapperToDailyList(
     weatherWrapper: WeatherWrapper,
 ): List<Daily> {
-    if (weatherWrapper.airQuality?.dailyForecast.isNullOrEmpty() &&
-        weatherWrapper.pollen?.dailyForecast.isNullOrEmpty()
-    ) {
-        return weatherWrapper.dailyForecast?.map { it.toDaily() } ?: emptyList()
+    val airQuality = weatherWrapper.airQuality?.dailyForecast.orEmpty()
+    val pollen = weatherWrapper.pollen?.dailyForecast.orEmpty()
+    val forecast = weatherWrapper.dailyForecast.orEmpty()
+    if (forecast.isEmpty()) {
+        return (airQuality.keys + pollen.keys).sorted().map { date ->
+            Daily(date = date, airQuality = airQuality[date], pollen = pollen[date])
+        }
     }
-
-    return weatherWrapper.dailyForecast!!.map { mainDaily ->
-        val airQuality = weatherWrapper.airQuality?.dailyForecast?.getOrElse(mainDaily.date) { null }
-        val pollen = weatherWrapper.pollen?.dailyForecast?.getOrElse(mainDaily.date) { null }
-
-        mainDaily.toDaily(
-            airQuality = airQuality,
-            pollen = pollen
-        )
-    }
+    return forecast.map { it.toDaily(airQuality = airQuality[it.date], pollen = pollen[it.date]) }
 }
 
 /*
@@ -386,17 +380,20 @@ internal fun completeDailyListFromHourlyList(
     val hourlyListByHalfDay = getHourlyListByHalfDay(hourlyList, location)
     val hourlyListByDay = hourlyList.groupBy { it.date.getIsoFormattedDate(location) }
     val todayFormatted = Date().getIsoFormattedDate(location)
+    val preserveProviderHeadline = location.forecastSource == "nws"
     return dailyList.map { daily ->
         val theDayFormatted = daily.date.getIsoFormattedDate(location)
         val newDay = completeHalfDayFromHourlyList(
             initialHalfDay = daily.day,
             halfDayHourlyList = hourlyListByHalfDay.getOrElse(theDayFormatted) { null }?.get("day"),
-            isDay = true
+            isDay = true,
+            preserveProviderHeadline = preserveProviderHeadline
         )
         val newNight = completeHalfDayFromHourlyList(
             initialHalfDay = daily.night,
             halfDayHourlyList = hourlyListByHalfDay.getOrElse(theDayFormatted) { null }?.get("night"),
-            isDay = false
+            isDay = false,
+            preserveProviderHeadline = preserveProviderHeadline
         )
 
         val newSun = getCalculatedAstroSun(daily.date, location.longitude, location.latitude)
@@ -679,8 +676,11 @@ private fun completeHalfDayFromHourlyList(
     initialHalfDay: HalfDay? = null,
     halfDayHourlyList: List<Hourly>? = null,
     isDay: Boolean,
+    preserveProviderHeadline: Boolean,
 ): HalfDay? {
-    if (halfDayHourlyList.isNullOrEmpty()) return initialHalfDay?.withConditionCode(initialHalfDay.weatherCode)
+    if (halfDayHourlyList.isNullOrEmpty()) {
+        return initialHalfDay?.withConditionCode(initialHalfDay.weatherCode, preserveProviderHeadline)
+    }
 
     val newHalfDay = initialHalfDay ?: HalfDay()
 
@@ -751,7 +751,7 @@ private fun completeHalfDayFromHourlyList(
         null
     }
 
-    return newHalfDay.withConditionCode(weatherCode).copy(
+    return newHalfDay.withConditionCode(weatherCode, preserveProviderHeadline).copy(
         temperature = extremeTemperature,
         precipitation = totalPrecipitation,
         precipitationProbability = maxPrecipitationProbability,
@@ -760,8 +760,11 @@ private fun completeHalfDayFromHourlyList(
     )
 }
 
-private fun HalfDay.withConditionCode(code: WeatherCode?): HalfDay {
-    val headline = code?.let(WeatherViewController::getWeatherText) ?: weatherText?.takeIf { it.isNotBlank() }
+private fun HalfDay.withConditionCode(code: WeatherCode?, preserveProviderHeadline: Boolean): HalfDay {
+    val providerText = weatherText?.takeIf { it.isNotBlank() }
+    val headline = providerText.takeIf { preserveProviderHeadline }
+        ?: code?.let(WeatherViewController::getWeatherText)
+        ?: providerText
     return copy(
         weatherCode = code,
         weatherText = headline,
@@ -1390,7 +1393,7 @@ internal fun completeCurrentFromHourlyData(
             } else {
                 newCurrent.uV
             }
-        )
+        ).copy(airQuality = currentAirQuality)
     }
 
     val initialTemp = newCurrent.temperature?.temperature?.toValidOrNull()

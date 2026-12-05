@@ -74,7 +74,9 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
             )
         }
 
-        location.weather?.base?.refreshTime?.takeIf { forecastDay == null }?.let {
+        location.weather?.base?.let {
+            listOfNotNull(it.currentUpdateTime, it.forecastUpdateTime).minOrNull()
+        }?.takeIf { forecastDay == null }?.let {
             refreshTimeText.visibility = View.VISIBLE
             refreshTimeText.setDate(it)
         } ?: run {
