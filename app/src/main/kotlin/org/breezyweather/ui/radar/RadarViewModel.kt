@@ -24,6 +24,7 @@ import androidx.lifecycle.viewModelScope
 import breezyweather.data.location.LocationRepository
 import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.radar.model.RadarColorScheme
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -38,6 +39,7 @@ import org.breezyweather.common.source.RadarWebViewSource
 import org.breezyweather.common.source.RemovedSource
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.SourceManager
+import org.breezyweather.sources.librewxr.LibreWxrService
 import javax.inject.Inject
 
 @HiltViewModel
@@ -99,6 +101,9 @@ class RadarViewModel @Inject constructor(
             )
         }
     }
+
+    internal suspend fun loadLegend(scheme: RadarColorScheme) =
+        (sourceManager.getRadarSource("librewxr") as? LibreWxrService)?.getLegend(scheme)
 
     suspend fun loadRadarInfos(context: Context) {
         val location = _uiState.value.location ?: return
