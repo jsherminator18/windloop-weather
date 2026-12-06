@@ -48,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
@@ -92,6 +93,7 @@ import org.breezyweather.domain.weather.model.getIndex
 import org.breezyweather.domain.weather.model.getName
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
 import org.breezyweather.ui.common.charts.compose.SpecificVerticalAxisItemPlacer
+import org.breezyweather.ui.common.charts.compose.detailsChartEndInset
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.formatting.format
@@ -226,7 +228,7 @@ fun DetailsAirQuality(
 
     DetailsChartList(modifier) {
         item {
-            DetailsChartCard {
+            DetailsChartCard(endPadding = detailsChartEndInset) {
                 AirQualityHeader(location, daily, selectedPollutant, activeItem, defaultValue)
                 if (supportedPollutants.isNotEmpty()) {
                     AirQualitySwitcher(supportedPollutants, setSelectedPollutant, selectedPollutant)
@@ -386,6 +388,8 @@ private fun AirQualityChart(
         location = location,
         layerModel = layerModel,
         theDay = daily.date,
+        modifier = Modifier.fillMaxWidth().clipToBounds(),
+        extendIntoCardPadding = false,
         maxY = maxY.toDouble(),
         endAxisValueFormatter = remember(selectedPollutant) {
             { _, value, _ ->
@@ -439,6 +443,7 @@ private fun AirQualitySwitcher(
     selectedPollutant: PollutantIndex?,
 ) {
     ButtonGroup(
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         overflowIndicator = { menuState ->
             ToggleButton(

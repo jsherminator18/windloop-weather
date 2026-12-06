@@ -82,6 +82,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import breezyweather.domain.location.model.Location
@@ -357,13 +358,15 @@ internal fun DetailsChartList(
 @Composable
 internal fun DetailsChartCard(
     title: String? = null,
+    endPadding: Dp = dimensionResource(R.dimen.normal_margin),
     content: @Composable () -> Unit,
 ) {
+    val padding = dimensionResource(R.dimen.normal_margin)
     Material3ExpressiveCardListItem(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(dimensionResource(R.dimen.normal_margin)),
+                .padding(start = padding, top = padding, end = endPadding, bottom = padding),
             verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
         ) {
             if (title != null) {

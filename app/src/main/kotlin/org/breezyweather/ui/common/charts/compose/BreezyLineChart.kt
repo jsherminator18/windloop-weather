@@ -135,6 +135,7 @@ fun BreezyLineChart(
     minY: Double? = null,
     markerFormatter: DefaultCartesianMarker.ValueFormatter? = null,
     markerVisibilityListener: CartesianMarkerVisibilityListener? = null,
+    extendIntoCardPadding: Boolean = true,
 ) {
     val context = LocalContext.current
 
@@ -308,8 +309,7 @@ fun BreezyLineChart(
             markerController = CartesianMarkerController.rememberShowOnPress(consumeMoveEvents = true)
         ),
         model = remember(layerModel) { CartesianChartModel(layerModel) },
-        modifier = modifier
-            .detailsChartEndPadding()
+        modifier = (if (extendIntoCardPadding) modifier.detailsChartEndPadding() else modifier)
             .height(max(LINE_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
         scrollState = rememberVicoScrollState(scrollEnabled = false)
     )

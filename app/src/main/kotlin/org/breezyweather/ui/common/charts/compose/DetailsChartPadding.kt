@@ -25,9 +25,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import org.breezyweather.R
 
+internal val detailsChartEndInset = 4.dp
+
 @Composable
 internal fun Modifier.detailsChartEndPadding(): Modifier {
-    val extraWidth = dimensionResource(R.dimen.normal_margin) - 4.dp
+    val extraWidth = dimensionResource(R.dimen.normal_margin) - detailsChartEndInset
     // Use the card's end padding for the plot while keeping its other content aligned.
     return layout { measurable, constraints ->
         val extension = if (constraints.hasBoundedWidth) extraWidth.roundToPx().coerceAtLeast(0) else 0
