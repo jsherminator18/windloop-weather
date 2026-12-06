@@ -31,7 +31,12 @@ import org.breezyweather.remoteviews.presenters.MaterialYouCurrentWidgetIMP
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class WidgetMaterialYouCurrentProvider : AppWidgetProvider() {
+class WidgetMaterialYouCurrentProvider : MaterialYouCurrentWidgetProvider()
+
+@AndroidEntryPoint
+class WidgetMaterialYouCompactCurrentProvider : MaterialYouCurrentWidgetProvider()
+
+abstract class MaterialYouCurrentWidgetProvider : AppWidgetProvider() {
 
     @Inject
     lateinit var locationRepository: LocationRepository
@@ -54,7 +59,7 @@ class WidgetMaterialYouCurrentProvider : AppWidgetProvider() {
                     location?.copy(
                         weather = weatherRepository.getWeatherByLocationId(
                             location.formattedId,
-                            withDaily = true, // isDaylight
+                            withDaily = true, // Daylight and the compact widget’s high and low
                             withHourly = false,
                             withMinutely = false,
                             withAlerts = false,

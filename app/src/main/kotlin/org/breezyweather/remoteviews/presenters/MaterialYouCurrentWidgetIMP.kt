@@ -25,17 +25,20 @@ import android.view.View
 import android.widget.RemoteViews
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
+import org.breezyweather.background.receiver.widget.WidgetMaterialYouCompactCurrentProvider
 import org.breezyweather.background.receiver.widget.WidgetMaterialYouCurrentProvider
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.options.NotificationTextColor
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.remoteviews.Widgets
 import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.common.WidgetSizeUtils
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
+import org.breezyweather.unit.temperature.Temperature
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -46,11 +49,21 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
         fun isEnabled(context: Context): Boolean {
             return AppWidgetManager.getInstance(context).getAppWidgetIds(
                 ComponentName(context, WidgetMaterialYouCurrentProvider::class.java)
-            ).isNotEmpty()
+            ).isNotEmpty() || appWidgetIdsForCompactCurrent(context).isNotEmpty()
         }
+
+        private fun appWidgetIdsForCompactCurrent(context: Context): IntArray =
+            AppWidgetManager.getInstance(context).getAppWidgetIds(
+                ComponentName(context, WidgetMaterialYouCompactCurrentProvider::class.java)
+            )
 
         fun updateWidgetView(context: Context, location: Location?) {
             val appWidgetManager = AppWidgetManager.getInstance(context)
+            val compactIds = appWidgetIdsForCompactCurrent(context)
+            if (compactIds.isNotEmpty()) {
+                appWidgetManager.updateAppWidget(compactIds, buildCompactRemoteViews(context, location))
+            }
+
             val defaultDimension = context.resources.getDimensionPixelSize(
                 R.dimen.widget_material_you_default_size
             ).toDouble()
@@ -90,6 +103,70 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
 
                 AppWidgetManager.getInstance(context).updateAppWidget(widgetId, views)
             }
+        }
+
+        private fun buildCompactRemoteViews(context: Context, location: Location?): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_material_you_compact_current)
+            val weather = location?.weather
+            val current = weather?.current
+            val today = location?.let { selectedLocation ->
+                weather?.dailyForecast?.firstOrNull { it.isToday(selectedLocation) }
+            }
+            val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
+
+            fun Temperature.format(): String = formatMeasure(
+                context,
+                temperatureUnit,
+                valueWidth = UnitWidth.NARROW,
+                unitWidth = UnitWidth.NARROW
+            )
+
+            val iconId = R.id.widget_compact_current_icon
+            val weatherCode = current?.weatherCode
+            if (location != null && weatherCode != null) {
+                views.setImageViewUri(
+                    iconId,
+                    ResourceHelper.getWidgetNotificationIconUri(
+                        ResourcesProviderFactory.newInstance,
+                        weatherCode,
+                        location.isDaylight,
+                        false,
+                        NotificationTextColor.LIGHT
+                    )
+                )
+                views.setContentDescription(iconId, current.weatherText)
+                views.setViewVisibility(iconId, View.VISIBLE)
+            } else {
+                views.setViewVisibility(iconId, View.GONE)
+            }
+
+            views.setTextViewText(
+                R.id.widget_compact_current_temperature,
+                current?.temperature?.temperature?.format() ?: context.getString(R.string.widget_ellipsis)
+            )
+            val high = today?.day?.temperature?.temperature?.format()
+            val low = today?.night?.temperature?.temperature?.format()
+            views.setTextViewText(R.id.widget_compact_current_high, high)
+            views.setTextViewText(R.id.widget_compact_current_low, low)
+            views.setContentDescription(
+                R.id.widget_compact_current_high,
+                high?.let { context.getString(R.string.widget_temperature_high, it) }
+            )
+            views.setContentDescription(
+                R.id.widget_compact_current_low,
+                low?.let { context.getString(R.string.widget_temperature_low, it) }
+            )
+            views.setViewVisibility(R.id.widget_compact_current_high, if (high == null) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.widget_compact_current_low, if (low == null) View.GONE else View.VISIBLE)
+            views.setOnClickPendingIntent(
+                R.id.widget_compact_current,
+                getWeatherPendingIntent(
+                    context,
+                    location,
+                    Widgets.MATERIAL_YOU_COMPACT_CURRENT_PENDING_INTENT_CODE_WEATHER
+                )
+            )
+            return views
         }
 
         private fun isMini(context: Context, widgetSize: WidgetSize): Boolean {

@@ -629,6 +629,12 @@
     <string name="widget_multi_city">Multi city</string>
     <string name="widget_material_you_forecast">Material You – Forecast</string>
     <string name="widget_material_you_current">Material You – Current</string>
+    <string name="widget_material_you_compact_current">Current weather (2 × 1)</string>
+    <string name="widget_temperature_high">High %s</string>
+    <string name="widget_temperature_low">Low %s</string>
+    <string name="widget_preview_temperature_current" translatable="false">21°</string>
+    <string name="widget_preview_temperature_high" translatable="false">24°</string>
+    <string name="widget_preview_temperature_low" translatable="false">16°</string>
     <string name="widget_refreshing">Refreshing</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">View style</string>

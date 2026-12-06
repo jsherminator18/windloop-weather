@@ -393,6 +393,18 @@
         </receiver>
 
         <receiver
+            android:name=".background.receiver.widget.WidgetMaterialYouCompactCurrentProvider"
+            android:label="@string/widget_material_you_compact_current"
+            android:exported="true">
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_material_you_compact_current" />
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".background.receiver.widget.WidgetDayProvider"
             android:label="@string/widget_day"
             android:exported="true">
