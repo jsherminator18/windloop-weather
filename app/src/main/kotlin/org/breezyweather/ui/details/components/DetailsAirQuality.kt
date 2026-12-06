@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -443,7 +444,8 @@ private fun AirQualitySwitcher(
     selectedPollutant: PollutantIndex?,
 ) {
     ButtonGroup(
-        modifier = Modifier.fillMaxWidth(),
+        // Let the overflow button use less than the full row width.
+        modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.Start),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         overflowIndicator = { menuState ->
             ToggleButton(
