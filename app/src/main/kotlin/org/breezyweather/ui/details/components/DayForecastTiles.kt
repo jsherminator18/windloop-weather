@@ -17,9 +17,13 @@
 package org.breezyweather.ui.details.components
 
 import android.os.Parcelable
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.activity.compose.LocalActivity
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -30,6 +34,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.children
 import androidx.core.view.doOnLayout
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
@@ -39,6 +45,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
+import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.density
 import org.breezyweather.common.extensions.getBlocksPerRow
@@ -153,7 +160,7 @@ internal fun DayForecastTiles(
                             } else {
                                 ViewType.HEADER
                             }
-                            return if (ViewType.isHalfSizeableBlock(viewType) == true) {
+                            return if (ViewType.isHalfSizeableBlock(viewType and UNAVAILABLE_TILE_FLAG.inv()) == true) {
                                 GRID_SPAN_COUNT / context.getBlocksPerRow(width.toFloat() / context.density)
                             } else {
                                 GRID_SPAN_COUNT
@@ -194,40 +201,48 @@ private class DayForecastAdapter(
 
     private val provider = ResourcesProviderFactory.newInstance
     private val charts = DetailScreen.toDetailScreenList(location)
-    private val tiles = SettingsManager.getInstance(activity).cardDisplayList.distinct().filter { card ->
-        when (card) {
+    private val tiles = SettingsManager.getInstance(activity).cardDisplayList.distinct().mapNotNull { card ->
+        val available = when (card) {
             CardDisplay.CARD_HOURLY_FORECAST ->
                 location.weather?.getHourlyForecastForDay(daily.date, location.timeZone)?.isNotEmpty() == true
             CardDisplay.CARD_PRECIPITATION -> listOfNotNull(daily.day, daily.night).any {
                 it.precipitation?.total != null || it.precipitationProbability?.total != null
             }
-            CardDisplay.CARD_WIND -> daily.day?.wind?.isValid == true || daily.night?.wind?.isValid == true
+            CardDisplay.CARD_WIND -> daily.day?.wind?.speed != null || daily.night?.wind?.speed != null
             CardDisplay.CARD_AIR_QUALITY -> daily.airQuality?.isIndexValid == true
+            // These tiles already render their own unavailable state.
             CardDisplay.CARD_POLLEN, CardDisplay.CARD_UV -> true
             CardDisplay.CARD_HUMIDITY -> daily.relativeHumidity?.let {
                 it.average != null || it.min != null || it.max != null
-            } == true
+            } == true || daily.dewPoint?.average != null
             CardDisplay.CARD_VISIBILITY -> daily.visibility?.let {
                 it.average != null || it.min != null || it.max != null
             } == true
             CardDisplay.CARD_PRESSURE -> daily.pressure?.let {
                 it.average != null || it.min != null || it.max != null
             } == true
-            CardDisplay.CARD_SUN -> daily.sun != null
+            CardDisplay.CARD_SUN -> daily.sun?.let {
+                it.isValid || (it.riseDate == null && it.setDate == null) // Polar night
+            } == true
             CardDisplay.CARD_MOON -> daily.moon?.isValid == true || daily.moonPhase?.isValid == true
             CardDisplay.CARD_RADAR, CardDisplay.CARD_NOWCAST, CardDisplay.CARD_DAILY_FORECAST, CardDisplay.CARD_CLOCK ->
-                false
+                return@mapNotNull null
         }
+        val viewType = MainAdapter.getViewType(card)
+        if (available) viewType else viewType or UNAVAILABLE_TILE_FLAG
     }
     private var selectedHourlyTab: String? = null
 
     override fun getItemCount(): Int = tiles.size + 1
 
     override fun getItemViewType(position: Int): Int =
-        if (position == 0) ViewType.HEADER else MainAdapter.getViewType(tiles[position - 1])
+        if (position == 0) ViewType.HEADER else tiles[position - 1]
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder =
-        requireNotNull(MainAdapter.createWeatherHolder(parent, viewType))
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder {
+        val weatherType = viewType and UNAVAILABLE_TILE_FLAG.inv()
+        val holder = requireNotNull(MainAdapter.createWeatherHolder(parent, weatherType))
+        return if (viewType == weatherType) holder else UnavailableForecastViewHolder(holder.itemView, weatherType)
+    }
 
     override fun onBindViewHolder(holder: AbstractMainViewHolder, position: Int) {
         holder.forecastDay = daily
@@ -241,6 +256,8 @@ private class DayForecastAdapter(
             }
             else -> holder.onBindView(activity, location, provider, false, false)
         }
+
+        if (holder is UnavailableForecastViewHolder) return
 
         val chart = when (getItemViewType(position)) {
             ViewType.HEADER -> DetailScreen.TAG_CONDITIONS
@@ -266,5 +283,63 @@ private class DayForecastAdapter(
 
     override fun onViewRecycled(holder: AbstractMainViewHolder) {
         holder.onRecycleView()
+    }
+}
+
+private const val UNAVAILABLE_TILE_FLAG = 1 shl 8
+
+// Keep the original card's shape, title, and sizing constraints while replacing its readings.
+private class UnavailableForecastViewHolder(view: View, viewType: Int) : AbstractMainCardViewHolder(view) {
+    init {
+        val hourly = viewType == ViewType.HOURLY
+        val title = itemView.findViewById<TextView>(if (hourly) R.id.hourly_block_title else R.id.title)
+        val iconId = if (hourly) R.id.hourly_block_title_icon else R.id.title_icon
+        val content = title.parent as ConstraintLayout
+        val context = itemView.context
+        if (viewType == ViewType.SUN || viewType == ViewType.MOON) {
+            val isSun = viewType == ViewType.SUN
+            title.setText(if (isSun) R.string.ephemeris_sun else R.string.ephemeris_moon)
+            itemView.findViewById<ImageView>(iconId).setImageDrawable(
+                AppCompatResources.getDrawable(
+                    context,
+                    if (isSun) R.drawable.weather_clear_day_mini_xml else R.drawable.weather_clear_night_mini_xml
+                )
+            )
+        }
+
+        content.children.forEach { child ->
+            when (child.id) {
+                title.id, iconId -> Unit
+                R.id.hourly_block_subtitle, R.id.hourly_block_button_group -> child.visibility = View.GONE
+                else -> child.visibility = View.INVISIBLE
+            }
+        }
+
+        val unavailable = TextView(context).apply {
+            setTextAppearance(R.style.content_text)
+            setText(R.string.uv_index_unavailable)
+            gravity = Gravity.CENTER
+            val padding = resources.getDimensionPixelSize(R.dimen.small_margin)
+            setPadding(padding, 0, padding, 0)
+        }
+        content.addView(
+            unavailable,
+            ConstraintLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+                if (hourly) {
+                    topToTop = R.id.hourly_block_trendRecyclerView
+                    bottomToBottom = R.id.hourly_block_trendRecyclerView
+                } else {
+                    topToBottom = title.id
+                    bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+                }
+            }
+        )
+        itemView.contentDescription = title.text.toString() +
+            context.getString(R.string.colon_separator) + unavailable.text
+        itemView.isClickable = false
+        itemView.isFocusable = true
+        content.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     }
 }
