@@ -45,7 +45,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import org.breezyweather.ui.radar.INITIAL_ZOOM_LEVEL
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.interaction.MapInteractions
@@ -86,6 +85,8 @@ internal fun RadarUrl.withRadarPalette(palette: String?): String = url.replace(
     palette ?: DEFAULT_RADAR_PALETTE
 )
 
+internal const val RADAR_MAP_INITIAL_ZOOM = 7.5
+
 private val northUp = MapInteractions {
     camera {
         rotate { enabled = false }
@@ -104,7 +105,6 @@ internal fun RadarMap(
 ) {
     val style = radarBaseStyle(isLightTheme)
     val center = Position(latitude = location?.latitude ?: 0.0, longitude = location?.longitude ?: 0.0)
-    val zoom = INITIAL_ZOOM_LEVEL.toDouble()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val context = LocalContext.current.applicationContext
     val tileProvider = remember(context) { LibreWxrTileProvider.getInstance(context) }
@@ -127,7 +127,7 @@ internal fun RadarMap(
         val mapState = rememberMapState(
             runtime = tileProvider.runtime,
             baseStyle = style,
-            initialCameraPosition = CameraPosition(center = center, zoom = zoom)
+            initialCameraPosition = CameraPosition(center = center, zoom = RADAR_MAP_INITIAL_ZOOM)
         ) {
             for (url in buffered) {
                 key(url) {
