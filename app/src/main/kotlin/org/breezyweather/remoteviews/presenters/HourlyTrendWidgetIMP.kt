@@ -73,18 +73,20 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_hourly_trend_setting), "auto")
         if (config.cardStyle == WidgetAppearance.TRANSPARENT) config.cardStyle = "auto"
-        WidgetAppearance.updateWidgets(
+        WidgetAppearance.updateResizableWidgets(
             context,
             ComponentName(context, WidgetTrendHourlyProvider::class.java),
             config.appearance()
-        ) { appearance ->
+        ) { appearance, size ->
             getRemoteViews(
                 context,
                 location,
-                context.getTabletListAdaptiveWidth(context.resources.displayMetrics.widthPixels),
+                size.widthPx.takeIf { it > 0 }
+                    ?: context.getTabletListAdaptiveWidth(context.resources.displayMetrics.widthPixels),
                 appearance.background,
                 appearance.opacity,
-                appearance.textColor
+                appearance.textColor,
+                height = size.heightPx.takeIf { it > 0 }
             )
         }
     }
@@ -158,8 +160,7 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
                     ),
                     highestTemperature,
                     lowestTemperature,
-                    temperatureUnit,
-                    false
+                    temperatureUnit
                 )
                 trendParent.setColor(lightTheme)
                 trendParent.setKeyLineVisibility(SettingsManager.getInstance(context).isTrendHorizontalLinesEnabled)
@@ -250,6 +251,7 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
         cardStyle: String?,
         cardAlpha: Int,
         textColor: String?,
+        height: Int? = null,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_remote)
         val color = WidgetColor(
@@ -268,8 +270,9 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
             drawableView.findViewById(R.id.widget_trend_hourly_item_4),
             drawableView.findViewById(R.id.widget_trend_hourly_item_5)
         )
-        for (i in items) {
-            i.setSize(width / 5f)
+        val contentWidth = width - drawableView.paddingLeft - drawableView.paddingRight
+        for (item in items) {
+            item.setSize((contentWidth.toFloat() / items.size).coerceAtLeast(1f), height, hourly = true)
         }
         drawableView.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),

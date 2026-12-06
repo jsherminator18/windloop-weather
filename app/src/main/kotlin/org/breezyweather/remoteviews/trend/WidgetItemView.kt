@@ -43,6 +43,8 @@ class WidgetItemView @JvmOverloads constructor(
     private val mTitleTextPaint: Paint
     private val mSubtitleTextPaint: Paint
     private var mWidth = 0f
+    private var availableHeight: Int? = null
+    private var hourly = false
     private var mTitleText: String? = null
     private var mSubtitleText: String? = null
     private var mTopIconDrawable: Drawable? = null
@@ -106,24 +108,26 @@ class WidgetItemView @JvmOverloads constructor(
             height += textMargin
         }
 
-        // top icon.
-        // TODO: Shouldn’t we let some space here regardless of whether there is an icon?
-        // Known issue when icon is missing, line is shifted to the top, but maybe that's not this class
-        if (mTopIconDrawable != null) {
-            height += iconMargin
-            mTopIconLeft = (mWidth - iconSize) / 2f
-            mTopIconTop = height
-            height += iconSize.toFloat()
-            height += iconMargin
-        }
+        // Keep all readings aligned when only some hours or days have condition icons.
+        height += iconMargin
+        mTopIconLeft = (mWidth - iconSize) / 2f
+        mTopIconTop = height
+        height += iconSize + iconMargin
 
         // trend item view.
         mTrendViewTop = height
-        val trendViewHeight = if (mBottomIconDrawable == null) {
+        val naturalTrendHeight = if (hourly) {
             context.dpToPx(TREND_VIEW_HEIGHT_DIP_1X.toFloat()).toInt()
         } else {
             context.dpToPx(TREND_VIEW_HEIGHT_DIP_2X.toFloat()).toInt()
         }
+        val bottomSpace = context.dpToPx(MARGIN_VERTICAL_DIP.toFloat()) +
+            if (hourly) 0f else iconMargin + iconSize
+        val minimumTrendHeight = trendItemView.marginTop + trendItemView.marginBottom +
+            context.dpToPx(12f).toInt()
+        val trendViewHeight = availableHeight?.let {
+            (it - height - bottomSpace).toInt().coerceAtLeast(minimumTrendHeight)
+        } ?: naturalTrendHeight
         trendItemView.measure(
             MeasureSpec.makeMeasureSpec(mWidth.toInt(), MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(trendViewHeight, MeasureSpec.EXACTLY)
@@ -131,7 +135,7 @@ class WidgetItemView @JvmOverloads constructor(
         height += trendItemView.measuredHeight.toFloat()
 
         // bottom icon.
-        if (mBottomIconDrawable != null) {
+        if (!hourly) {
             height += iconMargin
             mBottomIconLeft = (mWidth - iconSize) / 2f
             mBottomIconTop = height
@@ -188,8 +192,11 @@ class WidgetItemView @JvmOverloads constructor(
         mSubtitleColor = subtitleColor
     }
 
-    fun setSize(width: Float) {
+    fun setSize(width: Float, height: Int?, hourly: Boolean) {
         mWidth = width
+        availableHeight = height
+        this.hourly = hourly
+        trendItemView.useCompactBottomMargin = hourly
     }
 
     fun setTitleText(titleText: String?) {

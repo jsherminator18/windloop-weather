@@ -47,6 +47,9 @@
     <dimen name="current_weather_details_value_text_size">15sp</dimen>
 
     <!-- widget. -->
+    <dimen name="widget_edge_inset">12dp</dimen>
+    <dimen name="widget_wide_edge_inset">14dp</dimen>
+    <dimen name="widget_tight_edge_inset">8dp</dimen>
     <dimen name="widget_grid_1">40dp</dimen>
     <dimen name="widget_grid_2">110dp</dimen>
     <dimen name="widget_grid_3">180dp</dimen>

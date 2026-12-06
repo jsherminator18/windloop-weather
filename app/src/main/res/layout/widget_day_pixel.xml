@@ -9,7 +9,7 @@
     <RelativeLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingEnd="@dimen/normal_margin"
+        android:paddingEnd="@dimen/widget_edge_inset"
         android:layout_centerVertical="true"
         tools:ignore="RtlHardcoded,RtlSymmetry,UselessParent">
 

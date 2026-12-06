@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:layout_alignParentBottom="true"
-        android:layout_marginBottom="@dimen/normal_margin"
+        android:layout_marginBottom="@dimen/widget_edge_inset"
         tools:ignore="UselessParent">
 
         <LinearLayout
@@ -412,8 +412,8 @@
         android:id="@+id/widget_s_card_4x3_daily_line"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginStart="@dimen/normal_margin"
-        android:layout_marginEnd="@dimen/normal_margin"
+        android:layout_marginStart="@dimen/widget_edge_inset"
+        android:layout_marginEnd="@dimen/widget_edge_inset"
         android:layout_above="@id/widget_s_card_4x3_daily_container"
         android:alpha="0.05"
         android:background="@android:color/black" />
@@ -697,8 +697,8 @@
             android:layout_width="match_parent"
             android:layout_alignParentStart="true"
             android:layout_alignParentTop="true"
-            android:layout_marginStart="@dimen/normal_margin"
-            android:layout_marginTop="@dimen/normal_margin"
+            android:layout_marginStart="@dimen/widget_edge_inset"
+            android:layout_marginTop="@dimen/widget_edge_inset"
             android:layout_marginEnd="68dp"
             android:ellipsize="end"
             android:maxLines="1"
@@ -713,9 +713,9 @@
             android:id="@+id/widget_material_you_forecast_currentIcon"
             android:layout_width="@dimen/widget_mini_weather_icon_size"
             android:layout_height="@dimen/widget_mini_weather_icon_size"
-            android:layout_marginTop="@dimen/normal_margin"
-            android:layout_marginStart="@dimen/normal_margin"
-            android:layout_marginEnd="@dimen/normal_margin"
+            android:layout_marginTop="@dimen/widget_edge_inset"
+            android:layout_marginStart="@dimen/widget_edge_inset"
+            android:layout_marginEnd="@dimen/widget_edge_inset"
             android:layout_alignParentTop="true"
             android:layout_alignParentEnd="true"
             android:src="@drawable/weather_cloudy"
@@ -785,7 +785,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="@dimen/normal_margin"
+            android:layout_margin="@dimen/widget_edge_inset"
             android:orientation="vertical"
             android:layout_alignParentBottom="true"
             android:layout_alignParentEnd="true"

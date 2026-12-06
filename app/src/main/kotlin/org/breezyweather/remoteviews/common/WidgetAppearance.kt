@@ -68,6 +68,23 @@ internal data class WidgetAppearance(
             edit.apply()
         }
 
+        fun updateResizableWidgets(
+            context: Context,
+            component: ComponentName,
+            defaultAppearance: WidgetAppearance,
+            render: (WidgetAppearance, WidgetSize) -> RemoteViews,
+        ) {
+            val manager = AppWidgetManager.getInstance(context)
+            val rendered = mutableMapOf<Pair<WidgetAppearance, WidgetSize>, RemoteViews>()
+            manager.getAppWidgetIds(component).forEach { widgetId ->
+                val appearance = read(context, component, widgetId) ?: defaultAppearance
+                val views = WidgetSizeUtils.initializeRemoteViews(manager, widgetId) { size ->
+                    rendered.getOrPut(appearance to size) { render(appearance, size) }
+                }
+                manager.updateAppWidget(widgetId, views)
+            }
+        }
+
         fun updateWidgets(
             context: Context,
             component: ComponentName,

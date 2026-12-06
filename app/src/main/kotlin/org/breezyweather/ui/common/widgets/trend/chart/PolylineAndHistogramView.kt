@@ -101,8 +101,13 @@ class PolylineAndHistogramView @JvmOverloads constructor(
     private val compactHistogramMarginBottom: Int
     private val histogramLabelGap: Int
 
+    internal var useCompactBottomMargin = false
+
     private val histogramMarginBottom: Int
-        get() = if (hasPrecipitationOverlay && mSecondaryHistogramValueStr == null) {
+        get() = if (useCompactBottomMargin) {
+            // Hourly home-screen graphs have no histogram labels under the temperature.
+            (mPolylineTextSize + mTextMargin)
+        } else if (hasPrecipitationOverlay && mSecondaryHistogramValueStr == null) {
             compactHistogramMarginBottom
         } else {
             getContext().dpToPx(

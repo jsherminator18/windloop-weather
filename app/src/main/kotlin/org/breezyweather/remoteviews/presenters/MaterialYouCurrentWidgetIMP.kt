@@ -60,12 +60,12 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
 
         fun updateWidgetView(context: Context, location: Location?) {
             val appWidgetManager = AppWidgetManager.getInstance(context)
-            WidgetAppearance.updateWidgets(
+            WidgetAppearance.updateResizableWidgets(
                 context,
                 ComponentName(context, WidgetMaterialYouCompactCurrentProvider::class.java),
                 WidgetAppearance()
-            ) { appearance ->
-                buildCompactRemoteViews(context, location, appearance)
+            ) { appearance, size ->
+                buildCompactRemoteViews(context, location, appearance, size)
             }
 
             val defaultDimension = context.resources.getDimensionPixelSize(
@@ -118,8 +118,25 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
             context: Context,
             location: Location?,
             appearance: WidgetAppearance,
+            size: WidgetSize = WidgetSize(152f, 64f),
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_material_you_compact_current)
+            val density = context.resources.displayMetrics.density
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val roomy = size.widthPx >= 138 * density && size.heightPx >= 64 * density
+                val iconSize = if (roomy) 48f else 38f
+                val temperatureHeight = if (roomy) 46f else 35f
+                val rangeTextSize = if (roomy) 14f else 13f
+                views.setViewLayoutWidth(R.id.widget_compact_current_icon, iconSize, TypedValue.COMPLEX_UNIT_DIP)
+                views.setViewLayoutHeight(R.id.widget_compact_current_icon, iconSize, TypedValue.COMPLEX_UNIT_DIP)
+                views.setViewLayoutHeight(
+                    R.id.widget_compact_current_temperature,
+                    temperatureHeight,
+                    TypedValue.COMPLEX_UNIT_DIP
+                )
+                views.setTextViewTextSize(R.id.widget_compact_current_high, TypedValue.COMPLEX_UNIT_SP, rangeTextSize)
+                views.setTextViewTextSize(R.id.widget_compact_current_low, TypedValue.COMPLEX_UNIT_SP, rangeTextSize)
+            }
             val color = WidgetColor(context, appearance.background, appearance.textColor, location?.isDaylight ?: true)
             views.setInt(R.id.widget_compact_current, "setBackgroundResource", getCardBackgroundId(color))
             color.applyTextColor(views, R.id.widget_compact_current_temperature)
@@ -153,9 +170,9 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
                     )
                 )
                 views.setContentDescription(iconId, current.weatherText)
-                views.setViewVisibility(iconId, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_compact_current_icon_container, View.VISIBLE)
             } else {
-                views.setViewVisibility(iconId, View.GONE)
+                views.setViewVisibility(R.id.widget_compact_current_icon_container, View.GONE)
             }
 
             views.setTextViewText(

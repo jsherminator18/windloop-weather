@@ -30,7 +30,7 @@
                 android:shadowDx="1"
                 android:shadowDy="1"
                 android:shadowRadius="1"
-                android:layout_margin="@dimen/normal_margin"
+                android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_title_text"
                 tools:text="Guayaquil" />
 
@@ -38,8 +38,8 @@
                 android:id="@+id/widget_multi_city_horizontal_icon_1"
                 android:layout_width="@dimen/widget_small_weather_icon_size"
                 android:layout_height="@dimen/widget_small_weather_icon_size"
-                android:layout_marginStart="@dimen/normal_margin"
-                android:layout_marginEnd="@dimen/normal_margin"
+                android:layout_marginStart="@dimen/widget_edge_inset"
+                android:layout_marginEnd="@dimen/widget_edge_inset"
                 android:src="@drawable/weather_clear_day"
                 tools:ignore="ContentDescription,RtlHardcoded" />
 
@@ -50,7 +50,7 @@
                 android:shadowDx="1"
                 android:shadowDy="1"
                 android:shadowRadius="1"
-                android:layout_margin="@dimen/normal_margin"
+                android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_content_text"
                 tools:text="9°/1°" />
 
@@ -72,7 +72,7 @@
                 android:shadowDx="1"
                 android:shadowDy="1"
                 android:shadowRadius="1"
-                android:layout_margin="@dimen/normal_margin"
+                android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_title_text"
                 tools:text="Quayaquil" />
 
@@ -80,8 +80,8 @@
                 android:id="@+id/widget_multi_city_horizontal_icon_2"
                 android:layout_width="@dimen/widget_small_weather_icon_size"
                 android:layout_height="@dimen/widget_small_weather_icon_size"
-                android:layout_marginStart="@dimen/normal_margin"
-                android:layout_marginEnd="@dimen/normal_margin"
+                android:layout_marginStart="@dimen/widget_edge_inset"
+                android:layout_marginEnd="@dimen/widget_edge_inset"
                 android:src="@drawable/weather_clear_day"
                 tools:ignore="ContentDescription,RtlHardcoded" />
 
@@ -92,7 +92,7 @@
                 android:shadowDx="1"
                 android:shadowDy="1"
                 android:shadowRadius="1"
-                android:layout_margin="@dimen/normal_margin"
+                android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_content_text"
                 tools:text="9°/1°" />
 
@@ -114,7 +114,7 @@
                 android:shadowDx="1"
                 android:shadowDy="1"
                 android:shadowRadius="1"
-                android:layout_margin="@dimen/normal_margin"
+                android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_title_text"
                 tools:text="Quayaquil" />
 
@@ -122,8 +122,8 @@
                 android:id="@+id/widget_multi_city_horizontal_icon_3"
                 android:layout_width="@dimen/widget_small_weather_icon_size"
                 android:layout_height="@dimen/widget_small_weather_icon_size"
-                android:layout_marginStart="@dimen/normal_margin"
-                android:layout_marginEnd="@dimen/normal_margin"
+                android:layout_marginStart="@dimen/widget_edge_inset"
+                android:layout_marginEnd="@dimen/widget_edge_inset"
                 android:src="@drawable/weather_clear_day"
                 tools:ignore="ContentDescription,RtlHardcoded" />
 
@@ -134,7 +134,7 @@
                 android:shadowDx="1"
                 android:shadowDy="1"
                 android:shadowRadius="1"
-                android:layout_margin="@dimen/normal_margin"
+                android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_content_text"
                 tools:text="9°/1°" />
 
