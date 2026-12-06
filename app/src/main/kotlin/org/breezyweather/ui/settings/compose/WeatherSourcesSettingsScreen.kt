@@ -150,13 +150,15 @@ fun WeatherSourcesSettingsScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             FitStatusBarTopAppBar(
-                title = if (overrideLocation != null) {
-                    stringResource(
-                        R.string.settings_weather_sources_for_location,
-                        overrideLocation.getPlace(context, true)
+                title = when {
+                    overrideLocation == null -> stringResource(R.string.settings_weather_sources)
+                    overrideLocation.isCurrentPosition -> stringResource(
+                        R.string.settings_weather_sources_for_current_location
                     )
-                } else {
-                    stringResource(R.string.settings_weather_sources)
+                    else -> stringResource(
+                        R.string.settings_weather_sources_for_location,
+                        overrideLocation.getPlace(context)
+                    )
                 },
                 onBackPressed = onNavigateBack,
                 scrollBehavior = scrollBehavior
