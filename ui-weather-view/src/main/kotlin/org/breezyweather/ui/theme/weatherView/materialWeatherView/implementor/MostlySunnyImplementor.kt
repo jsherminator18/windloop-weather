@@ -29,10 +29,10 @@ internal class MostlySunnyImplementor(
     darkMode: Boolean,
 ) : WeatherAnimationImplementor() {
     private val sunlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (darkMode) 0xFFE9AB82.toInt() else 0xFFFFE2AB.toInt()
+        color = if (darkMode) 0xFFF2BA85.toInt() else 0xFFFFF3D5.toInt()
     }
     private val cloud = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (darkMode) 0xFFB9C5E3.toInt() else 0xFFE8F2FF.toInt()
+        color = if (darkMode) 0xFFB4BEDD.toInt() else 0xFFF3F6FF.toInt()
     }
     private var elapsed = 0L
 
@@ -53,31 +53,27 @@ internal class MostlySunnyImplementor(
         val tiltY = -0.045f * sin(Math.toRadians(rotation3D.toDouble())).toFloat()
 
         canvas.withScale(width, width) {
-            // Use the same translucent facets as the clear-day artwork.
-            withTranslation(0.91f + tiltX, 0.24f + tiltY) {
-                sunlight.alpha = (24 * opacity).toInt()
-                withRotation(14f + 7f * drift) {
-                    drawRect(-0.37f, -0.37f, 0.37f, 0.37f, sunlight)
+            // Keep the angular light prominent as clouds begin to appear.
+            withTranslation(0.88f + tiltX, 0.40f + tiltY) {
+                sunlight.alpha = (33 * opacity).toInt()
+                withRotation(16f + 8f * drift) {
+                    drawRect(-0.43f, -0.43f, 0.43f, 0.43f, sunlight)
                 }
-                withRotation(36.5f + 7f * drift) {
-                    drawRect(-0.37f, -0.37f, 0.37f, 0.37f, sunlight)
+                withRotation(38.5f + 8f * drift) {
+                    drawRect(-0.43f, -0.43f, 0.43f, 0.43f, sunlight)
                 }
-                sunlight.alpha = (43 * opacity).toInt()
-                withRotation(26f - 5f * drift) {
-                    drawRect(-0.21f, -0.21f, 0.21f, 0.21f, sunlight)
+                sunlight.alpha = (64 * opacity).toInt()
+                withRotation(27f - 6f * drift) {
+                    drawRect(-0.24f, -0.24f, 0.24f, 0.24f, sunlight)
                 }
             }
 
-            // The offset ovals echo the overcast layers while leaving more open sky.
-            withTranslation(tiltX - 0.10f * drift, tiltY) {
-                cloud.alpha = (36 * opacity).toInt()
-                drawOval(0.27f, -0.06f, 0.94f, 0.20f, cloud)
-            }
-            withTranslation(tiltX + 0.14f * drift, tiltY + 0.025f * drift) {
-                cloud.alpha = (64 * opacity).toInt()
-                drawOval(-0.38f, 0.17f, 0.56f, 0.46f, cloud)
-                cloud.alpha = (44 * opacity).toInt()
-                drawOval(-0.13f, 0.27f, 0.73f, 0.49f, cloud)
+            // A single cloud bank drifts along the upper edge, leaving the sunlight exposed.
+            withTranslation(tiltX + 0.105f * drift, tiltY - 0.018f * drift) {
+                cloud.alpha = (51 * opacity).toInt()
+                drawCircle(0.02f, 0.04f, 0.29f, cloud)
+                cloud.alpha = (38 * opacity).toInt()
+                drawCircle(0.25f, -0.01f, 0.24f, cloud)
             }
         }
     }
