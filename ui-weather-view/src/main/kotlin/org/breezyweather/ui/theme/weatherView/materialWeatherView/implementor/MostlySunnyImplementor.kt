@@ -18,19 +18,18 @@ package org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor
 
 import android.graphics.Canvas
 import android.graphics.Paint
-import androidx.core.graphics.withRotation
+import androidx.core.graphics.withSave
 import androidx.core.graphics.withScale
 import androidx.core.graphics.withTranslation
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.MaterialWeatherView.WeatherAnimationImplementor
 import kotlin.math.sin
 
 internal class MostlySunnyImplementor(
+    canvasSizes: IntArray,
     private val animate: Boolean,
     darkMode: Boolean,
 ) : WeatherAnimationImplementor() {
-    private val sunlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (darkMode) 0xFFF2BA85.toInt() else 0xFFFFF3D5.toInt()
-    }
+    private val sun = SunImplementor(canvasSizes, animate, darkMode)
     private val cloud = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = if (darkMode) 0xFFB4BEDD.toInt() else 0xFFF3F6FF.toInt()
     }
@@ -39,7 +38,9 @@ internal class MostlySunnyImplementor(
     override val preferredFrameRate: Int = FRAME_RATE_LOW
 
     override fun updateData(canvasSizes: IntArray, interval: Long, rotation2D: Float, rotation3D: Float) {
-        if (animate) elapsed = (elapsed + interval) % DRIFT_PERIOD_MS
+        if (!animate) return
+        sun.updateData(canvasSizes, interval, rotation2D, rotation3D)
+        elapsed = (elapsed + interval) % DRIFT_PERIOD_MS
     }
 
     override fun draw(canvasSizes: IntArray, canvas: Canvas, scrollRate: Float, rotation2D: Float, rotation3D: Float) {
@@ -52,22 +53,11 @@ internal class MostlySunnyImplementor(
         val tiltX = 0.055f * sin(Math.toRadians(rotation2D.toDouble())).toFloat()
         val tiltY = -0.045f * sin(Math.toRadians(rotation3D.toDouble())).toFloat()
 
-        canvas.withScale(width, width) {
-            // Keep the angular light prominent as clouds begin to appear.
-            withTranslation(0.88f + tiltX, 0.40f + tiltY) {
-                sunlight.alpha = (33 * opacity).toInt()
-                withRotation(16f + 8f * drift) {
-                    drawRect(-0.43f, -0.43f, 0.43f, 0.43f, sunlight)
-                }
-                withRotation(38.5f + 8f * drift) {
-                    drawRect(-0.43f, -0.43f, 0.43f, 0.43f, sunlight)
-                }
-                sunlight.alpha = (64 * opacity).toInt()
-                withRotation(27f - 6f * drift) {
-                    drawRect(-0.24f, -0.24f, 0.24f, 0.24f, sunlight)
-                }
-            }
+        canvas.withSave {
+            sun.draw(canvasSizes, this, scrollRate, rotation2D, rotation3D)
+        }
 
+        canvas.withScale(width, width) {
             // A single cloud bank drifts along the upper edge, leaving the sunlight exposed.
             withTranslation(tiltX + 0.105f * drift, tiltY - 0.018f * drift) {
                 cloud.alpha = (51 * opacity).toInt()

@@ -60,7 +60,7 @@ object WeatherImplementorFactory {
             }
 
             WeatherView.WEATHER_KIND_MOSTLY_SUNNY ->
-                MostlySunnyImplementor(animate, darkMode)
+                MostlySunnyImplementor(sizes, animate, darkMode)
 
             WeatherView.WEATHER_KIND_CLOUD ->
                 CloudImplementor(
