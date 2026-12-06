@@ -13,13 +13,21 @@ export JAVA_HOME="$toolchain/jdk-21"
 export ANDROID_HOME="$toolchain/sdk"
 
 channel=${WINDLOOP_CHANNEL:-beta}
-app_id=$(awk -F= -v key="app.application_id.$channel" '$1 == key { print $2 }' gradle.properties)
-app_resources="app/src/res_fork_$channel/values/strings.xml"
-if [[ "$channel" == stable ]]; then
-    asset=${APP_RELEASE_ASSET:-windloop-weather.apk}
+branding=${APP_BRANDING:-fork}
+if [[ "$branding" == windloop ]]; then
+    property_prefix=windloop
+    app_resources="app/src/res_windloop_$channel/values/strings.xml"
+    asset_base=windloop-weather
 else
-    asset=${APP_RELEASE_ASSET:-windloop-weather-beta.apk}
+    property_prefix=app
+    app_resources=app/src/res_fork/values/strings.xml
+    asset_base=weather-fork
 fi
+app_id=$(awk -F= -v key="$property_prefix.application_id.$channel" '$1 == key { print $2 }' gradle.properties)
+if [[ "$channel" == beta ]]; then
+    asset_base+=-beta
+fi
+asset=${APP_RELEASE_ASSET:-$asset_base.apk}
 
 if [[ -n "${WINDLOOP_VERSION_CODE:-}" ]]; then
     key=$(mktemp)
@@ -50,6 +58,15 @@ build_tools="$ANDROID_HOME/build-tools/37.0.0"
 "$build_tools/apksigner" sign --ks "$key" --ks-pass "$password" --ks-key-alias "$alias" \
     --out "$signed" "$unsigned"
 "$build_tools/apksigner" verify --verbose "$signed"
+if [[ "$branding" == windloop && -n "${WINDLOOP_VERSION_CODE:-}" ]]; then
+    expected_certificate=$(awk -F= '$1 == "windloop.signing_certificate_sha256" { print $2 }' gradle.properties)
+    certificate_report=$("$build_tools/apksigner" verify --print-certs "$signed")
+    actual_certificate=$(awk '/certificate SHA-256 digest:/ { print $NF }' <<< "$certificate_report")
+    if [[ "$actual_certificate" != "$expected_certificate" || -z "$expected_certificate" ]]; then
+        echo "Tagged Windloop releases must use the official signing certificate." >&2
+        exit 1
+    fi
+fi
 "$build_tools/zipalign" -c -P 16 4 "$signed"
 
 analyzer="$ANDROID_HOME/cmdline-tools/19.0/bin/apkanalyzer"

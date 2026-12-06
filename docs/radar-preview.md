@@ -12,18 +12,20 @@ In Codex Cloud, use a checkout of the [`beta` branch](https://github.com/jshermi
 
 - `bash scripts/codex-android.sh --setup-only` provisions the pinned Java and Android SDK toolchain and checks Gradle availability. Dependencies and toolchain downloads require network access on a fresh environment.
 - `bash scripts/check-radar-preview.sh` checks formatting and shell script syntax, parses the workflow YAML when PyYAML is available, and compiles Kotlin for Standard and Freenet.
-- `bash scripts/package-radar-preview.sh` builds and verifies a signed Standard APK at `app/build/outputs/apk/basic/release/windloop-weather-beta.apk`. The local test key stays in the Android tool directory for subsequent builds.
+- `bash scripts/package-radar-preview.sh` builds and verifies a Standard APK at `app/build/outputs/apk/basic/release/weather-fork-beta.apk`. The local test signing key stays in the Android tool directory for subsequent builds.
 
 Enable the tracked pre-push hook in each clone with `git config --local core.hooksPath .githooks`. It checks a clean checkout of the beta commit being pushed. GitHub Actions packages and signs the beta and verifies that the APK includes the Radar tile labels and both toolbar layouts. The workflow checks live tile delivery separately because it depends on external services. [Beta workflow](https://github.com/jsherminator18/windloop-weather/actions/workflows/radar-preview.yml)
 
-To build a development APK on GitHub, open **Actions → Windloop Weather APK → Run workflow**. The manual run builds the latest `beta` commit and uploads the APK as an Actions artifact. A push to `beta` without a release tag does not start an APK build.
+To build a development APK on GitHub, open **Actions → Windloop Weather APK → Run workflow**. The manual run uses generic branding and uploads the APK as an Actions artifact. It builds the selected branch in a fork and the latest `beta` commit in Windloop. A push to `beta` without a release tag does not start an APK build.
 
 ## Configure your fork
 
-- Set `app.application_id.stable` and `app.application_id.beta` in `gradle.properties` to two distinct Android package IDs you control. Set `brand_name` and the launcher icons in `app/src/res_fork_stable` and `app/src/res_fork_beta`.
+- Fork builds use Breezy's generic **No Name Weather** name and icon. To customize them, set `brand_name` and the launcher icons in `app/src/res_fork`. Set `app.application_id.stable` and `app.application_id.beta` in `gradle.properties` to two distinct Android package IDs you control before publishing.
 - The workflow uses the repository it runs in for the source page, release page, and in-app update checks. Tagged builds check their own release channel. Local builds and manual workflow builds leave automatic app update checks disabled.
 - Set `app.source_code_link`, `app.releases_link`, `app.install_instructions_link`, or `app.privacy_policy_link` in `gradle.properties` to override the links shown in the app. By default, the workflow links to the source branch, GitHub Releases, this guide, and `PRIVACY.md` in your fork. For local builds, add the links you need in `gradle.properties`.
 - Add your own signing secrets to your fork before publishing a tagged APK. The workflow uses the app's configured name in the release title.
+
+Only tagged builds from the Windloop repository select Windloop branding in Actions, and they must be signed with the official Windloop certificate. To preview that branding in a local debug build, run `APP_BRANDING=windloop bash scripts/codex-android.sh :app:assembleBasicDebug`. Set `WINDLOOP_CHANNEL=stable` to preview the stable icon and name.
 
 ## Publish a release
 
