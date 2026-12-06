@@ -19,6 +19,8 @@ package org.breezyweather.domain.settings
 import android.content.Context
 import android.os.Build
 import breezyweather.domain.source.SourceFeature
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.common.bus.EventBus
@@ -79,6 +81,7 @@ class SettingsManager private constructor(
 
         const val DEFAULT_TODAY_FORECAST_TIME = "07:00"
         const val DEFAULT_TOMORROW_FORECAST_TIME = "21:00"
+        private const val RADAR_PALETTE_KEY = "radar_palette"
     }
 
     private val config = ConfigStore(context)
@@ -314,6 +317,14 @@ class SettingsManager private constructor(
             notifySettingsChanged()
         }
         get() = config.getString("radar_source", null) ?: BuildConfig.DEFAULT_RADAR_SOURCE
+
+    private val _radarPalette = MutableStateFlow(config.getString(RADAR_PALETTE_KEY, null))
+    val radarPalette = _radarPalette.asStateFlow()
+
+    fun setRadarPalette(palette: String) {
+        config.edit().putString(RADAR_PALETTE_KEY, palette).apply()
+        _radarPalette.value = palette
+    }
 
     // unit.
     var temperatureUnit: TemperatureUnit?

@@ -39,8 +39,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.breezyweather.R
 import org.breezyweather.common.extensions.formatPercent
+import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.radar.RadarUiState
 import org.breezyweather.ui.settings.preference.composables.ListPreferenceViewWithCard
@@ -60,11 +62,11 @@ internal fun RadarTile(
     val selectedInfo = radarInfo[selectedType]
     val timeline = rememberRadarTimeline(selectedInfo?.url.orEmpty(), radarUiState.location?.formattedId, selectedType)
     val colorSchemes = selectedInfo?.colorSchemes.orEmpty()
-    var selectedColorScheme by remember(selectedInfo) {
-        mutableStateOf(selectedInfo?.preferredRadarPalette())
-    }
     var opacity by remember { mutableFloatStateOf(0.8f) }
     val context = LocalContext.current
+    val settings = remember(context) { SettingsManager.getInstance(context) }
+    val savedPalette by settings.radarPalette.collectAsStateWithLifecycle()
+    val selectedColorScheme = selectedInfo?.preferredRadarPalette(savedPalette)
 
     Column(modifier = modifier.fillMaxSize()) {
         if (radarInfo.size > 1 && selectedType != null) {
@@ -122,15 +124,13 @@ internal fun RadarTile(
                                 summary = { _, value ->
                                     colorSchemes.firstOrNull { it.replacePath == value }?.name.orEmpty()
                                 },
-                                selectedKey = selectedColorScheme!!,
+                                selectedKey = selectedColorScheme,
                                 valueArray = colorSchemes.map { value -> value.replacePath }.toTypedArray(),
                                 nameArray = colorSchemes.map { value -> value.name }.toTypedArray(),
                                 withState = false,
                                 isFirst = true,
                                 isLast = true,
-                                onValueChanged = { newValue ->
-                                    selectedColorScheme = newValue
-                                }
+                                onValueChanged = settings::setRadarPalette
                             )
                         }
                     }

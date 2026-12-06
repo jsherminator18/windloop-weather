@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.radar.model.RadarInfo
@@ -70,6 +71,7 @@ import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.extensions.isDarkMode
 import org.breezyweather.common.source.RadarTileSource
 import org.breezyweather.common.utils.helpers.IntentHelper
+import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.main.MainActivity
 import org.breezyweather.ui.radar.components.RadarTilePreview
 import org.breezyweather.ui.radar.components.RadarTimeline
@@ -145,6 +147,8 @@ private fun RadarCard(
     openRadar: () -> Unit,
 ) {
     val context = LocalContext.current
+    val settings = remember(context) { SettingsManager.getInstance(context) }
+    val savedPalette by settings.radarPalette.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val openLabel = stringResource(R.string.action_open_radar)
     val canLoad by rememberUpdatedState(attached && !scrolling)
@@ -194,7 +198,7 @@ private fun RadarCard(
                 RadarTilePreview(
                     location = location,
                     timeline = timeline,
-                    palette = radar?.preferredRadarPalette(),
+                    palette = radar?.preferredRadarPalette(savedPalette),
                     isLightTheme = isLightTheme,
                     modifier = Modifier.matchParentSize(),
                     active = attached && !scrolling

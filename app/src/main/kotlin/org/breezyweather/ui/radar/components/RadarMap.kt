@@ -69,9 +69,10 @@ private const val MAP_STARTUP_TIMEOUT_MILLIS = 5_000L
 private const val PLAYBACK_START_BUFFER_MILLIS = 1_500L
 internal const val PLAYBACK_FRAME_MILLIS = 650L
 
-internal fun RadarInfo.preferredRadarPalette(): String? {
+internal fun RadarInfo.preferredRadarPalette(savedPalette: String?): String? {
     val palettes = colorSchemes.orEmpty()
-    return palettes.firstOrNull { it.name.equals("NEXRAD Level III", ignoreCase = true) }?.replacePath
+    return palettes.firstOrNull { it.replacePath == savedPalette }?.replacePath
+        ?: palettes.firstOrNull { it.name.equals("NEXRAD Level III", ignoreCase = true) }?.replacePath
         ?: palettes.firstOrNull {
             it.replacePath != "255" &&
                 !it.name.contains("grayscale", ignoreCase = true) &&
