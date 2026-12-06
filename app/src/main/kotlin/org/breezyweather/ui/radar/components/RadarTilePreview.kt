@@ -129,7 +129,7 @@ internal fun RadarTilePreview(
                             val image = try {
                                 withTimeoutOrNull(SNAPSHOT_TIMEOUT_MILLIS) {
                                     snapshotter.value.capture(renderSize) {
-                                        cameraPosition = CameraPosition(center = center, zoom = 7.5)
+                                        cameraPosition = CameraPosition(center = center, zoom = RADAR_MAP_INITIAL_ZOOM)
                                         this.density = renderDensity
                                         layoutDirection = direction
                                     }
