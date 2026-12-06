@@ -309,6 +309,7 @@ fun BreezyLineChart(
         ),
         model = remember(layerModel) { CartesianChartModel(layerModel) },
         modifier = modifier
+            .detailsChartEndPadding()
             .height(max(LINE_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
         scrollState = rememberVicoScrollState(scrollEnabled = false)
     )
