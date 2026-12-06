@@ -74,7 +74,14 @@ internal fun DayForecastBackground(day: Daily, scrollOffset: Int) {
         ThemeManager.getInstance(context).weatherThemeDelegate.getWeatherView(context)
     }
     val weatherKind = if (settings.mainScreenBackgroundEnabled) {
-        WeatherViewController.getBackgroundKind(context, day.overviewCondition?.weatherCode)
+        val condition = day.overviewCondition
+        WeatherViewController.getBackgroundKind(
+            context,
+            condition?.weatherCode,
+            condition?.weatherText,
+            day.cloudCover?.average,
+            daytime = condition != null && condition === day.day
+        )
     } else {
         WeatherView.WEATHER_KIND_NULL
     }

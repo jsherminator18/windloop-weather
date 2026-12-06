@@ -428,12 +428,16 @@ class HomeFragment : MainModuleFragment() {
 
     internal fun updateWeatherBackground(location: Location? = viewModel.getValidLocation(previewOffset.value)) {
         val context = requireContext()
+        val daytime = WeatherViewController.isDaylight(location)
         val backgroundKind = if (SettingsManager.getInstance(context).mainScreenBackgroundEnabled) {
-            WeatherViewController.getBackgroundKind(context, location?.weather?.current?.weatherCode)
+            val current = location?.weather?.current
+            WeatherViewController.getBackgroundKind(
+                context, current?.weatherCode, current?.weatherText, current?.cloudCover, daytime
+            )
         } else {
             WeatherView.WEATHER_KIND_NULL
         }
-        weatherView.setWeather(backgroundKind, WeatherViewController.isDaylight(location), context.isDarkMode)
+        weatherView.setWeather(backgroundKind, daytime, context.isDarkMode)
     }
 
     private fun setRefreshing(isRefreshing: Boolean) {
