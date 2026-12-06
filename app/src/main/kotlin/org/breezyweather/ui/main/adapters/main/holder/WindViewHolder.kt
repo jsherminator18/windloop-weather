@@ -55,7 +55,7 @@ class WindViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         val day = forecastDay
         val wind = if (day != null) {
             listOfNotNull(day.day?.wind, day.night?.wind)
-                .filter { it.isValid }
+                .filter { it.speed != null }
                 .maxByOrNull { it.speed?.inCentimetersPerSecond ?: Double.NEGATIVE_INFINITY }
         } else {
             location.weather?.current?.wind
