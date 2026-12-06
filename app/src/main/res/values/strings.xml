@@ -56,8 +56,12 @@
     <string name="forecast_precipitation_amount">Amount</string>
     <string name="forecast_precipitation_chance">Chance</string>
     <string name="chart_no_daily_data">No data available for this day.</string>
-    <string name="chart_no_hourly_data">No hourly data available.</string>
-    <string name="chart_not_enough_hourly_data">Not enough hourly data available to display a chart for this day.</string>
+    <string name="forecast_reading_unavailable">Unavailable</string>
+    <string name="forecast_hourly_chart_unavailable">Hourly chart unavailable</string>
+    <string name="forecast_pollen_unavailable">No pollen forecast for this day</string>
+    <string name="forecast_sun_moon_unavailable">No Sun &amp; Moon details for this day</string>
+    <string name="chart_no_hourly_data">No hourly readings for this day.</string>
+    <string name="chart_not_enough_hourly_data">Only one hourly reading is available.</string>
     <string name="chart_average">Average</string>
     <string name="chart_maximum_value">Maximum value</string>
     <!-- Conditions -->

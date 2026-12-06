@@ -38,7 +38,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import breezyweather.domain.location.model.Location
@@ -100,11 +99,7 @@ fun DetailsSunMoon(
                 twilight?.let { DailyTwilight(location, it) }
                 moonPhase?.let { DailyMoonPhase(it) }
                 if (sun == null && moon == null && twilight == null && moonPhase == null) {
-                    Text(
-                        text = stringResource(R.string.chart_no_daily_data),
-                        fontStyle = FontStyle.Italic,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    DetailsUnavailable(stringResource(R.string.forecast_sun_moon_unavailable))
                 }
             }
         }

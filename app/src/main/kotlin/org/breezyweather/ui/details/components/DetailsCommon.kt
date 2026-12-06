@@ -70,7 +70,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
@@ -156,36 +155,26 @@ fun DetailsItem(
 }
 
 @Composable
-fun UnavailableChart(
-    size: Int,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
+internal fun DetailsUnavailable(title: String, supportingText: String? = null) {
+    val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = dimensionResource(R.dimen.small_margin))
+            .padding(vertical = dimensionResource(R.dimen.small_margin))
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clearAndSetSemantics {} // Chart is not read by screen readers, so just ignore the info message
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_about),
-                contentDescription = null
-            )
-            Text(
-                text = if (size == 0) {
-                    stringResource(R.string.chart_no_hourly_data)
-                } else {
-                    stringResource(R.string.chart_not_enough_hourly_data)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        Icon(
+            painter = painterResource(R.drawable.ic_about),
+            contentDescription = null,
+            tint = secondaryColor,
+            modifier = Modifier.size(20.dp)
+        )
+        Column {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            if (supportingText != null) {
+                Text(supportingText, style = MaterialTheme.typography.bodyMedium, color = secondaryColor)
+            }
         }
     }
 }
@@ -393,7 +382,12 @@ internal fun DetailsChart(sampleCount: Int, chart: @Composable () -> Unit) {
     if (sampleCount >= DetailScreen.CHART_MIN_COUNT) {
         chart()
     } else {
-        UnavailableChart(sampleCount)
+        DetailsUnavailable(
+            title = stringResource(R.string.forecast_hourly_chart_unavailable),
+            supportingText = stringResource(
+                if (sampleCount == 0) R.string.chart_no_hourly_data else R.string.chart_not_enough_hourly_data
+            )
+        )
     }
 }
 
