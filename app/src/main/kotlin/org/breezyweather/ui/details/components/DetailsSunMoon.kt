@@ -56,7 +56,7 @@ import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.toCalendarWithTimeZone
 import org.breezyweather.common.extensions.toDate
 import org.breezyweather.common.extensions.toTimezoneSpecificHour
-import org.breezyweather.domain.weather.model.getDescription
+import org.breezyweather.domain.weather.model.getMoonPhaseDescription
 import org.breezyweather.ui.common.charts.compose.EphemerisChart
 import org.breezyweather.ui.common.widgets.astro.MoonPhaseView
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.MaterialWeatherThemeDelegate
@@ -190,7 +190,9 @@ private fun MoonDetails(location: Location, today: Daily) {
     val moonrise = moon?.riseEvent(today.date)
     val moonset = moon?.setDate
     val phaseAngle = today.moonPhase?.angle
-    val phaseName = today.moonPhase?.getDescription(context)
+    val phaseName = remember(context, today.date, phaseAngle, location.timeZone) {
+        today.getMoonPhaseDescription(context, location)
+    }
 
     if (phaseName == null && moonrise == null && moonset == null) {
         DetailsUnavailable(stringResource(R.string.ephemeris_moon_unavailable))

@@ -51,8 +51,8 @@ import org.breezyweather.common.utils.ColorUtils
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.ConfigStore
-import org.breezyweather.domain.weather.model.getDescription
 import org.breezyweather.domain.weather.model.getIndex
+import org.breezyweather.domain.weather.model.getMoonPhaseDescription
 import org.breezyweather.domain.weather.model.getName
 import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.domain.weather.model.getSummary
@@ -596,11 +596,15 @@ abstract class AbstractRemoteViewsPresenter {
                         context,
                         context.is12Hour
                     ) ?: context.getString(R.string.null_data_text)
-                ).replace(
-                    "$" + i + "mp$",
-                    weather.dailyForecastStartingToday.getOrNull(i)?.moonPhase?.getDescription(context)
-                        ?: context.getString(R.string.null_data_text)
                 )
+                val moonPhaseToken = "$" + i + "mp$"
+                if (moonPhaseToken in subtitle) {
+                    subtitle = subtitle.replace(
+                        moonPhaseToken,
+                        weather.dailyForecastStartingToday.getOrNull(i)?.getMoonPhaseDescription(context, location)
+                            ?: context.getString(R.string.null_data_text)
+                    )
+                }
             }
             return subtitle
         }
