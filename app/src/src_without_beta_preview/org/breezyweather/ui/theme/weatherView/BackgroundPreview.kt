@@ -28,4 +28,4 @@ internal fun LazyListScope.backgroundPreviewPreference() = Unit
 
 @Composable
 @Suppress("UNUSED_PARAMETER")
-internal fun BackgroundPreviewPreference(card: Boolean = false, onValueChanged: () -> Unit = {}) = Unit
+internal fun BackgroundPreviewPreference(onValueChanged: () -> Unit) = Unit
