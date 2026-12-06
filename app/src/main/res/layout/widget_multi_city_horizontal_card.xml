@@ -33,7 +33,7 @@
                 android:text="@string/widget_ellipsis"
                 android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_title_text"
-                tools:text="Quayaquil" />
+                tools:text="Lincoln" />
 
             <ImageView
                 android:id="@+id/widget_multi_city_horizontal_icon_1"
@@ -42,6 +42,7 @@
                 android:layout_marginStart="@dimen/widget_edge_inset"
                 android:layout_marginEnd="@dimen/widget_edge_inset"
                 android:src="@drawable/weather_clear_day"
+                tools:src="@drawable/weather_partly_cloudy_day"
                 tools:ignore="ContentDescription,RtlHardcoded" />
 
             <TextView
@@ -49,7 +50,7 @@
                 android:text="@string/widget_ellipsis"
                 android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_content_text"
-                tools:text="9°/1°" />
+                tools:text="23°/15°" />
 
         </LinearLayout>
 
@@ -67,7 +68,7 @@
                 android:text="@string/widget_ellipsis"
                 android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_title_text"
-                tools:text="Quayaquil" />
+                tools:text="Oslo" />
 
             <ImageView
                 android:id="@+id/widget_multi_city_horizontal_icon_2"
@@ -76,6 +77,7 @@
                 android:layout_marginStart="@dimen/widget_edge_inset"
                 android:layout_marginEnd="@dimen/widget_edge_inset"
                 android:src="@drawable/weather_clear_day"
+                tools:src="@drawable/weather_cloudy"
                 tools:ignore="ContentDescription,RtlHardcoded" />
 
             <TextView
@@ -83,7 +85,7 @@
                 android:text="@string/widget_ellipsis"
                 android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_content_text"
-                tools:text="9°/1°" />
+                tools:text="8°/3°" />
 
         </LinearLayout>
 
@@ -101,7 +103,7 @@
                 android:text="@string/widget_ellipsis"
                 android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_title_text"
-                tools:text="Quayaquil" />
+                tools:text="Sydney" />
 
             <ImageView
                 android:id="@+id/widget_multi_city_horizontal_icon_3"
@@ -110,6 +112,7 @@
                 android:layout_marginStart="@dimen/widget_edge_inset"
                 android:layout_marginEnd="@dimen/widget_edge_inset"
                 android:src="@drawable/weather_clear_day"
+                tools:src="@drawable/weather_clear_day"
                 tools:ignore="ContentDescription,RtlHardcoded" />
 
             <TextView
@@ -117,7 +120,7 @@
                 android:text="@string/widget_ellipsis"
                 android:layout_margin="@dimen/widget_edge_inset"
                 style="@style/widget_content_text"
-                tools:text="9°/1°" />
+                tools:text="27°/20°" />
 
         </LinearLayout>
 

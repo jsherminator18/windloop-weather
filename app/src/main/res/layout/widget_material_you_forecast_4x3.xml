@@ -63,7 +63,7 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textStyle="bold"
                     tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    tools:text="27°" />
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_nightTemperature_1"
@@ -76,7 +76,7 @@
                     android:alpha="0.66"
                     android:textColor="?android:attr/textColorSecondary"
                     tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    tools:text="16°" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_nightIcon_1"
@@ -106,7 +106,7 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textStyle="bold"
                     tools:ignore="RtlHardcoded"
-                    tools:text="Today" />
+                    tools:text="Tue" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_dayIcon_2"
@@ -126,7 +126,7 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textStyle="bold"
                     tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    tools:text="25°" />
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_nightTemperature_2"
@@ -139,7 +139,7 @@
                     android:alpha="0.66"
                     android:textColor="?android:attr/textColorSecondary"
                     tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    tools:text="14°" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_nightIcon_2"
@@ -169,7 +169,7 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textStyle="bold"
                     tools:ignore="RtlHardcoded"
-                    tools:text="Today" />
+                    tools:text="Wed" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_dayIcon_3"
@@ -189,7 +189,7 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textStyle="bold"
                     tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    tools:text="21°" />
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_nightTemperature_3"
@@ -202,7 +202,7 @@
                     android:alpha="0.66"
                     android:textColor="?android:attr/textColorSecondary"
                     tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    tools:text="15°" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_nightIcon_3"
@@ -232,7 +232,7 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textStyle="bold"
                     tools:ignore="RtlHardcoded"
-                    tools:text="Today" />
+                    tools:text="Thu" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_dayIcon_4"
@@ -252,7 +252,7 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textStyle="bold"
                     tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    tools:text="23°" />
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_nightTemperature_4"
@@ -265,7 +265,7 @@
                     android:alpha="0.66"
                     android:textColor="?android:attr/textColorSecondary"
                     tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    tools:text="17°" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_nightIcon_4"
@@ -295,7 +295,7 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textStyle="bold"
                     tools:ignore="RtlHardcoded"
-                    tools:text="Today" />
+                    tools:text="Fri" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_dayIcon_5"
@@ -315,7 +315,7 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textStyle="bold"
                     tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    tools:text="26°" />
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_nightTemperature_5"
@@ -328,7 +328,7 @@
                     android:alpha="0.66"
                     android:textColor="?android:attr/textColorSecondary"
                     tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    tools:text="18°" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_nightIcon_5"
@@ -381,7 +381,7 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textStyle="bold"
                 tools:ignore="RtlHardcoded"
-                tools:text="9:00" />
+                tools:text="9 AM" />
 
             <ImageView
                 android:id="@+id/widget_material_you_forecast_hourlyIcon_1"
@@ -424,7 +424,7 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textStyle="bold"
                 tools:ignore="RtlHardcoded"
-                tools:text="9:00" />
+                tools:text="10 AM" />
 
             <ImageView
                 android:id="@+id/widget_material_you_forecast_hourlyIcon_2"
@@ -445,7 +445,7 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textStyle="bold"
                 tools:ignore="RtlHardcoded"
-                tools:text="19°" />
+                tools:text="21°" />
 
         </LinearLayout>
 
@@ -467,7 +467,7 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textStyle="bold"
                 tools:ignore="RtlHardcoded"
-                tools:text="9:00" />
+                tools:text="11 AM" />
 
             <ImageView
                 android:id="@+id/widget_material_you_forecast_hourlyIcon_3"
@@ -488,7 +488,7 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textStyle="bold"
                 tools:ignore="RtlHardcoded"
-                tools:text="19°" />
+                tools:text="23°" />
 
         </LinearLayout>
 
@@ -510,7 +510,7 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textStyle="bold"
                 tools:ignore="RtlHardcoded"
-                tools:text="9:00" />
+                tools:text="12 PM" />
 
             <ImageView
                 android:id="@+id/widget_material_you_forecast_hourlyIcon_4"
@@ -531,7 +531,7 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textStyle="bold"
                 tools:ignore="RtlHardcoded"
-                tools:text="19°" />
+                tools:text="25°" />
 
         </LinearLayout>
 
@@ -553,7 +553,7 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textStyle="bold"
                 tools:ignore="RtlHardcoded"
-                tools:text="9:00" />
+                tools:text="1 PM" />
 
             <ImageView
                 android:id="@+id/widget_material_you_forecast_hourlyIcon_5"
@@ -574,7 +574,7 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textStyle="bold"
                 tools:ignore="RtlHardcoded"
-                tools:text="19°" />
+                tools:text="26°" />
 
         </LinearLayout>
 
@@ -668,7 +668,7 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:includeFontPadding="false"
                     style="@style/widget_subtitle_text"
-                    tools:text="19°"
+                    tools:text="16°"
                     tools:ignore="RtlHardcoded" />
 
             </LinearLayout>

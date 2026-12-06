@@ -1,8 +1,10 @@
 @file:Suppress("ChromeOsAbiSupport")
 
 import breezy.buildlogic.Config
+import breezy.buildlogic.WidgetPickerPreviewsTask
 import breezy.buildlogic.getCommitCount
 import breezy.buildlogic.getGitSha
+import breezy.buildlogic.pickerPreviewLayouts
 import breezy.buildlogic.registerLocalesConfigTask
 import com.android.build.api.dsl.ApplicationExtension
 import groovy.json.JsonOutput
@@ -477,6 +479,21 @@ configure<ApplicationExtension> {
             isIncludeAndroidResources = true
             unitTests.isReturnDefaultValues = true
         }
+    }
+}
+
+val generateWidgetPickerPreviews = tasks.register<WidgetPickerPreviewsTask>("generateWidgetPickerPreviews") {
+    widgetLayouts.from(pickerPreviewLayouts.values.map { layout.projectDirectory.file("src/main/res/layout/$it.xml") })
+    trendSample.set(layout.projectDirectory.file("src/main/widget-previews/trend.xml"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/widgetPickerPreviews"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.res?.addGeneratedSourceDirectory(
+            generateWidgetPickerPreviews,
+            WidgetPickerPreviewsTask::outputDirectory
+        )
     }
 }
 

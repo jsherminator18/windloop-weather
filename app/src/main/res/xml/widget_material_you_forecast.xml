@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:previewLayout="@layout/widget_picker_preview_material_you_forecast"
     android:initialLayout="@layout/widget_init"
     android:minWidth="290dp"
     android:minHeight="180dp"
