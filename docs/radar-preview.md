@@ -18,6 +18,13 @@ Enable the tracked pre-push hook in each clone with `git config --local core.hoo
 
 To build a development APK on GitHub, open **Actions → Windloop Weather APK → Run workflow**. The manual run builds the latest `beta` commit and uploads the APK as an Actions artifact. A push to `beta` without a release tag does not start an APK build.
 
+## Configure your fork
+
+- Set `app.application_id.stable` and `app.application_id.beta` in `gradle.properties` to two distinct Android package IDs you control. Set `brand_name` and the launcher icons in `app/src/res_fork_stable` and `app/src/res_fork_beta`.
+- The workflow uses the repository it runs in for the source page, release page, and in-app update checks. Tagged builds check their own release channel. Local builds and manual workflow builds leave automatic app update checks disabled.
+- Set `app.source_code_link`, `app.releases_link`, `app.install_instructions_link`, or `app.privacy_policy_link` in `gradle.properties` to override the links shown in the app. By default, the workflow links to the source branch, GitHub Releases, this guide, and `PRIVACY.md` in your fork. For local builds, add the links you need in `gradle.properties`.
+- Add your own signing secrets to your fork before publishing a tagged APK. The workflow uses the app's configured name in the release title.
+
 ## Publish a release
 
 Use a permanent PKCS#12 signing key with the alias `windloop`. Store its base64-encoded keystore in the repository Actions secret `WINDLOOP_KEYSTORE_BASE64` and its password in `WINDLOOP_KEYSTORE_PASSWORD`. Keep a separate secure backup of the keystore and password. [Repository Actions secrets](https://github.com/jsherminator18/windloop-weather/settings/secrets/actions)

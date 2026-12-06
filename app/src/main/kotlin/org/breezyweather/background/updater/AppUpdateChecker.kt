@@ -83,6 +83,3 @@ class AppUpdateChecker @Inject constructor(
         }
     }
 }
-
-val RELEASE_URL =
-    "https://github.com/${BuildConfig.GITHUB_ORG}/${BuildConfig.GITHUB_REPO}/releases/tag/v${BuildConfig.VERSION_NAME}"

@@ -16,6 +16,7 @@ jobs:
     outputs:
       asset: ${{ steps.channel.outputs.asset }}
       channel: ${{ steps.channel.outputs.channel }}
+      app_label: ${{ steps.package.outputs.app_label }}
       version_name: ${{ steps.package.outputs.version_name }}
     steps:
       - name: Check out the source
@@ -29,14 +30,17 @@ jobs:
         id: channel
         run: |
           channel=beta
+          branch=beta
           asset=windloop-weather-beta
+          tag_prefix=
           version_code=
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             case "$GITHUB_REF_NAME" in
-              windloop-beta-*) version_code=${GITHUB_REF_NAME#windloop-beta-}; branch=beta ;;
-              windloop-v*) version_code=${GITHUB_REF_NAME#windloop-v}; branch=main; channel=stable; asset=windloop-weather ;;
+              windloop-beta-*) tag_prefix=windloop-beta- ;;
+              windloop-v*) tag_prefix=windloop-v; branch=main; channel=stable; asset=windloop-weather ;;
               *) exit 1 ;;
             esac
+            version_code=${GITHUB_REF_NAME#"$tag_prefix"}
             if [[ ! "$version_code" =~ ^[1-9][0-9]{0,9}$ ]]; then
               echo "A release tag must end in a numeric Android version code."
               exit 1
@@ -47,6 +51,8 @@ jobs:
           echo "WINDLOOP_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
           echo "asset=$asset" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "tag_prefix=$tag_prefix" >> "$GITHUB_OUTPUT"
 
       - name: Set toolchain and cache paths
         run: |
@@ -61,6 +67,10 @@ jobs:
       - name: Package and verify the APK
         id: package
         env:
+          APP_BUILD_REPOSITORY: ${{ github.repository }}
+          APP_BUILD_REF: ${{ steps.channel.outputs.branch }}
+          APP_UPDATE_TAG_PREFIX: ${{ steps.channel.outputs.tag_prefix }}
+          APP_RELEASE_ASSET: ${{ steps.channel.outputs.asset }}.apk
           WINDLOOP_NWS_CONTACT: >-
             ${{ github.repository == 'jsherminator18/windloop-weather' &&
             github.event_name == 'push' && github.ref_type == 'tag' &&
@@ -144,5 +154,6 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
           RELEASE_CHANNEL: ${{ needs.build.outputs.channel }}
           RELEASE_ASSET: ${{ needs.build.outputs.asset }}.apk
+          RELEASE_APP_LABEL: ${{ needs.build.outputs.app_label }}
           RELEASE_VERSION: ${{ needs.build.outputs.version_name }}
         run: bash scripts/publish-windloop-release.sh

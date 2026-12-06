@@ -51,7 +51,7 @@ class GetApplicationRelease @Inject constructor(
         }
 
         val release = if (arguments.windloopChannel.isNotEmpty()) {
-            service.latestWindloop(
+            service.latestTagged(
                 arguments.org,
                 arguments.repository,
                 arguments.windloopChannel,
