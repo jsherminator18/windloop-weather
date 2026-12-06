@@ -189,10 +189,10 @@ class BreezyWeather : Application(), Configuration.Provider {
                         !BuildConfig.GITHUB_ORG.contains("breezy", ignoreCase = true) &&
                             !BuildConfig.GITHUB_RELEASE_PREFIX.contains("breezy", ignoreCase = true) &&
                             !BuildConfig.GITHUB_REPO.contains("breezy", ignoreCase = true)
-                    ) ||
+                        ) ||
                         isSignedByBreezy ||
                         debugMode
-                )
+                    )
             }
 
     /*

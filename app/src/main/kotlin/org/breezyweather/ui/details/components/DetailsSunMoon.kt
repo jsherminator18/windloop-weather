@@ -134,9 +134,12 @@ private fun SunDetails(location: Location, today: Daily) {
         }
         else -> {
             AstroTimes(
-                location, today.date,
-                stringResource(R.string.ephemeris_sunrise), sun?.riseEvent(today.date),
-                stringResource(R.string.ephemeris_sunset), sun?.setDate
+                location,
+                today.date,
+                stringResource(R.string.ephemeris_sunrise),
+                sun?.riseEvent(today.date),
+                stringResource(R.string.ephemeris_sunset),
+                sun?.setDate
             )
             sun?.takeIf { it.isValid }?.duration?.let {
                 Text(
@@ -152,9 +155,12 @@ private fun SunDetails(location: Location, today: Daily) {
     }
     if (dawn != null || dusk != null) {
         AstroTimes(
-            location, today.date,
-            stringResource(R.string.ephemeris_dawn), dawn,
-            stringResource(R.string.ephemeris_dusk), dusk,
+            location,
+            today.date,
+            stringResource(R.string.ephemeris_dawn),
+            dawn,
+            stringResource(R.string.ephemeris_dusk),
+            dusk,
             compact = true
         )
     }
@@ -197,9 +203,12 @@ private fun MoonDetails(location: Location, today: Daily) {
         Text(stringResource(R.string.ephemeris_moon_always_up), style = MaterialTheme.typography.bodyMedium)
     } else {
         AstroTimes(
-            location, today.date,
-            stringResource(R.string.ephemeris_moonrise), moonrise,
-            stringResource(R.string.ephemeris_moonset), moonset
+            location,
+            today.date,
+            stringResource(R.string.ephemeris_moonrise),
+            moonrise,
+            stringResource(R.string.ephemeris_moonset),
+            moonset
         )
     }
 }

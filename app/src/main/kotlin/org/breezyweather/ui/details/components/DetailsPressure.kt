@@ -33,9 +33,6 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
-import java.util.Date
-import kotlin.math.max
-import kotlin.math.min
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -55,6 +52,9 @@ import org.breezyweather.unit.pressure.Pressure.Companion.hectopascals
 import org.breezyweather.unit.pressure.Pressure.Companion.pascals
 import org.breezyweather.unit.pressure.PressureUnit
 import org.breezyweather.unit.pressure.toPressure
+import java.util.Date
+import kotlin.math.max
+import kotlin.math.min
 
 @Composable
 fun DetailsPressure(

@@ -58,7 +58,9 @@ internal class LibreWxrColorTable private constructor(
             if (rainRows.withIndex().any { (index, row) ->
                     row.size != names.size + 1 || row[0].toIntOrNull() != FIRST_DBZ + index
                 }
-            ) return null
+            ) {
+                return null
+            }
             return LibreWxrColorTable(names, rainRows)
         }
     }

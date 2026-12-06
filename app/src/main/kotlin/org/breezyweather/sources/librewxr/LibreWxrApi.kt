@@ -16,10 +16,10 @@
 
 package org.breezyweather.sources.librewxr
 
-import org.breezyweather.sources.librewxr.json.LibreWxrWeatherMapsResult
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import okhttp3.ResponseBody
+import org.breezyweather.sources.librewxr.json.LibreWxrWeatherMapsResult
 import retrofit2.http.GET
 import retrofit2.http.Streaming
 import retrofit2.http.Url

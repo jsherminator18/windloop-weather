@@ -174,9 +174,13 @@ internal fun AppUpdatesSettingsScreen(
                                             }
                                         }
                                         is GetApplicationRelease.Result.NoNewUpdate ->
-                                            SnackbarHelper.showSnackbar(context.getString(R.string.about_no_new_updates))
+                                            SnackbarHelper.showSnackbar(
+                                                context.getString(R.string.about_no_new_updates)
+                                            )
                                         is GetApplicationRelease.Result.OsTooOld ->
-                                            SnackbarHelper.showSnackbar(context.getString(R.string.about_update_check_eol))
+                                            SnackbarHelper.showSnackbar(
+                                                context.getString(R.string.about_update_check_eol)
+                                            )
                                         else -> Unit
                                     }
                                 } catch (exception: CancellationException) {

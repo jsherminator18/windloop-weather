@@ -132,7 +132,10 @@ fun WeatherSourcesSettingsScreen(
     val openMeteo = sourceManager.getWeatherSource(OpenMeteoService.ID) as? OpenMeteoService
     val usesOpenMeteo = overrideLocation?.let { location ->
         val forecast = sourceManager.resolvePreferredWeatherSource(
-            location, SourceFeature.FORECAST, globalForecast, forecastOverride
+            location,
+            SourceFeature.FORECAST,
+            globalForecast,
+            forecastOverride
         )
         forecast == OpenMeteoService.ID ||
             listOf(SourceFeature.CURRENT, SourceFeature.MINUTELY).any { feature ->

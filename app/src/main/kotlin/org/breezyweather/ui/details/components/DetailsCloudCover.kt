@@ -36,9 +36,6 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
-import java.util.Date
-import kotlin.time.Duration
-import kotlin.time.DurationUnit
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -57,6 +54,9 @@ import org.breezyweather.ui.common.charts.compose.BreezyLineChart
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.ratio.Ratio
 import org.breezyweather.unit.ratio.Ratio.Companion.percent
+import java.util.Date
+import kotlin.time.Duration
+import kotlin.time.DurationUnit
 
 @Composable
 fun DetailsCloudCover(

@@ -432,7 +432,11 @@ class HomeFragment : MainModuleFragment() {
         val backgroundKind = if (SettingsManager.getInstance(context).mainScreenBackgroundEnabled) {
             val current = location?.weather?.current
             WeatherViewController.getBackgroundKind(
-                context, current?.weatherCode, current?.weatherText, current?.cloudCover, daytime
+                context,
+                current?.weatherCode,
+                current?.weatherText,
+                current?.cloudCover,
+                daytime
             )
         } else {
             WeatherView.WEATHER_KIND_NULL

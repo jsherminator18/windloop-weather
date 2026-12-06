@@ -76,9 +76,11 @@ configure<ApplicationExtension> {
             Config.isBreezy -> "org.breezyweather"
             windloopBrand -> providers.gradleProperty("windloop.application_id.$windloopChannel").get()
             else -> providers.gradleProperty("app.application_id.$windloopChannel").get().also { id ->
-                require(listOf("stable", "beta").none {
-                    id == providers.gradleProperty("windloop.application_id.$it").get()
-                }) { "Choose a fork application ID different from the official Windloop package IDs" }
+                require(
+                    listOf("stable", "beta").none {
+                        id == providers.gradleProperty("windloop.application_id.$it").get()
+                    }
+                ) { "Choose a fork application ID different from the official Windloop package IDs" }
             }
         }
         versionCode = windloopVersionCode ?: 60204

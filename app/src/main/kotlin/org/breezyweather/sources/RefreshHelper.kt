@@ -418,9 +418,13 @@ class RefreshHelper @Inject constructor(
         return (location.isUsable && settings.needsLocationAddressRefresh(location.formattedId)) ||
             !location.hasSameWeatherSources(location.withWeatherSources(sourceManager, settings)) ||
             (
-                OpenMeteoService.ID in listOf(location.forecastSource, location.currentSource, location.minutelySource) &&
+                OpenMeteoService.ID in listOf(
+                    location.forecastSource,
+                    location.currentSource,
+                    location.minutelySource
+                ) &&
                     openMeteo?.needsWeatherModelRefresh(settings, location) == true
-            )
+                )
     }
 
     /**

@@ -222,7 +222,9 @@ class OpenMeteoService @Inject constructor(
             )
 
             val settings = SettingsManager.getInstance(context)
-            val weatherModels = weatherModelOverride(settings, location).ifEmpty { listOf(defaultWeatherModel(settings)) }
+            val weatherModels = weatherModelOverride(settings, location).ifEmpty {
+                listOf(defaultWeatherModel(settings))
+            }
 
             mForecastApi.getWeather(
                 location.latitude,
