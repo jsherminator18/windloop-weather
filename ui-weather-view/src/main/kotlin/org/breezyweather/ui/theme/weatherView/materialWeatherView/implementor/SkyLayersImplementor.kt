@@ -18,6 +18,7 @@ package org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor
 
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
@@ -34,7 +35,7 @@ internal class SkyLayersImplementor(
 ) : WeatherAnimationImplementor() {
     enum class Kind(val driftPeriodMillis: Long) {
         FOG(17_000L),
-        HAZE(21_000L),
+        HAZE(12_000L),
         OVERCAST(19_000L)
     }
 
@@ -56,8 +57,9 @@ internal class SkyLayersImplementor(
             Layer(-0.23f, 0.56f, 1.61f, 0.88f, 83, -0.14f, -0.019f)
         )
         Kind.HAZE -> listOf(
-            Layer(-0.52f, 0.09f, 1.30f, 0.49f, 70, 0.10f, 0.043f),
-            Layer(-0.24f, 0.24f, 1.62f, 0.80f, 73, -0.12f, -0.046f)
+            Layer(-0.28f, 0.095f, 0.71f, 0.25f, 129, 0.24f, 0.018f),
+            Layer(0.30f, 0.19f, 1.25f, 0.34f, 146, -0.29f, -0.025f),
+            Layer(-0.09f, 0.27f, 0.88f, 0.43f, 110, 0.21f, 0.016f)
         )
         Kind.OVERCAST -> listOf(
             Layer(-0.61f, -0.14f, 0.97f, 0.32f, 59, 0.14f, 0.020f),
@@ -69,28 +71,40 @@ internal class SkyLayersImplementor(
     }
     private val layerColor = when (kind) {
         Kind.FOG -> if (lightSky) 0xFFDCE9FF.toInt() else 0xFFACC9DE.toInt()
-        Kind.HAZE -> if (lightSky) 0xFFE6B478.toInt() else 0xFFD2A46F.toInt()
+        Kind.HAZE -> if (lightSky) 0xFFFFF0D8.toInt() else 0xFFCBB1AF.toInt()
         Kind.OVERCAST -> if (lightSky) 0xFF8499AC.toInt() else 0xFF95A9BD.toInt()
     }
     private val layerPaints = layers.map { layer ->
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = layerColor
-            if (kind != Kind.OVERCAST) {
-                // Feather the horizontal bands with a gradient. This needs no blur or offscreen layer.
-                val transparent = layerColor and 0x00FFFFFF
-                shader = LinearGradient(
+            val transparent = layerColor and 0x00FFFFFF
+            shader = when (kind) {
+                Kind.FOG -> LinearGradient(
                     0f, layer.top, 0f, layer.bottom,
                     intArrayOf(transparent, layerColor, transparent),
                     floatArrayOf(0f, 0.52f, 1f),
                     Shader.TileMode.CLAMP
                 )
+                Kind.HAZE -> RadialGradient(
+                    0f, 0f, 1f,
+                    intArrayOf(layerColor, layerColor, transparent),
+                    floatArrayOf(0f, 0.28f, 1f),
+                    Shader.TileMode.CLAMP
+                ).apply {
+                    // Soften the ends as well as the edges of each wisp.
+                    setLocalMatrix(Matrix().apply {
+                        setScale((layer.right - layer.left) / 2f, (layer.bottom - layer.top) / 2f)
+                        postTranslate((layer.left + layer.right) / 2f, (layer.top + layer.bottom) / 2f)
+                    })
+                }
+                Kind.OVERCAST -> null
             }
         }
     }
     private val glowPaint = if (kind == Kind.HAZE) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            val glowColor = if (lightSky) 0xFFFFEDD1.toInt() else 0xFFDBA56D.toInt()
-            shader = RadialGradient(0.73f, 0.14f, 0.58f, glowColor, glowColor and 0x00FFFFFF, Shader.TileMode.CLAMP)
+            val glowColor = if (lightSky) 0xFFFFF2D6.toInt() else 0xFFEDC9BE.toInt()
+            shader = RadialGradient(0.71f, 0.13f, 0.36f, glowColor, glowColor and 0x00FFFFFF, Shader.TileMode.CLAMP)
         }
     } else {
         null
@@ -121,8 +135,8 @@ internal class SkyLayersImplementor(
 
         canvas.withScale(canvasSizes[0].toFloat(), canvasSizes[1].toFloat()) {
             glowPaint?.let { paint ->
-                paint.alpha = ((108 + 22 * horizontalDrift) * opacity).toInt()
-                withTranslation(0.14f * horizontalDrift, 0.08f * verticalDrift) {
+                paint.alpha = (154 * opacity).toInt()
+                withTranslation(0.10f * verticalDrift, 0.025f * horizontalDrift) {
                     drawRect(-0.2f, -0.2f, 1.2f, 1.2f, paint)
                 }
             }
