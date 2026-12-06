@@ -57,39 +57,52 @@ internal class DetailsOverscrollEffect(
 
         // Pull back to the edge before scrolling in the opposite direction.
         val unwind = if (delta.y * offset < 0f) {
-            minOf(abs(delta.y), abs(offset)) * delta.y.sign
+            minOf(abs(delta.y), abs(offset) / PULL_FACTOR) * delta.y.sign
         } else {
             0f
         }
-        offset += unwind
+        val distance = (abs(offset) - abs(unwind) * PULL_FACTOR).coerceAtLeast(0f)
+        offset = distance * offset.sign
         val scrollDelta = delta - Offset(0f, unwind)
         val consumed = performScroll(scrollDelta)
         val remainder = scrollDelta.y - consumed.y
         if (remainder != 0f) {
-            offset = (offset + remainder * 0.25f).coerceIn(-maxOffset, maxOffset)
+            val room = maxOffset - abs(offset)
+            val pull = abs(remainder) * PULL_FACTOR
+            // Increase resistance as the list moves away from its resting position.
+            offset += remainder.sign * room * (pull / (maxOffset + pull))
         }
-        return Offset(consumed.x, unwind + consumed.y + remainder)
+        return Offset(consumed.x, delta.y)
     }
 
     override suspend fun applyToFling(
         velocity: Velocity,
         performFling: suspend (Velocity) -> Velocity,
     ) {
-        val remainingY = try {
-            velocity.y - performFling(velocity).y
-        } finally {
-            // If a new drag interrupts the fling, it takes over the current offset.
-            release?.cancel()
-        }
+        release?.cancel()
+        val remainingY = velocity.y - performFling(velocity).y
         if (offset == 0f && remainingY == 0f) return
+        // An existing pull settles directly. A fling into the edge gets a small nudge.
+        val releaseVelocity = if (offset == 0f) {
+            (remainingY * 0.15f).coerceIn(-maxOffset * 16f, maxOffset * 16f)
+        } else {
+            0f
+        }
         release = scope.launch {
             animate(
                 initialValue = offset,
                 targetValue = 0f,
-                initialVelocity = (remainingY * 0.15f).coerceIn(-maxOffset * 12f, maxOffset * 12f),
-                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
-            ) { value, _ -> offset = value.coerceIn(-maxOffset, maxOffset) }
+                initialVelocity = releaseVelocity,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) { value, _ -> offset = value }
             offset = 0f
         }
+    }
+
+    private companion object {
+        const val PULL_FACTOR = 0.4f
     }
 }
