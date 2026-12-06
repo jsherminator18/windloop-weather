@@ -125,7 +125,7 @@ class HomeFragment : MainModuleFragment() {
     override fun onResume() {
         super.onResume()
         applyWeatherDisplaySettings()
-        updateWeatherBackground(viewModel.getValidLocation(previewOffset.value))
+        updateWeatherBackground()
         weatherView.setDrawable(!isHidden)
     }
 
@@ -426,7 +426,7 @@ class HomeFragment : MainModuleFragment() {
         )
     }
 
-    private fun updateWeatherBackground(location: Location?) {
+    internal fun updateWeatherBackground(location: Location? = viewModel.getValidLocation(previewOffset.value)) {
         val context = requireContext()
         val backgroundKind = if (SettingsManager.getInstance(context).mainScreenBackgroundEnabled) {
             WeatherViewController.getBackgroundKind(context, location?.weather?.current?.weatherCode)
