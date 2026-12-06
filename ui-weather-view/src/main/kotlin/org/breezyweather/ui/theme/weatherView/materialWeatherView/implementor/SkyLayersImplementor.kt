@@ -32,7 +32,11 @@ internal class SkyLayersImplementor(
     private val animate: Boolean,
     lightSky: Boolean,
 ) : WeatherAnimationImplementor() {
-    enum class Kind { FOG, HAZE, OVERCAST }
+    enum class Kind(val driftPeriodMillis: Long) {
+        FOG(17_000L),
+        HAZE(21_000L),
+        OVERCAST(19_000L)
+    }
 
     private data class Layer(
         val left: Float,
@@ -40,26 +44,27 @@ internal class SkyLayersImplementor(
         val right: Float,
         val bottom: Float,
         val opacity: Int,
-        val drift: Float,
+        val driftX: Float,
+        val driftY: Float,
     )
 
     private val layers = when (kind) {
         Kind.FOG -> listOf(
-            Layer(-0.43f, 0.22f, 1.22f, 0.45f, 70, 0.07f),
-            Layer(-0.18f, 0.32f, 1.53f, 0.56f, 90, -0.09f),
-            Layer(-0.55f, 0.43f, 1.17f, 0.71f, 106, 0.11f),
-            Layer(-0.23f, 0.56f, 1.61f, 0.88f, 83, -0.08f)
+            Layer(-0.43f, 0.18f, 1.22f, 0.40f, 78, 0.16f, 0.018f),
+            Layer(-0.18f, 0.29f, 1.53f, 0.52f, 98, -0.21f, -0.025f),
+            Layer(-0.55f, 0.41f, 1.17f, 0.68f, 106, 0.19f, 0.028f),
+            Layer(-0.23f, 0.56f, 1.61f, 0.88f, 83, -0.14f, -0.019f)
         )
         Kind.HAZE -> listOf(
-            Layer(-0.52f, 0.09f, 1.30f, 0.49f, 63, 0.024f),
-            Layer(-0.24f, 0.24f, 1.62f, 0.80f, 68, -0.018f)
+            Layer(-0.52f, 0.09f, 1.30f, 0.49f, 70, 0.10f, 0.043f),
+            Layer(-0.24f, 0.24f, 1.62f, 0.80f, 73, -0.12f, -0.046f)
         )
         Kind.OVERCAST -> listOf(
-            Layer(-0.61f, -0.14f, 0.97f, 0.32f, 59, 0.045f),
-            Layer(0.24f, -0.16f, 1.58f, 0.30f, 55, -0.032f),
-            Layer(-0.30f, -0.14f, 1.58f, 0.22f, 70, 0.031f),
-            Layer(-0.56f, 0.09f, 0.74f, 0.30f, 49, -0.052f),
-            Layer(0.28f, 0.12f, 1.52f, 0.33f, 45, 0.049f)
+            Layer(-0.61f, -0.14f, 0.97f, 0.32f, 59, 0.14f, 0.020f),
+            Layer(0.24f, -0.16f, 1.58f, 0.30f, 55, -0.11f, -0.024f),
+            Layer(-0.30f, -0.14f, 1.58f, 0.22f, 70, 0.10f, 0.019f),
+            Layer(-0.56f, 0.09f, 0.74f, 0.30f, 49, -0.16f, -0.028f),
+            Layer(0.28f, 0.12f, 1.52f, 0.33f, 45, 0.14f, 0.024f)
         )
     }
     private val layerColor = when (kind) {
@@ -90,12 +95,13 @@ internal class SkyLayersImplementor(
     } else {
         null
     }
+    private val driftPeriodMillis = kind.driftPeriodMillis
     private var elapsed = 0L
 
     override val preferredFrameRate: Int = FRAME_RATE_LOW
 
     override fun updateData(canvasSizes: IntArray, interval: Long, rotation2D: Float, rotation3D: Float) {
-        if (animate) elapsed = (elapsed + interval) % DRIFT_PERIOD_MS
+        if (animate) elapsed = (elapsed + interval) % driftPeriodMillis
     }
 
     override fun draw(
@@ -107,20 +113,27 @@ internal class SkyLayersImplementor(
     ) {
         val opacity = (1f - scrollRate).coerceIn(0f, 1f)
         if (opacity == 0f || canvasSizes[0] <= 0 || canvasSizes[1] <= 0) return
-        val drift = sin(2 * Math.PI * elapsed / DRIFT_PERIOD_MS).toFloat()
+        val phase = 2 * Math.PI * elapsed / driftPeriodMillis
+        val horizontalDrift = sin(phase).toFloat()
+        val verticalDrift = sin(phase + VERTICAL_PHASE_OFFSET).toFloat() - sin(VERTICAL_PHASE_OFFSET).toFloat()
         val tiltX = 0.035f * sin(Math.toRadians(rotation2D.toDouble())).toFloat()
         val tiltY = -0.023f * sin(Math.toRadians(rotation3D.toDouble())).toFloat()
 
         canvas.withScale(canvasSizes[0].toFloat(), canvasSizes[1].toFloat()) {
             glowPaint?.let { paint ->
-                paint.alpha = (96 * opacity).toInt()
-                drawRect(0f, 0f, 1f, 1f, paint)
+                paint.alpha = ((108 + 22 * horizontalDrift) * opacity).toInt()
+                withTranslation(0.14f * horizontalDrift, 0.08f * verticalDrift) {
+                    drawRect(-0.2f, -0.2f, 1.2f, 1.2f, paint)
+                }
             }
             for (index in layers.indices) {
                 val layer = layers[index]
                 val paint = layerPaints[index]
                 paint.alpha = (layer.opacity * opacity).toInt()
-                withTranslation(tiltX + layer.drift * drift, tiltY) {
+                withTranslation(
+                    tiltX + layer.driftX * horizontalDrift,
+                    tiltY + layer.driftY * verticalDrift
+                ) {
                     drawOval(layer.left, layer.top, layer.right, layer.bottom, paint)
                 }
             }
@@ -128,6 +141,6 @@ internal class SkyLayersImplementor(
     }
 
     private companion object {
-        const val DRIFT_PERIOD_MS = 48_000L
+        const val VERTICAL_PHASE_OFFSET = 0.55
     }
 }
