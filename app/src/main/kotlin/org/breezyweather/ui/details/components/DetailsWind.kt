@@ -146,10 +146,18 @@ fun DetailsWind(
     val context = LocalContext.current
     val selection = selectedTime
     val selectedWind = selection?.let(mappedValues::get)
+    val canShowChart = mappedValues.size >= DetailScreen.CHART_MIN_COUNT
 
     DetailsChartList(modifier) {
         item {
             DetailsChartCard {
+                val peakGustReading = gustPeak?.takeIf { selectedWind == null }?.let { peak ->
+                    stringResource(
+                        R.string.forecast_wind_peak_gust_reading,
+                        peak.wind!!.gusts!!.formatMeasure(context, unitWidth = UnitWidth.SHORT),
+                        peak.date.getFormattedTime(location, context, context.is12Hour)
+                    )
+                }
                 when {
                     selection != null && selectedWind != null -> {
                         val time = selection.toDate().getFormattedTime(location, context, context.is12Hour)
@@ -170,21 +178,15 @@ fun DetailsWind(
                         }.joinToString(stringResource(R.string.dot_separator)).ifBlank { null }
                         DetailsReading(time, reading, details)
                     }
-                    gustPeak != null -> DetailsReading(
-                        stringResource(
-                            R.string.forecast_wind_peak_gust_time,
-                            gustPeak.date.getFormattedTime(location, context, context.is12Hour)
-                        ),
-                        gustPeak.wind!!.gusts!!.formatMeasure(context, unitWidth = UnitWidth.SHORT)
-                    )
                     speedPeak != null -> DetailsReading(
                         stringResource(
                             R.string.forecast_wind_peak_speed_time,
                             speedPeak.date.getFormattedTime(location, context, context.is12Hour)
                         ),
-                        speedPeak.wind!!.speed!!.formatMeasure(context, unitWidth = UnitWidth.SHORT)
+                        speedPeak.wind!!.speed!!.formatMeasure(context, unitWidth = UnitWidth.SHORT),
+                        peakGustReading
                     )
-                    mappedValues.size >= DetailScreen.CHART_MIN_COUNT -> {
+                    canShowChart -> {
                         // Boundary samples can make a chart even when no hour falls inside this day.
                         val dailySpeed = (daily.day?.wind?.speed ?: daily.night?.wind?.speed)
                         DetailsReading(
@@ -194,9 +196,17 @@ fun DetailsWind(
                                 context,
                                 unitWidth = UnitWidth.SHORT
                             )
-                                ?: stringResource(R.string.chart_no_daily_data)
+                                ?: stringResource(R.string.chart_no_daily_data),
+                            peakGustReading
                         )
                     }
+                    gustPeak != null -> DetailsReading(
+                        stringResource(
+                            R.string.forecast_wind_peak_gust_time,
+                            gustPeak.date.getFormattedTime(location, context, context.is12Hour)
+                        ),
+                        gustPeak.wind!!.gusts!!.formatMeasure(context, unitWidth = UnitWidth.SHORT)
+                    )
                     daily.day?.wind != null || daily.night?.wind != null -> WindSummary(
                         daily.day?.wind,
                         daily.night?.wind
