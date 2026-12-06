@@ -46,13 +46,27 @@ internal class DetailsOverscrollEffect(
 
     override val isInProgress: Boolean get() = offset != 0f
     private var release: Job? = null
+    private var flingInProgress = false
+    private var flingHitEdge = false
 
     override fun applyToScroll(
         delta: Offset,
         source: NestedScrollSource,
         performScroll: (Offset) -> Offset,
     ): Offset {
-        if (source != NestedScrollSource.UserInput || delta.y == 0f) return performScroll(delta)
+        if (delta.y == 0f) return performScroll(delta)
+        if (source != NestedScrollSource.UserInput) {
+            val consumed = performScroll(delta)
+            val remainder = delta.y - consumed.y
+            if (flingInProgress && !flingHitEdge && abs(remainder) > 0.5f) {
+                flingHitEdge = true
+                // Show the edge response on impact, before nested fling handling finishes.
+                offset = remainder.sign * (abs(remainder) * PULL_FACTOR)
+                    .coerceIn(maxOffset * 0.08f, maxOffset * 0.34f)
+                settle()
+            }
+            return consumed
+        }
         release?.cancel()
 
         // Pull back to the edge before scrolling in the opposite direction.
@@ -80,22 +94,29 @@ internal class DetailsOverscrollEffect(
         performFling: suspend (Velocity) -> Velocity,
     ) {
         release?.cancel()
-        val remainingY = velocity.y - performFling(velocity).y
-        if (offset == 0f && remainingY == 0f) return
-        // An existing pull settles directly. A fling into the edge gets a small nudge.
-        val releaseVelocity = if (offset == 0f) {
-            (remainingY * 0.15f).coerceIn(-maxOffset * 16f, maxOffset * 16f)
-        } else {
-            0f
+        flingHitEdge = offset != 0f
+        if (flingHitEdge) settle()
+        flingInProgress = true
+        try {
+            val remainingY = velocity.y - performFling(velocity).y
+            if (!flingHitEdge && remainingY != 0f) {
+                // Handle a fling that starts at the boundary and has no scroll frame.
+                offset = remainingY.sign * (abs(remainingY) * 0.014f).coerceAtMost(maxOffset * 0.34f)
+                settle()
+            }
+        } finally {
+            flingInProgress = false
         }
+    }
+
+    private fun settle() {
         release = scope.launch {
             animate(
                 initialValue = offset,
                 targetValue = 0f,
-                initialVelocity = releaseVelocity,
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow
+                    stiffness = Spring.StiffnessMedium
                 )
             ) { value, _ -> offset = value }
             offset = 0f
