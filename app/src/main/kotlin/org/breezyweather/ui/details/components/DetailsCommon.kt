@@ -339,7 +339,7 @@ internal fun DetailsChartList(
 ) {
     val spacing = dimensionResource(R.dimen.small_margin)
     val scope = rememberCoroutineScope()
-    val limit = with(LocalDensity.current) { 32.dp.toPx() }
+    val limit = with(LocalDensity.current) { 24.dp.toPx() }
     val effect = remember(scope, limit) { DetailsOverscrollEffect(scope, limit) }
         .takeUnless { LocalContext.current.isMotionReduced }
     LazyColumn(
