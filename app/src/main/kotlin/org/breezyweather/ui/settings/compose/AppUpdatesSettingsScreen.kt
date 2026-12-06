@@ -18,6 +18,7 @@ package org.breezyweather.ui.settings.compose
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,7 +85,7 @@ internal fun AppUpdatesSettingsScreen(
     val betaUpdaterEnabled = BetaAppUpdate.enabled
     var updateChecksEnabled by remember(settings) { mutableStateOf(settings.isAppUpdateCheckEnabled) }
     var notificationsEnabled by remember(settings) { mutableStateOf(settings.isAppUpdateNotificationEnabled) }
-    var availableRelease by remember(settings) { mutableStateOf(settings.availableAppUpdateLink) }
+    var availableRelease by remember(settings) { mutableStateOf(settings.availableAppUpdate) }
     var savedInstall by remember(context) { mutableStateOf(BetaAppUpdateReceiver.pendingStatus(context)) }
     val liveInstall by BetaAppUpdateReceiver.latestStatus.collectAsState()
     val pendingInstall = (liveInstall ?: savedInstall)?.takeIf {
@@ -92,8 +93,11 @@ internal fun AppUpdatesSettingsScreen(
             BetaAppUpdate.isNewVersion(it.first)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        availableRelease = settings.availableAppUpdateLink
+        availableRelease = settings.availableAppUpdate
         savedInstall = BetaAppUpdateReceiver.pendingStatus(context)
+    }
+    LaunchedEffect(liveInstall) {
+        availableRelease = settings.availableAppUpdate
     }
     var checking by remember { mutableStateOf(false) }
     var showReleaseLink by rememberSaveable { mutableStateOf(false) }
@@ -112,9 +116,10 @@ internal fun AppUpdatesSettingsScreen(
             paddingValues = paddings.plus(PaddingValues(horizontal = dimensionResource(R.dimen.normal_margin)))
         ) {
             clickablePreferenceItem(R.string.about_check_for_app_updates) { id ->
-                val releaseLink = availableRelease
-                val version = pendingInstall?.first
-                    ?: releaseLink?.substringAfterLast('/')?.let(BetaAppUpdate::versionCode)
+                val release = availableRelease
+                val releaseLink = release?.link
+                val releaseCode = releaseLink?.substringAfterLast('/')?.let(BetaAppUpdate::versionCode)
+                val version = pendingInstall?.first ?: releaseCode
                 val updateAvailable = version != null || releaseLink != null
                 val status = pendingInstall?.second
                 val busy = status == BetaAppUpdateStatus.Downloading || status == BetaAppUpdateStatus.Installing
@@ -129,9 +134,13 @@ internal fun AppUpdatesSettingsScreen(
                         else -> if (releaseLink != null && version == null) R.string.beta_update_open_release else null
                     }
                 }
+                val versionLabel = release?.versionLabel?.takeIf { version == releaseCode }
+                val summary = listOfNotNull(versionLabel, summaryId?.let { stringResource(it) })
+                    .joinToString(stringResource(R.string.dot_separator))
+                    .ifEmpty { null }
                 PreferenceViewWithCard(
-                    titleId = if (updateAvailable) R.string.beta_update_install else id,
-                    summaryId = summaryId,
+                    title = stringResource(if (updateAvailable) R.string.beta_update_install else id),
+                    summary = summary,
                     iconId = R.drawable.ic_sync,
                     enabled = !checking && !busy,
                     isFirst = true,
@@ -145,7 +154,25 @@ internal fun AppUpdatesSettingsScreen(
                             checking = true
                             scope.launch {
                                 try {
-                                    when (checkForUpdate()) {
+                                    when (val result = checkForUpdate()) {
+                                        is GetApplicationRelease.Result.NewUpdate -> {
+                                            val code = BetaAppUpdate.versionCode(result.release)
+                                            val action = if (code != null) {
+                                                R.string.beta_update_install
+                                            } else {
+                                                R.string.action_download
+                                            }
+                                            SnackbarHelper.showSnackbar(
+                                                context.getString(R.string.notification_app_update_available),
+                                                context.getString(action)
+                                            ) {
+                                                if (code != null) {
+                                                    context.startActivity(BetaAppUpdate.activityIntent(context, code))
+                                                } else {
+                                                    uriHandler.openUri(result.release.releaseLink)
+                                                }
+                                            }
+                                        }
                                         is GetApplicationRelease.Result.NoNewUpdate ->
                                             SnackbarHelper.showSnackbar(context.getString(R.string.about_no_new_updates))
                                         is GetApplicationRelease.Result.OsTooOld ->
@@ -157,7 +184,7 @@ internal fun AppUpdatesSettingsScreen(
                                 } catch (exception: Exception) {
                                     exception.message?.let { SnackbarHelper.showSnackbar(it) }
                                 } finally {
-                                    availableRelease = settings.availableAppUpdateLink
+                                    availableRelease = settings.availableAppUpdate
                                     checking = false
                                 }
                             }

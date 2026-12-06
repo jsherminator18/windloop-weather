@@ -20,6 +20,7 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.breezyweather.background.updater.data.ReleaseService
 import org.breezyweather.background.updater.model.Release
+import org.breezyweather.domain.settings.AvailableAppUpdate
 import org.breezyweather.domain.settings.SettingsManager
 import java.util.Date
 import javax.inject.Inject
@@ -49,31 +50,22 @@ class GetApplicationRelease @Inject constructor(
             return Result.NoNewUpdate
         }
 
-        if (arguments.windloopChannel.isNotEmpty()) {
-            val release = service.latestWindloop(
+        val release = if (arguments.windloopChannel.isNotEmpty()) {
+            service.latestWindloop(
                 arguments.org,
                 arguments.repository,
                 arguments.windloopChannel,
                 arguments.versionCode
             )
-            settings.availableAppUpdateLink = release?.releaseLink
-            settings.appUpdateCheckLastTimestamp = now
-            return release?.let { Result.NewUpdate(it) } ?: Result.NoNewUpdate
+        } else {
+            service.latest(arguments.org, arguments.repository).takeIf {
+                isNewVersion(arguments.versionName, it.version)
+            }
         }
 
-        val release = service.latest(arguments.org, arguments.repository)
-
-        // Check if latest version is different from current version
-        val isNewVersion = isNewVersion(
-            arguments.versionName,
-            release.version
-        )
-        settings.availableAppUpdateLink = release.releaseLink.takeIf { isNewVersion }
+        settings.availableAppUpdate = release?.let { AvailableAppUpdate(it.releaseLink, it.versionLabel) }
         settings.appUpdateCheckLastTimestamp = now
-        return when {
-            isNewVersion -> Result.NewUpdate(release)
-            else -> Result.NoNewUpdate
-        }
+        return release?.let { Result.NewUpdate(it) } ?: Result.NoNewUpdate
     }
 
     private fun isNewVersion(

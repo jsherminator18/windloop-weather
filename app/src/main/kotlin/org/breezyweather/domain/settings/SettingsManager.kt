@@ -39,6 +39,8 @@ import org.breezyweather.unit.temperature.TemperatureUnit
 
 class SettingsChangedMessage
 
+internal data class AvailableAppUpdate(val link: String, val versionLabel: String?)
+
 class SettingsManager private constructor(
     context: Context,
 ) {
@@ -100,15 +102,17 @@ class SettingsManager private constructor(
         }
         get() = config.getBoolean("app_update_notification_switch", isAppUpdateCheckEnabled)
 
-    var availableAppUpdateLink: String?
+    internal var availableAppUpdate: AvailableAppUpdate?
         set(value) {
             config.edit()
                 .putInt("app_update_checked_version", BuildConfig.VERSION_CODE)
-                .putString("app_update_available_link", value)
+                .putString("app_update_available_link", value?.link)
+                .putString("app_update_available_version_label", value?.versionLabel)
                 .apply()
         }
         get() = config.getString("app_update_available_link", null)
             .takeIf { config.getInt("app_update_checked_version", -1) == BuildConfig.VERSION_CODE }
+            ?.let { AvailableAppUpdate(it, config.getString("app_update_available_version_label", null)) }
 
     var pendingBetaAppUpdate: String?
         set(value) {
