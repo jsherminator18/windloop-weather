@@ -59,13 +59,11 @@ class DayWidgetConfigActivity : AbstractWidgetConfigActivity() {
     }
     override fun initView() {
         super.initView()
-        mViewTypeContainer?.visibility = View.VISIBLE
         mCardStyleContainer?.visibility = View.VISIBLE
         mCardAlphaContainer?.visibility = View.VISIBLE
         mHideSubtitleContainer?.visibility = View.VISIBLE
         mSubtitleDataContainer?.visibility = View.VISIBLE
         mTextColorContainer?.visibility = View.VISIBLE
-        mTextSizeContainer?.visibility = View.VISIBLE
     }
 
     override fun updateWidgetView() {
@@ -85,11 +83,10 @@ class DayWidgetConfigActivity : AbstractWidgetConfigActivity() {
             return DayWidgetIMP.getRemoteViews(
                 this,
                 locationNow,
-                viewTypeValueNow,
                 cardStyleValueNow,
                 cardAlpha,
                 textColorValueNow,
-                textSize,
+                previewWidgetSize,
                 hideSubtitle,
                 subtitleDataValueNow,
                 locationNow?.let { location ->

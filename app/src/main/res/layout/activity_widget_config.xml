@@ -47,34 +47,6 @@
                 android:layout_height="wrap_content">
 
                 <RelativeLayout
-                    android:id="@+id/activity_widget_config_viewStyleContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <TextView
-                        android:id="@+id/activity_widget_config_viewStyleTitle"
-                        android:layout_centerVertical="true"
-                        android:layout_margin="@dimen/normal_margin"
-                        android:text="@string/widget_label_view_style"
-                        android:layout_alignParentStart="true"
-                        style="@style/content_text" />
-
-                    <androidx.appcompat.widget.AppCompatSpinner
-                        android:id="@+id/activity_widget_config_styleSpinner"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:spinnerMode="dropdown"
-                        android:layout_toEndOf="@id/activity_widget_config_viewStyleTitle"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:layout_marginStart="@dimen/normal_margin"
-                        android:layout_marginEnd="@dimen/normal_margin"
-                        android:theme="@style/spinner_item"
-                        tools:ignore="RtlHardcoded" />
-
-                </RelativeLayout>
-
-                <RelativeLayout
                     android:id="@+id/activity_widget_config_showCardContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
@@ -203,32 +175,6 @@
                         android:layout_marginStart="@dimen/normal_margin"
                         android:layout_marginEnd="@dimen/normal_margin"
                         android:theme="@style/spinner_item"
-                        tools:ignore="RtlHardcoded" />
-
-                </RelativeLayout>
-
-                <RelativeLayout
-                    android:id="@+id/activity_widget_config_textSizeContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <TextView
-                        android:id="@+id/activity_widget_config_textSizeTitle"
-                        android:layout_centerVertical="true"
-                        android:layout_margin="@dimen/normal_margin"
-                        android:text="@string/widget_label_text_size"
-                        android:layout_alignParentStart="true"
-                        style="@style/content_text" />
-
-                    <com.google.android.material.slider.Slider
-                        android:id="@+id/activity_widget_config_textSizeSlider"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_toEndOf="@id/activity_widget_config_textSizeTitle"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:layout_marginStart="@dimen/normal_margin"
-                        android:layout_marginEnd="@dimen/normal_margin"
                         tools:ignore="RtlHardcoded" />
 
                 </RelativeLayout>

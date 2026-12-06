@@ -58,38 +58,13 @@ class ClockDayVerticalWidgetConfigActivity : AbstractWidgetConfigActivity() {
         )
     }
 
-    override fun initData() {
-        super.initData()
-        val widgetStyles = resources.getStringArray(R.array.widget_styles)
-        val widgetStyleValues = resources.getStringArray(R.array.widget_style_values)
-        viewTypeValueNow = "rectangle"
-        viewTypes = arrayOf(
-            widgetStyles[0],
-            widgetStyles[1],
-            widgetStyles[2],
-            widgetStyles[3],
-            widgetStyles[6],
-            widgetStyles[8]
-        )
-        viewTypeValues = arrayOf(
-            widgetStyleValues[0],
-            widgetStyleValues[1],
-            widgetStyleValues[2],
-            widgetStyleValues[3],
-            widgetStyleValues[6],
-            widgetStyleValues[8]
-        )
-    }
-
     override fun initView() {
         super.initView()
-        mViewTypeContainer?.visibility = View.VISIBLE
         mCardStyleContainer?.visibility = View.VISIBLE
         mCardAlphaContainer?.visibility = View.VISIBLE
         mHideSubtitleContainer?.visibility = View.VISIBLE
         mSubtitleDataContainer?.visibility = View.VISIBLE
         mTextColorContainer?.visibility = View.VISIBLE
-        mTextSizeContainer?.visibility = View.VISIBLE
         mClockFontContainer?.visibility = View.VISIBLE
     }
 
@@ -110,11 +85,10 @@ class ClockDayVerticalWidgetConfigActivity : AbstractWidgetConfigActivity() {
             return ClockDayVerticalWidgetIMP.getRemoteViews(
                 this,
                 locationNow,
-                viewTypeValueNow,
                 cardStyleValueNow,
                 cardAlpha,
                 textColorValueNow,
-                textSize,
+                previewWidgetSize,
                 hideSubtitle,
                 subtitleDataValueNow,
                 clockFontValueNow,

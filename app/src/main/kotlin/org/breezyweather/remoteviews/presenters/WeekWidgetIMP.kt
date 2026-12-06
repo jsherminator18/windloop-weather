@@ -20,7 +20,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Color
-import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -35,10 +34,11 @@ import org.breezyweather.domain.weather.model.getWeek
 import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.remoteviews.Widgets
 import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetLayout
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
-import kotlin.math.roundToInt
 
 object WeekWidgetIMP : AbstractRemoteViewsPresenter() {
 
@@ -47,19 +47,18 @@ object WeekWidgetIMP : AbstractRemoteViewsPresenter() {
         location: Location?,
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_week_setting))
-        WidgetAppearance.updateWidgets(
+        WidgetAppearance.updateResizableWidgets(
             context,
             ComponentName(context, WidgetWeekProvider::class.java),
             config.appearance()
-        ) { appearance ->
+        ) { appearance, size ->
             getRemoteViews(
                 context,
                 location,
-                config.viewStyle,
                 appearance.background,
                 appearance.opacity,
                 appearance.textColor,
-                config.textSize
+                size
             )
         }
     }
@@ -67,12 +66,14 @@ object WeekWidgetIMP : AbstractRemoteViewsPresenter() {
     fun getRemoteViews(
         context: Context,
         location: Location?,
-        viewStyle: String?,
         cardStyle: String?,
         cardAlpha: Int,
         textColor: String?,
-        textSize: Int,
+        size: WidgetSize?,
     ): RemoteViews {
+        val fit = WidgetLayout.WEEK.fit(size, context.resources.configuration.fontScale)
+        val textSize = fit.textSize
+        val viewStyle = fit.viewStyle
         val color = WidgetColor(context, cardStyle!!, textColor!!, location?.isDaylight ?: true)
         val views = RemoteViews(
             context.packageName,
@@ -177,7 +178,7 @@ object WeekWidgetIMP : AbstractRemoteViewsPresenter() {
         }
 
         // set text size.
-        if (textSize != 100) {
+        run {
             val contentSize = context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
@@ -192,14 +193,6 @@ object WeekWidgetIMP : AbstractRemoteViewsPresenter() {
                 setTextViewTextSize(R.id.widget_week_temp_3, TypedValue.COMPLEX_UNIT_PX, contentSize)
                 setTextViewTextSize(R.id.widget_week_temp_4, TypedValue.COMPLEX_UNIT_PX, contentSize)
                 setTextViewTextSize(R.id.widget_week_temp_5, TypedValue.COMPLEX_UNIT_PX, contentSize)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // Introduced in Android 9, but remotable view method only since Android 12
-                    setInt(R.id.widget_week_temp_1, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_week_temp_2, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_week_temp_3, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_week_temp_4, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_week_temp_5, "setLineHeight", contentSize.roundToInt())
-                }
             }
         }
 

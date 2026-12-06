@@ -61,7 +61,6 @@
             android:shadowRadius="1"
             android:layout_marginStart="@dimen/small_margin"
             android:layout_marginEnd="@dimen/small_margin"
-            android:layout_marginTop="-12dp"
             style="@style/widget_content_text"
             tools:text="21°"
             tools:ignore="RtlHardcoded,SpUsage" />

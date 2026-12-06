@@ -20,7 +20,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Color
-import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -46,6 +45,8 @@ import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.domain.weather.model.getTrendTemperature
 import org.breezyweather.remoteviews.Widgets
 import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetLayout
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
@@ -63,24 +64,18 @@ object DayWidgetIMP : AbstractRemoteViewsPresenter() {
         pollenIndexSource: PollenIndexSource?,
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_day_setting))
-        val legacyAppearance = when (config.viewStyle) {
-            "pixel", "nano", "oreo", "oreo_google_sans", "temp" ->
-                config.appearance().copy(background = WidgetAppearance.TRANSPARENT)
-            else -> config.appearance()
-        }
-        WidgetAppearance.updateWidgets(
+        WidgetAppearance.updateResizableWidgets(
             context,
             ComponentName(context, WidgetDayProvider::class.java),
-            legacyAppearance
-        ) { appearance ->
+            config.appearance()
+        ) { appearance, size ->
             getRemoteViews(
                 context,
                 location,
-                config.viewStyle,
                 appearance.background,
                 appearance.opacity,
                 appearance.textColor,
-                config.textSize,
+                size,
                 config.hideSubtitle,
                 config.subtitleData,
                 pollenIndexSource
@@ -91,15 +86,17 @@ object DayWidgetIMP : AbstractRemoteViewsPresenter() {
     fun getRemoteViews(
         context: Context,
         location: Location?,
-        viewStyle: String?,
         cardStyle: String?,
         cardAlpha: Int,
         textColor: String?,
-        textSize: Int,
+        size: WidgetSize?,
         hideSubtitle: Boolean,
         subtitleData: String?,
         pollenIndexSource: PollenIndexSource?,
     ): RemoteViews {
+        val fit = WidgetLayout.DAY.fit(size, context.resources.configuration.fontScale)
+        val textSize = fit.textSize
+        val viewStyle = fit.viewStyle
         val settings = SettingsManager.getInstance(context)
         val temperatureUnit = settings.getTemperatureUnit(context)
         val minimalIcon = settings.isWidgetUsingMonochromeIcons
@@ -282,7 +279,7 @@ object DayWidgetIMP : AbstractRemoteViewsPresenter() {
                 color.applyTextColor(this, R.id.widget_day_time)
             }
         }
-        if (textSize != 100) {
+        run {
             val signSymbolSize = context.resources.getDimensionPixelSize(R.dimen.widget_current_weather_icon_size)
                 .toFloat()
                 .times(textSize)
@@ -305,19 +302,6 @@ object DayWidgetIMP : AbstractRemoteViewsPresenter() {
                     TypedValue.COMPLEX_UNIT_PX,
                     getTimeSize(context, viewStyle).times(textSize).div(100f)
                 )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // Introduced in Android 9, but remotable view method only since Android 12
-                    setInt(
-                        R.id.widget_day_title,
-                        "setLineHeight",
-                        getTitleSize(context, viewStyle).times(textSize).div(100f).roundToInt()
-                    )
-                    setInt(
-                        R.id.widget_day_subtitle,
-                        "setLineHeight",
-                        getSubtitleSize(context, viewStyle).times(textSize).div(100f).roundToInt()
-                    )
-                }
             }
         }
         views.setViewVisibility(R.id.widget_day_time, if (hideSubtitle) View.GONE else View.VISIBLE)

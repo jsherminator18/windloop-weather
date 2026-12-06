@@ -20,7 +20,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Color
-import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -39,11 +38,12 @@ import org.breezyweather.domain.weather.model.getWeek
 import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.remoteviews.Widgets
 import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetLayout
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
 import java.util.Date
-import kotlin.math.roundToInt
 
 object ClockDayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
 
@@ -52,18 +52,18 @@ object ClockDayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
         location: Location?,
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_clock_day_week_setting))
-        WidgetAppearance.updateWidgets(
+        WidgetAppearance.updateResizableWidgets(
             context,
             ComponentName(context, WidgetClockDayWeekProvider::class.java),
             config.appearance()
-        ) { appearance ->
+        ) { appearance, size ->
             getRemoteViews(
                 context,
                 location,
                 appearance.background,
                 appearance.opacity,
                 appearance.textColor,
-                config.textSize,
+                size,
                 config.clockFont,
                 config.hideAlternateCalendar
             )
@@ -76,10 +76,24 @@ object ClockDayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
         cardStyle: String?,
         cardAlpha: Int,
         textColor: String?,
-        textSize: Int,
+        size: WidgetSize?,
         clockFont: String?,
         hideAlternateCalendar: Boolean,
     ): RemoteViews {
+        val fit = WidgetLayout.CLOCK_WEEK.fit(size, context.resources.configuration.fontScale)
+        if (fit.compactHeight) {
+            return ClockDayHorizontalWidgetIMP.getRemoteViews(
+                context,
+                location,
+                cardStyle,
+                cardAlpha,
+                textColor,
+                size,
+                clockFont,
+                hideAlternateCalendar
+            )
+        }
+        val textSize = fit.textSize
         val color = WidgetColor(context, cardStyle!!, textColor!!, location?.isDaylight ?: true)
         val views = RemoteViews(
             context.packageName,
@@ -195,6 +209,9 @@ object ClockDayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
                 R.id.widget_clock_day_week_icon_5
             )
         )
+        val showExtraDays = if (fit.forecastColumns > 3) View.VISIBLE else View.GONE
+        views.setViewVisibility(R.id.widget_clock_day_week_column_4, showExtraDays)
+        views.setViewVisibility(R.id.widget_clock_day_week_column_5, showExtraDays)
         dailyIds.forEachIndexed { i, dailyId ->
             weather.dailyForecastStartingToday.getOrNull(i)?.let {
                 views.setTextViewText(
@@ -264,7 +281,7 @@ object ClockDayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
                 color.applyTextColor(this, R.id.widget_clock_day_week_temp_5)
             }
         }
-        if (textSize != 100) {
+        run {
             val clockSize = context.resources.getDimensionPixelSize(R.dimen.widget_current_weather_icon_size).toFloat()
                 .times(textSize)
                 .div(100f)
@@ -298,15 +315,6 @@ object ClockDayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
                 setTextViewTextSize(R.id.widget_clock_day_week_temp_3, TypedValue.COMPLEX_UNIT_PX, contentSize)
                 setTextViewTextSize(R.id.widget_clock_day_week_temp_4, TypedValue.COMPLEX_UNIT_PX, contentSize)
                 setTextViewTextSize(R.id.widget_clock_day_week_temp_5, TypedValue.COMPLEX_UNIT_PX, contentSize)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // Introduced in Android 9, but remotable view method only since Android 12
-                    setInt(R.id.widget_clock_day_week_subtitle, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_clock_day_week_temp_1, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_clock_day_week_temp_2, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_clock_day_week_temp_3, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_clock_day_week_temp_4, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_clock_day_week_temp_5, "setLineHeight", contentSize.roundToInt())
-                }
             }
         }
         if (color.showCard) {

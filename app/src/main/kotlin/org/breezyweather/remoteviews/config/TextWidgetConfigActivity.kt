@@ -64,7 +64,6 @@ class TextWidgetConfigActivity : AbstractWidgetConfigActivity() {
         mCardStyleContainer?.visibility = View.VISIBLE
         mCardAlphaContainer?.visibility = View.VISIBLE
         mTextColorContainer?.visibility = View.VISIBLE
-        mTextSizeContainer?.visibility = View.VISIBLE
         mAlignEndContainer?.visibility = View.VISIBLE
         mHideSubtitleContainer?.visibility = View.VISIBLE
         mHideSubtitleTitle?.text = getString(R.string.widget_label_hide_header)
@@ -91,7 +90,7 @@ class TextWidgetConfigActivity : AbstractWidgetConfigActivity() {
                 cardStyleValueNow,
                 cardAlpha,
                 textColorValueNow,
-                textSize,
+                previewWidgetSize,
                 alignEnd,
                 hideSubtitle,
                 subtitleDataValueNow,

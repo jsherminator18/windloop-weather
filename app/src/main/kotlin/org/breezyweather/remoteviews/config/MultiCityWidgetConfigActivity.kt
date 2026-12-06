@@ -61,7 +61,6 @@ class MultiCityWidgetConfigActivity : AbstractWidgetConfigActivity() {
         mCardStyleContainer?.visibility = View.VISIBLE
         mCardAlphaContainer?.visibility = View.VISIBLE
         mTextColorContainer?.visibility = View.VISIBLE
-        mTextSizeContainer?.visibility = View.VISIBLE
     }
 
     override fun updateWidgetView() {
@@ -76,7 +75,7 @@ class MultiCityWidgetConfigActivity : AbstractWidgetConfigActivity() {
                 cardStyleValueNow,
                 cardAlpha,
                 textColorValueNow,
-                textSize
+                previewWidgetSize
             )
         }
 

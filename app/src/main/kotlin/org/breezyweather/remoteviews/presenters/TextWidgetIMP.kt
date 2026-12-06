@@ -19,7 +19,6 @@ package org.breezyweather.remoteviews.presenters
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -42,11 +41,12 @@ import org.breezyweather.domain.weather.model.getName
 import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.remoteviews.Widgets
 import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetLayout
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.formatting.format
 import org.breezyweather.unit.temperature.TemperatureUnit
 import java.util.Date
-import kotlin.math.roundToInt
 
 object TextWidgetIMP : AbstractRemoteViewsPresenter() {
 
@@ -56,18 +56,18 @@ object TextWidgetIMP : AbstractRemoteViewsPresenter() {
         pollenIndexSource: PollenIndexSource?,
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_text_setting))
-        WidgetAppearance.updateWidgets(
+        WidgetAppearance.updateResizableWidgets(
             context,
             ComponentName(context, WidgetTextProvider::class.java),
             config.appearance()
-        ) { appearance ->
+        ) { appearance, size ->
             getRemoteViews(
                 context,
                 location,
                 appearance.background,
                 appearance.opacity,
                 appearance.textColor,
-                config.textSize,
+                size,
                 config.alignEnd,
                 config.hideSubtitle,
                 config.subtitleData,
@@ -82,12 +82,14 @@ object TextWidgetIMP : AbstractRemoteViewsPresenter() {
         cardStyle: String?,
         cardAlpha: Int,
         textColor: String?,
-        textSize: Int,
+        size: WidgetSize?,
         alignEnd: Boolean,
         hideHeader: Boolean,
         subtitleData: String?,
         pollenIndexSource: PollenIndexSource?,
     ): RemoteViews {
+        val fit = WidgetLayout.TEXT.fit(size, context.resources.configuration.fontScale)
+        val textSize = fit.textSize
         val views = RemoteViews(
             context.packageName,
             if (alignEnd) R.layout.widget_text_end else R.layout.widget_text
@@ -152,11 +154,14 @@ object TextWidgetIMP : AbstractRemoteViewsPresenter() {
             )
             color.applyTextColor(this, R.id.widget_text_subtitle)
         }
-        if (textSize != 100) {
+        run {
             val contentSize = context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
-            val temperatureSize = context.spToPx(48).times(textSize).div(100f)
+            val scaledTemperature = context.spToPx(48) * textSize / 100f
+            val temperatureSize = size?.heightPx?.takeIf { it > 0 }?.let { height ->
+                minOf(scaledTemperature, height * 0.8f)
+            } ?: scaledTemperature
             views.apply {
                 if (!hideHeader) {
                     setTextViewTextSize(R.id.widget_text_date, TypedValue.COMPLEX_UNIT_PX, contentSize)
@@ -164,11 +169,15 @@ object TextWidgetIMP : AbstractRemoteViewsPresenter() {
                     setTextViewTextSize(R.id.widget_text_temperature, TypedValue.COMPLEX_UNIT_PX, temperatureSize)
                 }
                 setTextViewTextSize(R.id.widget_text_subtitle, TypedValue.COMPLEX_UNIT_PX, contentSize)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // Introduced in Android 9, but remotable view method only since Android 12
-                    setInt(R.id.widget_text_subtitle, "setLineHeight", contentSize.roundToInt())
-                }
             }
+        }
+        if (!hideHeader) {
+            val supportingVisibility = if (fit.compactHeight) View.GONE else View.VISIBLE
+            views.setViewVisibility(R.id.widget_text_date, supportingVisibility)
+            views.setViewVisibility(R.id.widget_text_weather, supportingVisibility)
+            views.setViewVisibility(R.id.widget_text_subtitle, supportingVisibility)
+        } else {
+            views.setViewVisibility(R.id.widget_text_subtitle, View.VISIBLE)
         }
         setOnClickPendingIntent(context, views, location)
         return views

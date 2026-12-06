@@ -68,7 +68,6 @@ class ClockDayDetailsWidgetConfigActivity : AbstractWidgetConfigActivity() {
         mCardStyleContainer?.visibility = View.VISIBLE
         mCardAlphaContainer?.visibility = View.VISIBLE
         mTextColorContainer?.visibility = View.VISIBLE
-        mTextSizeContainer?.visibility = View.VISIBLE
         mClockFontContainer?.visibility = View.VISIBLE
         mHideAlternateCalendarContainer?.visibility = isHideAlternateCalendarContainerVisible
     }
@@ -85,7 +84,7 @@ class ClockDayDetailsWidgetConfigActivity : AbstractWidgetConfigActivity() {
                 cardStyleValueNow,
                 cardAlpha,
                 textColorValueNow,
-                textSize,
+                previewWidgetSize,
                 clockFontValueNow,
                 hideAlternateCalendar
             )

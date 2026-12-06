@@ -20,7 +20,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Color
-import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -46,6 +45,8 @@ import org.breezyweather.domain.weather.model.getWeek
 import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.remoteviews.Widgets
 import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetLayout
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
@@ -53,7 +54,6 @@ import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.formatting.format
 import org.breezyweather.unit.temperature.TemperatureUnit
 import java.util.Date
-import kotlin.math.roundToInt
 
 object DayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
 
@@ -63,19 +63,18 @@ object DayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
         pollenIndexSource: PollenIndexSource?,
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_day_week_setting))
-        WidgetAppearance.updateWidgets(
+        WidgetAppearance.updateResizableWidgets(
             context,
             ComponentName(context, WidgetDayWeekProvider::class.java),
             config.appearance()
-        ) { appearance ->
+        ) { appearance, size ->
             getRemoteViews(
                 context,
                 location,
-                config.viewStyle,
                 appearance.background,
                 appearance.opacity,
                 appearance.textColor,
-                config.textSize,
+                size,
                 config.hideSubtitle,
                 config.subtitleData,
                 pollenIndexSource
@@ -86,15 +85,22 @@ object DayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
     fun getRemoteViews(
         context: Context,
         location: Location?,
-        viewStyle: String?,
         cardStyle: String?,
         cardAlpha: Int,
         textColor: String?,
-        textSize: Int,
+        size: WidgetSize?,
         hideSubtitle: Boolean,
         subtitleData: String?,
         pollenIndexSource: PollenIndexSource?,
     ): RemoteViews {
+        val fit = WidgetLayout.DAY_WEEK.fit(size, context.resources.configuration.fontScale)
+        if (fit.compactHeight) {
+            return DayWidgetIMP.getRemoteViews(
+                context, location, cardStyle, cardAlpha, textColor, size, hideSubtitle, subtitleData, pollenIndexSource
+            )
+        }
+        val textSize = fit.textSize
+        val viewStyle = fit.viewStyle
         val provider = ResourcesProviderFactory.newInstance
         val settings = SettingsManager.getInstance(context)
         val temperatureUnit = settings.getTemperatureUnit(context)
@@ -125,6 +131,9 @@ object DayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
             arrayOf(R.id.widget_day_week_week_4, R.id.widget_day_week_temp_4, R.id.widget_day_week_icon_4),
             arrayOf(R.id.widget_day_week_week_5, R.id.widget_day_week_temp_5, R.id.widget_day_week_icon_5)
         )
+        val showExtraDays = if (fit.forecastColumns > 3) View.VISIBLE else View.GONE
+        views.setViewVisibility(R.id.widget_day_week_column_4, showExtraDays)
+        views.setViewVisibility(R.id.widget_day_week_column_5, showExtraDays)
         dailyIds.forEachIndexed { i, dailyId ->
             weather.dailyForecastStartingToday.getOrNull(i)?.let {
                 views.setTextViewText(
@@ -188,7 +197,7 @@ object DayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
         }
 
         // set text size.
-        if (textSize != 100) {
+        run {
             val contentSize = context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
@@ -203,14 +212,6 @@ object DayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
                 setTextViewTextSize(R.id.widget_day_week_temp_3, TypedValue.COMPLEX_UNIT_PX, contentSize)
                 setTextViewTextSize(R.id.widget_day_week_temp_4, TypedValue.COMPLEX_UNIT_PX, contentSize)
                 setTextViewTextSize(R.id.widget_day_week_temp_5, TypedValue.COMPLEX_UNIT_PX, contentSize)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // Introduced in Android 9, but remotable view method only since Android 12
-                    setInt(R.id.widget_day_week_temp_1, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_day_week_temp_2, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_day_week_temp_3, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_day_week_temp_4, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_day_week_temp_5, "setLineHeight", contentSize.roundToInt())
-                }
             }
         }
 
@@ -292,7 +293,7 @@ object DayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
                 color.applyTextColor(this, R.id.widget_day_week_time)
             }
         }
-        if (textSize != 100) {
+        run {
             val contentSize = context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
@@ -303,10 +304,6 @@ object DayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
                 setTextViewTextSize(R.id.widget_day_week_title, TypedValue.COMPLEX_UNIT_PX, contentSize)
                 setTextViewTextSize(R.id.widget_day_week_subtitle, TypedValue.COMPLEX_UNIT_PX, contentSize)
                 setTextViewTextSize(R.id.widget_day_week_time, TypedValue.COMPLEX_UNIT_PX, timeSize)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // Introduced in Android 9, but remotable view method only since Android 12
-                    setInt(R.id.widget_day_week_subtitle, "setLineHeight", contentSize.roundToInt())
-                }
             }
         }
         views.setViewVisibility(R.id.widget_day_week_time, if (hideSubtitle) View.GONE else View.VISIBLE)

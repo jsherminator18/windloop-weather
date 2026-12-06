@@ -66,11 +66,9 @@ import java.util.Date
 
 abstract class AbstractRemoteViewsPresenter {
     class WidgetConfig {
-        var viewStyle: String? = null
         var cardStyle: String? = null
         var cardAlpha = 0
         var textColor: String? = null
-        var textSize = 0
         var hideSubtitle = false
         var subtitleData: String? = null
         var clockFont: String? = null
@@ -176,10 +174,6 @@ abstract class AbstractRemoteViewsPresenter {
         ): WidgetConfig {
             val widgetConfig = WidgetConfig()
             val configStore = ConfigStore(context, configStoreName)
-            widgetConfig.viewStyle = configStore.getString(
-                context.getString(R.string.key_view_type),
-                "rectangle"
-            )
             widgetConfig.cardStyle = configStore.getString(
                 context.getString(R.string.key_card_style),
                 defaultBackground
@@ -191,10 +185,6 @@ abstract class AbstractRemoteViewsPresenter {
             widgetConfig.textColor = configStore.getString(
                 context.getString(R.string.key_text_color),
                 "light"
-            )
-            widgetConfig.textSize = configStore.getInt(
-                context.getString(R.string.key_text_size),
-                100
             )
             widgetConfig.hideSubtitle = configStore.getBoolean(
                 context.getString(R.string.key_hide_subtitle),

@@ -6,6 +6,11 @@
     android:layout_height="match_parent"
     tools:background="@android:color/black">
 
+    <ImageView
+        android:id="@+id/widget_day_card"
+        style="@style/widget_background_card"
+        tools:ignore="ContentDescription" />
+
     <RelativeLayout
         android:id="@+id/widget_day_weather"
         android:layout_centerInParent="true"
@@ -15,8 +20,8 @@
 
         <ImageView
             android:id="@+id/widget_day_icon"
-            android:layout_width="@dimen/widget_small_weather_icon_size"
-            android:layout_height="@dimen/widget_small_weather_icon_size"
+            android:layout_width="@dimen/widget_mini_weather_icon_size"
+            android:layout_height="@dimen/widget_mini_weather_icon_size"
             android:layout_centerHorizontal="true"
             android:src="@drawable/weather_cloudy"
             tools:ignore="ContentDescription" />

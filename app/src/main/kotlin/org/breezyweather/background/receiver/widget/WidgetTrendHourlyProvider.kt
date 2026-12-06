@@ -18,7 +18,6 @@ package org.breezyweather.background.receiver.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.os.Bundle
 import breezyweather.data.location.LocationRepository
 import breezyweather.data.weather.WeatherRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -66,14 +65,5 @@ class WidgetTrendHourlyProvider : WeatherWidgetProvider() {
                 )
             }
         }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        onUpdate(context, appWidgetManager, intArrayOf(appWidgetId))
     }
 }

@@ -29,6 +29,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.AttributeSet
+import android.view.Gravity
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
@@ -68,10 +69,10 @@ import org.breezyweather.common.snackbar.SnackbarManager
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.settings.ConfigStore
 import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetSize
+import org.breezyweather.remoteviews.common.WidgetSizeUtils
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.ratio.Ratio.Companion.percent
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -82,14 +83,12 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     protected var mWallpaper: ImageView? = null
     protected var mWidgetContainer: FrameLayout? = null
     protected var mScrollView: NestedScrollView? = null
-    protected var mViewTypeContainer: RelativeLayout? = null
     protected var mCardStyleContainer: RelativeLayout? = null
     protected var mCardAlphaContainer: RelativeLayout? = null
     protected var mHideSubtitleContainer: RelativeLayout? = null
     protected var mHideSubtitleTitle: TextView? = null
     protected var mSubtitleDataContainer: RelativeLayout? = null
     protected var mTextColorContainer: RelativeLayout? = null
-    protected var mTextSizeContainer: RelativeLayout? = null
     protected var mClockFontContainer: RelativeLayout? = null
     protected var mHideAlternateCalendarContainer: RelativeLayout? = null
     protected var mAlignEndContainer: RelativeLayout? = null
@@ -99,9 +98,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     private var mSubtitleEditText: TextInputEditText? = null
 
     protected var destroyed = false
-    protected var viewTypeValueNow: String? = null
-    protected var viewTypes: Array<String> = emptyArray()
-    protected var viewTypeValues: Array<String> = emptyArray()
     protected var cardStyleValueNow: String? = null
     protected var cardStyles: Array<String> = emptyArray()
     protected var cardStyleValues: Array<String> = emptyArray()
@@ -113,7 +109,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     protected var textColorValueNow: String? = null
     protected var textColors: Array<String> = emptyArray()
     protected var textColorValues: Array<String> = emptyArray()
-    protected var textSize = 0
     protected var clockFontValueNow: String? = null
     protected var clockFonts: Array<String> = emptyArray()
     protected var clockFontValues: Array<String> = emptyArray()
@@ -271,9 +266,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     @CallSuper
     open fun initData() {
         val res = resources
-        viewTypeValueNow = "rectangle"
-        viewTypes = res.getStringArray(R.array.widget_styles)
-        viewTypeValues = res.getStringArray(R.array.widget_style_values)
         cardStyleValueNow = "none"
         cardStyles = res.getStringArray(R.array.widget_card_styles)
         cardStyleValues = res.getStringArray(R.array.widget_card_style_values)
@@ -299,7 +291,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         textColorValueNow = "light"
         textColors = res.getStringArray(R.array.widget_text_colors)
         textColorValues = res.getStringArray(R.array.widget_text_color_values)
-        textSize = 100
         clockFontValueNow = "light"
         clockFonts = res.getStringArray(R.array.widget_clock_fonts)
         clockFontValues = res.getStringArray(R.array.widget_clock_font_values)
@@ -310,13 +301,11 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     private fun readConfig() {
         configStoreName?.let { storeName ->
             val config = ConfigStore(this, storeName)
-            viewTypeValueNow = config.getString(getString(R.string.key_view_type), viewTypeValueNow)
             cardStyleValueNow = config.getString(getString(R.string.key_card_style), cardStyleValueNow)
             cardAlpha = config.getInt(getString(R.string.key_card_alpha), cardAlpha)
             hideSubtitle = config.getBoolean(getString(R.string.key_hide_subtitle), hideSubtitle)
             subtitleDataValueNow = config.getString(getString(R.string.key_subtitle_data), subtitleDataValueNow)
             textColorValueNow = config.getString(getString(R.string.key_text_color), textColorValueNow)
-            textSize = config.getInt(getString(R.string.key_text_size), textSize)
             clockFontValueNow = config.getString(getString(R.string.key_clock_font), clockFontValueNow)
             hideAlternateCalendar = config.getBoolean(
                 getString(R.string.key_hide_alternate_calendar),
@@ -359,15 +348,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
                     bottom = insets.bottom
                 )
             }
-        }
-
-        mViewTypeContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_viewStyleContainer).apply {
-            visibility = View.GONE
-        }
-        findViewById<AppCompatSpinner>(R.id.activity_widget_config_styleSpinner).also {
-            it.onItemSelectedListener = ViewTypeSpinnerSelectedListener()
-            it.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, viewTypes)
-            it.setSelection(indexValue(viewTypeValues, viewTypeValueNow), true)
         }
 
         mCardStyleContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_showCardContainer).apply {
@@ -430,31 +410,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             it.setSelection(indexValue(textColorValues, textColorValueNow), true)
         }
 
-        mTextSizeContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_textSizeContainer).apply {
-            visibility = View.GONE
-        }
-        findViewById<Slider>(R.id.activity_widget_config_textSizeSlider).apply {
-            valueFrom = 50f
-            stepSize = 10f
-            valueTo = 250f
-            value = max(
-                50f,
-                min(
-                    250f,
-                    ((((textSize - 50).toDouble() / 10.0).roundToInt() * 10.0) + 50.0).toFloat()
-                )
-            )
-            addOnChangeListener { _, value, _ ->
-                if (textSize != value.roundToInt()) {
-                    textSize = value.roundToInt()
-                    updateHostView()
-                }
-            }
-            setLabelFormatter { value: Float ->
-                value.toDouble().percent.formatPercent(context, UnitWidth.NARROW)
-            }
-        }
-
         mClockFontContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_clockFontContainer).apply {
             visibility = View.GONE
         }
@@ -489,10 +444,8 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             configStoreName?.let { storeName ->
                 val editor = ConfigStore(this, storeName)
                     .edit()
-                    .putString(getString(R.string.key_view_type), viewTypeValueNow)
                     .putBoolean(getString(R.string.key_hide_subtitle), hideSubtitle)
                     .putString(getString(R.string.key_subtitle_data), subtitleDataValueNow)
-                    .putInt(getString(R.string.key_text_size), textSize)
                     .putString(getString(R.string.key_clock_font), clockFontValueNow)
                     .putBoolean(getString(R.string.key_hide_alternate_calendar), hideAlternateCalendar)
                     .putBoolean(getString(R.string.key_align_end), alignEnd)
@@ -573,8 +526,16 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
 
     abstract fun updateWidgetView()
 
+    protected val previewWidgetSize: WidgetSize? by lazy { WidgetSizeUtils.previewSize(this, appWidgetId) }
+
     protected open val previewLayoutParams: FrameLayout.LayoutParams
-        get() = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        get() = previewWidgetSize?.let { size ->
+            FrameLayout.LayoutParams(
+                size.widthPx.coerceAtMost(resources.displayMetrics.widthPixels),
+                size.heightPx,
+                Gravity.CENTER
+            )
+        } ?: FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 
     fun updateHostView() {
         mWidgetContainer?.let {
@@ -765,19 +726,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     }
 
     // on item selected listener.
-    private inner class ViewTypeSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
-            if (viewTypeValueNow != viewTypeValues[i]) {
-                viewTypeValueNow = viewTypeValues[i]
-                updateHostView()
-            }
-        }
-
-        override fun onNothingSelected(adapterView: AdapterView<*>?) {
-            // do nothing.
-        }
-    }
-
     private inner class CardStyleSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
         override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
             if (cardStyleValueNow != cardStyleValues[i]) {

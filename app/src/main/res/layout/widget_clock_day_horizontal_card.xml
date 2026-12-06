@@ -119,8 +119,8 @@
 
             <ImageView
                 android:id="@+id/widget_clock_day_icon"
-                android:layout_width="@dimen/widget_standard_weather_icon_size"
-                android:layout_height="@dimen/widget_standard_weather_icon_size"
+                android:layout_width="@dimen/widget_small_weather_icon_size"
+                android:layout_height="@dimen/widget_small_weather_icon_size"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
                 android:layout_marginStart="@dimen/small_margin"
@@ -131,6 +131,7 @@
         </RelativeLayout>
 
         <RelativeLayout
+            android:id="@+id/widget_clock_day_extra"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
