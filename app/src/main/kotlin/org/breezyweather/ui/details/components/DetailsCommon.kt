@@ -17,6 +17,7 @@
 package org.breezyweather.ui.details.components
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -421,10 +422,14 @@ internal fun DetailsReading(label: String, value: String, supportingText: String
 }
 
 @Composable
-internal fun DetailsMoreButton(expanded: Boolean, onClick: () -> Unit) {
+internal fun DetailsMoreButton(
+    expanded: Boolean,
+    @StringRes label: Int = R.string.forecast_more_details,
+    onClick: () -> Unit,
+) {
     val state = stringResource(if (expanded) R.string.label_expanded else R.string.label_collapsed)
     TextButton(onClick = onClick, modifier = Modifier.semantics { stateDescription = state }) {
-        Text(stringResource(R.string.forecast_more_details))
+        Text(stringResource(label))
         Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
     }
 }

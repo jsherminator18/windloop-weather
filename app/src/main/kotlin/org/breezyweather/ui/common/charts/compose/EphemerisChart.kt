@@ -39,6 +39,7 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
+import com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
@@ -46,6 +47,7 @@ import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerControl
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import kotlinx.collections.immutable.ImmutableList
 import org.breezyweather.R
 import org.breezyweather.common.extensions.getFormattedTime
@@ -140,7 +142,7 @@ fun EphemerisChart(
                 label = rememberAxisLabelComponent(style = TextStyle(color = labelColor)),
                 valueFormatter = endAxisValueFormatter,
                 tick = rememberAxisTickComponent(fill = Fill(lineColor)),
-                guideline = rememberAxisGuidelineComponent(fill = Fill(lineColor)),
+                guideline = null,
                 itemPlacer = remember {
                     SpecificVerticalAxisItemPlacer(listOf(0.0, 90.0))
                 }
@@ -154,6 +156,12 @@ fun EphemerisChart(
                 itemPlacer = remember {
                     TimeHorizontalAxisItemPlacer(startingDate.toDate(), location.timeZone)
                 }
+            ),
+            decorations = listOf(
+                HorizontalLine(
+                    y = { 0.0 },
+                    line = rememberLineComponent(fill = Fill(labelColor), thickness = 1.dp)
+                )
             ),
             markerController = CartesianMarkerController.rememberShowOnPress(consumeMoveEvents = true)
         ),

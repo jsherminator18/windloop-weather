@@ -16,10 +16,11 @@
 
 package org.breezyweather.ui.details.components
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,32 +29,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Astro
 import breezyweather.domain.weather.model.Daily
-import breezyweather.domain.weather.model.MoonPhase
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
-import org.breezyweather.BreezyWeather
 import org.breezyweather.R
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.formatTime
 import org.breezyweather.common.extensions.getFormattedDate
 import org.breezyweather.common.extensions.getFormattedTime
+import org.breezyweather.common.extensions.getIsoFormattedDate
 import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.toCalendarWithTimeZone
@@ -65,12 +62,12 @@ import org.breezyweather.ui.common.widgets.astro.MoonPhaseView
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.MaterialWeatherThemeDelegate
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.MeteorShowerImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.SunImplementor
-import org.breezyweather.unit.formatting.UnitWidth
-import org.breezyweather.unit.temperature.TemperatureUnit
+import org.breezyweather.unit.formatting.format
 import org.shredzone.commons.suncalc.MoonPosition
 import org.shredzone.commons.suncalc.SunPosition
 import java.util.Calendar
 import java.util.Date
+import kotlin.time.Duration.Companion.days
 import kotlin.time.DurationUnit
 
 @Composable
@@ -81,48 +78,52 @@ fun DetailsSunMoon(
     moonTimes: List<Astro>,
     modifier: Modifier = Modifier,
 ) {
-    val sun = today.sun?.takeIf { it.isValid }
-    val moon = today.moon?.takeIf { it.isValid }
-    val twilight = today.twilight?.takeIf { it.isValid }
-    val moonPhase = today.moonPhase?.takeIf { it.isValid }
-
-    var showMore by rememberSaveable(today.date.time) { mutableStateOf(false) }
+    var showSkyPath by rememberSaveable(today.date.time) { mutableStateOf(false) }
 
     DetailsChartList(modifier) {
-        item {
-            DetailsChartCard {
-                sun?.let { DailySun(location, it) }
-                moon?.let { DailyMoon(location, it) }
-                if (sun != null || moon != null) {
-                    EphemerisChart(location, today, sunTimes, moonTimes)
-                }
-                twilight?.let { DailyTwilight(location, it) }
-                moonPhase?.let { DailyMoonPhase(it) }
-                if (sun == null && moon == null && twilight == null && moonPhase == null) {
-                    DetailsUnavailable(stringResource(R.string.forecast_sun_moon_unavailable))
-                }
+        item(key = "sun") {
+            DetailsChartCard(title = stringResource(R.string.ephemeris_sun)) {
+                SunDetails(location, today)
             }
         }
-        if (sun != null || moon != null || twilight != null) {
-            item {
-                DetailsMoreButton(showMore) { showMore = !showMore }
+        item(key = "moon") {
+            DetailsChartCard(title = stringResource(R.string.ephemeris_moon)) {
+                MoonDetails(location, today)
             }
-            if (showMore) {
-                item {
+        }
+        item(key = "sky_path_toggle") {
+            DetailsMoreButton(showSkyPath, R.string.ephemeris_sky_path) { showSkyPath = !showSkyPath }
+        }
+        if (showSkyPath) {
+            item(key = "sky_path") {
+                DetailsChartCard {
+                    SkyPath(location, today, sunTimes, moonTimes)
+                }
+            }
+            val hasRiseOrSet = listOfNotNull(today.sun, today.moon).any {
+                it.riseDate != null || it.setDate != null
+            }
+            val hasTwilight = today.twilight?.let { it.riseDate != null || it.setDate != null } == true
+            if (hasRiseOrSet || hasTwilight) {
+                item(key = "about_times_title") {
                     DetailsSectionHeader(stringResource(R.string.ephemeris_about))
                 }
-                item {
-                    val riseAndSet = if (sun != null || moon != null) {
-                        stringResource(R.string.ephemeris_about_rise) + " " +
-                            stringResource(R.string.ephemeris_about_set)
-                    } else {
-                        null
+                item(key = "about_times") {
+                    val paragraphs = buildList {
+                        if (hasRiseOrSet) {
+                            add(
+                                stringResource(R.string.ephemeris_about_rise) + " " +
+                                    stringResource(R.string.ephemeris_about_set)
+                            )
+                        }
+                        if (hasTwilight) {
+                            add(
+                                stringResource(R.string.ephemeris_about_dawn) + " " +
+                                    stringResource(R.string.ephemeris_about_dusk)
+                            )
+                        }
                     }
-                    val dawnAndDusk = twilight?.let {
-                        stringResource(R.string.ephemeris_about_dawn) + " " +
-                            stringResource(R.string.ephemeris_about_dusk)
-                    }
-                    DetailsCardText(listOfNotNull(riseAndSet, dawnAndDusk).joinToString("\n\n"))
+                    DetailsCardText(paragraphs.joinToString("\n\n"))
                 }
             }
         }
@@ -130,7 +131,177 @@ fun DetailsSunMoon(
 }
 
 @Composable
-fun EphemerisChart(
+private fun SunDetails(location: Location, today: Daily) {
+    val context = LocalContext.current
+    val sun = today.sun
+    val twilight = today.twilight?.takeUnless { it.isAboveHorizonAllDay(today.date) }
+    val dawn = twilight?.riseEvent(today.date)
+    val dusk = twilight?.setDate
+
+    when {
+        sun == null && dawn == null && dusk == null -> {
+            DetailsUnavailable(stringResource(R.string.ephemeris_sun_unavailable))
+        }
+        sun?.isAboveHorizonAllDay(today.date) == true -> {
+            DetailsUnavailable(
+                title = stringResource(R.string.ephemeris_polar_day),
+                supportingText = stringResource(R.string.ephemeris_sun_always_up)
+            )
+        }
+        sun != null && sun.riseDate == null && sun.setDate == null -> {
+            DetailsUnavailable(
+                title = stringResource(R.string.ephemeris_polar_night),
+                supportingText = stringResource(R.string.ephemeris_sun_always_down)
+            )
+        }
+        else -> {
+            AstroTimes(
+                location, today.date,
+                stringResource(R.string.ephemeris_sunrise), sun?.riseEvent(today.date),
+                stringResource(R.string.ephemeris_sunset), sun?.setDate
+            )
+            sun?.takeIf { it.isValid }?.duration?.let {
+                Text(
+                    text = stringResource(
+                        R.string.ephemeris_daylight_duration,
+                        it.formatTime(context, smallestUnit = DurationUnit.MINUTES)
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+    if (dawn != null || dusk != null) {
+        AstroTimes(
+            location, today.date,
+            stringResource(R.string.ephemeris_dawn), dawn,
+            stringResource(R.string.ephemeris_dusk), dusk,
+            compact = true
+        )
+    }
+}
+
+@Composable
+private fun MoonDetails(location: Location, today: Daily) {
+    val context = LocalContext.current
+    val moon = today.moon
+    val aboveHorizon = moon?.isAboveHorizonAllDay(today.date) == true
+    val moonrise = moon?.riseEvent(today.date)
+    val moonset = moon?.setDate
+    val phaseAngle = today.moonPhase?.angle
+    val phaseName = today.moonPhase?.getDescription(context)
+
+    if (phaseName == null && moonrise == null && moonset == null) {
+        DetailsUnavailable(stringResource(R.string.ephemeris_moon_unavailable))
+        return
+    }
+
+    if (phaseName != null && phaseAngle != null) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MoonIllustration(phaseAngle)
+            Text(phaseName, style = MaterialTheme.typography.titleMedium)
+        }
+    } else {
+        Text(
+            stringResource(R.string.ephemeris_moon_phase_unavailable),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    if (aboveHorizon) {
+        Text(stringResource(R.string.ephemeris_moon_always_up), style = MaterialTheme.typography.bodyMedium)
+    } else {
+        AstroTimes(
+            location, today.date,
+            stringResource(R.string.ephemeris_moonrise), moonrise,
+            stringResource(R.string.ephemeris_moonset), moonset
+        )
+    }
+}
+
+@Composable
+private fun MoonIllustration(angle: Int) {
+    AndroidView(
+        modifier = Modifier.size(40.dp),
+        factory = { context ->
+            MoonPhaseView(context).apply {
+                setColor(
+                    ContextCompat.getColor(context, R.color.colorTextLight2nd),
+                    ContextCompat.getColor(context, R.color.colorTextDark2nd),
+                    context.getThemeColor(R.attr.colorBodyText)
+                )
+            }
+        },
+        update = { it.setSurfaceAngle(angle.toFloat()) }
+    )
+}
+
+@Composable
+private fun AstroTimes(
+    location: Location,
+    day: Date,
+    firstLabel: String,
+    firstTime: Date?,
+    secondLabel: String,
+    secondTime: Date?,
+    compact: Boolean = false,
+) {
+    val context = LocalContext.current
+    val dayKey = remember(location.timeZone, day) { day.getIsoFormattedDate(location) }
+    val nextDayKey = remember(location.timeZone, day) {
+        day.toCalendarWithTimeZone(location.timeZone).apply { add(Calendar.DAY_OF_MONTH, 1) }
+            .time.getIsoFormattedDate(location)
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.normal_margin))
+    ) {
+        listOf(firstLabel to firstTime, secondLabel to secondTime).forEach { (label, time) ->
+            Column(modifier = Modifier.weight(1f)) {
+                val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
+                Text(label, style = MaterialTheme.typography.labelLarge, color = secondaryColor)
+                Text(
+                    time?.getFormattedTime(location, context, context.is12Hour)
+                        ?: stringResource(R.string.forecast_reading_unavailable),
+                    style = if (compact || time == null) {
+                        MaterialTheme.typography.bodyMedium
+                    } else {
+                        MaterialTheme.typography.headlineSmall
+                    },
+                    color = if (time == null) secondaryColor else MaterialTheme.colorScheme.onSurface
+                )
+                if (time != null) {
+                    val eventDay = time.getIsoFormattedDate(location)
+                    if (eventDay != dayKey) {
+                        Text(
+                            if (eventDay == nextDayKey) {
+                                stringResource(R.string.ephemeris_event_next_day)
+                            } else {
+                                time.getFormattedDate("MMMd", location, context, withBestPattern = true)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = secondaryColor
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// The converter uses the day's starting time as a stand-in when the body was already up.
+private fun Astro.riseEvent(day: Date): Date? = riseDate?.takeUnless { it == day }
+
+private fun Astro.isAboveHorizonAllDay(day: Date): Boolean =
+    riseDate == day && setDate?.time == day.time + 1.days.inWholeMilliseconds - 1
+
+@Composable
+private fun SkyPath(
     location: Location,
     today: Daily,
     sunTimes: List<Astro>,
@@ -138,45 +309,57 @@ fun EphemerisChart(
 ) {
     val context = LocalContext.current
 
-    val startingDate = remember(today) {
+    val startingDate = remember(today, location.timeZone) {
         today.date.toTimezoneSpecificHour(location.timeZone)
     }
-    val endingDate = remember(today) {
+    val endingDate = remember(today, location.timeZone) {
         today.date.toCalendarWithTimeZone(location.timeZone).apply {
             add(Calendar.DAY_OF_MONTH, 1)
         }.time.toTimezoneSpecificHour(location.timeZone, 0)
     }
 
-    val mappedSunValues = remember(today) {
+    val mappedSunValues = remember(location, sunTimes, startingDate, endingDate) {
         getMappedAstroValues(location, sunTimes, isSun = true, startingDate, endingDate)
     }
 
-    val mappedMoonValues = remember(today) {
+    val mappedMoonValues = remember(location, moonTimes, startingDate, endingDate) {
         getMappedAstroValues(location, moonTimes, isSun = false, startingDate, endingDate)
     }
 
+    val showSun = mappedSunValues.size >= 2
+    val showMoon = mappedMoonValues.size >= 2
+    if (!showSun && !showMoon) {
+        DetailsUnavailable(stringResource(R.string.ephemeris_sky_path_unavailable))
+        return
+    }
+
+    Text(
+        text = stringResource(R.string.ephemeris_sky_path_description),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
     val seriesLabels = buildList {
-        if (mappedMoonValues.isNotEmpty()) {
+        if (showMoon) {
             add(
                 stringResource(R.string.ephemeris_moon) to
                     MaterialWeatherThemeDelegate.getBrighterColor(MeteorShowerImplementor.themeColor)
             )
         }
-        if (mappedSunValues.isNotEmpty()) {
+        if (showSun) {
             add(stringResource(R.string.ephemeris_sun) to SunImplementor.themeColor)
         }
     }
-    if (seriesLabels.isEmpty()) return
 
     val layerModel = remember(mappedMoonValues, mappedSunValues) {
         LineCartesianLayerModel.build {
-            if (mappedMoonValues.isNotEmpty()) {
+            if (showMoon) {
                 series(
                     x = mappedMoonValues.keys,
                     y = mappedMoonValues.values
                 )
             }
-            if (mappedSunValues.isNotEmpty()) {
+            if (showSun) {
                 series(
                     x = mappedSunValues.keys,
                     y = mappedSunValues.values
@@ -188,15 +371,8 @@ fun EphemerisChart(
     EphemerisChart(
         location,
         layerModel,
-        { _, value, _ ->
-            // Hack
-            TemperatureUnit.CELSIUS.format(
-                context = context,
-                value = value,
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW,
-                locale = context.currentLocale
-            )
+        endAxisValueFormatter = { _, value, _ ->
+            context.getString(R.string.ephemeris_angle, value.format(decimals = 0, locale = context.currentLocale))
         },
         lineColors = seriesLabels.map { it.second }.toImmutableList(),
         startingDate = startingDate.time,
@@ -307,235 +483,4 @@ private fun getAltitude(
     } else {
         MoonPosition.compute().on(date).at(location.latitude, location.longitude).execute().altitude
     }
-}
-
-@Composable
-fun DailySun(
-    location: Location,
-    sun: Astro,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val sunriseTime = sun.riseDate?.getFormattedTime(location, context, context.is12Hour)
-    val sunsetTime = sun.setDate?.getFormattedTime(location, context, context.is12Hour)
-    ListItem(
-        leadingContent = {
-            Image(
-                painter = painterResource(R.drawable.weather_clear_day_mini_xml),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(colorResource(R.color.colorTextContent))
-            )
-        },
-        headlineContent = {
-            Text(
-                text = if (BreezyWeather.instance.debugMode) {
-                    (
-                        sun.riseDate?.getFormattedDate("yyyy-MM-dd HH:mm", location, context)
-                            ?: context.getString(R.string.null_data_text)
-                        ) +
-                        "↑ / " +
-                        (
-                            sun.setDate?.getFormattedDate("yyyy-MM-dd HH:mm", location, context)
-                                ?: context.getString(R.string.null_data_text)
-                            ) +
-                        "↓" +
-                        (sun.duration?.let { " / " + it.formatTime(context) } ?: "")
-                } else {
-                    (
-                        sunriseTime ?: context.getString(R.string.null_data_text)
-                        ) +
-                        "↑ / " +
-                        (
-                            sunsetTime ?: context.getString(R.string.null_data_text)
-                            ) +
-                        "↓" +
-                        (sun.duration?.let { " / " + it.formatTime(context) } ?: "")
-                },
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier
-            .clearAndSetSemantics {
-                val talkBackBuilder = StringBuilder()
-                if (sunriseTime != null) {
-                    talkBackBuilder.append(context.getString(R.string.ephemeris_sunrise_at, sunriseTime))
-                }
-                if (sunsetTime != null) {
-                    if (talkBackBuilder.toString().isNotEmpty()) {
-                        talkBackBuilder.append(context.getString(org.breezyweather.unit.R.string.locale_separator))
-                    }
-                    talkBackBuilder.append(context.getString(R.string.ephemeris_sunset_at, sunsetTime))
-                }
-                sun.duration?.let {
-                    if (talkBackBuilder.toString().isNotEmpty()) {
-                        talkBackBuilder.append(context.getString(org.breezyweather.unit.R.string.locale_separator))
-                    }
-                    talkBackBuilder.append(context.getString(R.string.sunshine_duration))
-                    talkBackBuilder.append(
-                        it.formatTime(
-                            context = context,
-                            smallestUnit = DurationUnit.MINUTES,
-                            unitWidth = UnitWidth.LONG
-                        )
-                    )
-                }
-                contentDescription = talkBackBuilder.toString()
-            }
-    )
-}
-
-@Composable
-fun DailyTwilight(
-    location: Location,
-    twilight: Astro,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val dawn = twilight.riseDate?.getFormattedTime(location, context, context.is12Hour)
-    val dusk = twilight.setDate?.getFormattedTime(location, context, context.is12Hour)
-    ListItem(
-        leadingContent = {
-            Image(
-                painter = painterResource(R.drawable.ic_twilight),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(colorResource(R.color.colorTextContent))
-            )
-        },
-        headlineContent = {
-            Text(
-                text = if (BreezyWeather.instance.debugMode) {
-                    (
-                        twilight.riseDate?.getFormattedDate("yyyy-MM-dd HH:mm", location, context)
-                            ?: context.getString(R.string.null_data_text)
-                        ) +
-                        "↑ / " +
-                        (
-                            twilight.setDate?.getFormattedDate("yyyy-MM-dd HH:mm", location, context)
-                                ?: context.getString(R.string.null_data_text)
-                            ) +
-                        "↓"
-                } else {
-                    (
-                        dawn ?: context.getString(R.string.null_data_text)
-                        ) +
-                        "↑ / " +
-                        (
-                            dusk ?: context.getString(R.string.null_data_text)
-                            ) +
-                        "↓"
-                },
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier
-            .clearAndSetSemantics {
-                val talkBackBuilder = StringBuilder()
-                if (dawn != null) {
-                    talkBackBuilder.append(context.getString(R.string.ephemeris_dawn_at, dawn))
-                }
-                if (dusk != null) {
-                    if (talkBackBuilder.toString().isNotEmpty()) {
-                        talkBackBuilder.append(context.getString(org.breezyweather.unit.R.string.locale_separator))
-                    }
-                    talkBackBuilder.append(context.getString(R.string.ephemeris_dusk_at, dusk))
-                }
-                contentDescription = talkBackBuilder.toString()
-            }
-    )
-}
-
-@Composable
-fun DailyMoon(
-    location: Location,
-    moon: Astro,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val moonriseTime = moon.riseDate?.getFormattedTime(location, context, context.is12Hour)
-    val moonsetTime = moon.setDate?.getFormattedTime(location, context, context.is12Hour)
-    ListItem(
-        leadingContent = {
-            Image(
-                painter = painterResource(R.drawable.weather_clear_night_mini_xml),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(colorResource(R.color.colorTextContent))
-            )
-        },
-        headlineContent = {
-            Text(
-                text = if (BreezyWeather.instance.debugMode) {
-                    (
-                        moon.riseDate?.getFormattedDate("yyyy-MM-dd HH:mm", location, context)
-                            ?: context.getString(R.string.null_data_text)
-                        ) +
-                        "↑ / " +
-                        (
-                            moon.setDate?.getFormattedDate("yyyy-MM-dd HH:mm", location, context)
-                                ?: context.getString(R.string.null_data_text)
-                            ) +
-                        "↓"
-                } else {
-                    (
-                        moonriseTime ?: context.getString(R.string.null_data_text)
-                        ) +
-                        "↑ / " +
-                        (
-                            moonsetTime ?: context.getString(R.string.null_data_text)
-                            ) +
-                        "↓"
-                },
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier
-            .clearAndSetSemantics {
-                val talkBackBuilder = StringBuilder()
-                if (moonriseTime != null) {
-                    talkBackBuilder.append(context.getString(R.string.ephemeris_moonrise_at, moonriseTime))
-                }
-                if (moonsetTime != null) {
-                    if (talkBackBuilder.toString().isNotEmpty()) {
-                        talkBackBuilder.append(context.getString(org.breezyweather.unit.R.string.locale_separator))
-                    }
-                    talkBackBuilder.append(context.getString(R.string.ephemeris_moonset_at, moonsetTime))
-                }
-                contentDescription = talkBackBuilder.toString()
-            }
-    )
-}
-
-@Composable
-fun DailyMoonPhase(
-    moonPhase: MoonPhase,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    ListItem(
-        leadingContent = {
-            AndroidView(
-                modifier = Modifier.size(dimensionResource(R.dimen.material_icon_size)),
-                factory = {
-                    MoonPhaseView(context).apply {
-                        setSurfaceAngle(moonPhase.angle!!.toFloat())
-                        setColor(
-                            ContextCompat.getColor(context, R.color.colorTextLight2nd),
-                            ContextCompat.getColor(context, R.color.colorTextDark2nd),
-                            context.getThemeColor(R.attr.colorBodyText)
-                        )
-                    }
-                }
-            )
-        },
-        headlineContent = {
-            Text(
-                text = moonPhase.getDescription(context) ?: "",
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier
-    )
 }
