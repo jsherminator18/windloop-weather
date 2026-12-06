@@ -220,18 +220,21 @@ class BreezyWeather : Application(), Configuration.Provider {
      * Returns a User-Agent sources can use
      */
     val userAgent: String
-        get() {
-            return if (!getString(R.string.brand_name).contains("breezy", ignoreCase = true) ||
-                isSignedByBreezy ||
-                debugMode
-            ) {
-                "${getString(R.string.brand_name)}/${BuildConfig.VERSION_NAME} ${BuildConfig.REPORT_ISSUE}".trimEnd()
-            } else {
-                // Do not return anything if someone is trying to impersonate Breezy Weather
-                // or we would be made responsible for their app calls
-                ""
-            }
+        get() = userAgentWithContact(BuildConfig.REPORT_ISSUE)
+
+    val nwsUserAgent: String
+        get() = userAgentWithContact(BuildConfig.NWS_CONTACT.ifBlank { BuildConfig.REPORT_ISSUE })
+
+    private fun userAgentWithContact(contact: String): String {
+        val brand = getString(R.string.brand_name)
+        return if (!brand.contains("breezy", ignoreCase = true) || isSignedByBreezy || debugMode) {
+            "$brand/${BuildConfig.VERSION_NAME} $contact".trimEnd()
+        } else {
+            // Do not return anything if someone is trying to impersonate Breezy Weather
+            // or we would be made responsible for their app calls
+            ""
         }
+    }
 
     override val workManagerConfiguration
         get() = Configuration.Builder()

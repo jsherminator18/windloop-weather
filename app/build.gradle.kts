@@ -5,6 +5,7 @@ import breezy.buildlogic.getCommitCount
 import breezy.buildlogic.getGitSha
 import breezy.buildlogic.registerLocalesConfigTask
 import com.android.build.api.dsl.ApplicationExtension
+import groovy.json.JsonOutput
 import java.util.Properties
 
 plugins {
@@ -25,6 +26,7 @@ val windloopVersionCode = providers.environmentVariable("WINDLOOP_VERSION_CODE")
     requireNotNull(it.toIntOrNull()?.takeIf { code -> code in 60205..2100000000 }) { "Invalid Windloop version code" }
 }
 val windloopStable = windloopChannel == "stable"
+val windloopNwsContact = providers.environmentVariable("WINDLOOP_NWS_CONTACT").orElse("")
 val windloopVersion = "6.2.5"
 val firstBetaCodeByVersion = mapOf(
     "6.2.4" to 60207,
@@ -59,6 +61,11 @@ configure<ApplicationExtension> {
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
         buildConfigField("boolean", "IS_BREEZY", "${Config.isBreezy}")
+        buildConfigField(
+            "String",
+            "NWS_CONTACT",
+            JsonOutput.toJson(if (Config.isBreezy) "" else windloopNwsContact.get())
+        )
         buildConfigField(
             "String",
             "WINDLOOP_UPDATE_CHANNEL",

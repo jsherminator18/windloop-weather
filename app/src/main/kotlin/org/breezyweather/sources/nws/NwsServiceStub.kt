@@ -46,6 +46,9 @@ abstract class NwsServiceStub(context: Context) :
     override val continent = SourceContinent.NORTH_AMERICA
 
     protected val weatherAttribution = "National Weather Service (NWS)"
+    protected val userAgent: String
+        get() = BreezyWeather.instance.nwsUserAgent
+
     override val supportedFeatures = mapOf(
         SourceFeature.FORECAST to weatherAttribution,
         SourceFeature.CURRENT to weatherAttribution,
@@ -58,7 +61,7 @@ abstract class NwsServiceStub(context: Context) :
         feature: SourceFeature,
     ): Boolean {
         // NWS requires an identifying User-Agent; contact information is optional.
-        if (BreezyWeather.instance.userAgent.isBlank()) return false
+        if (userAgent.isBlank()) return false
 
         return setOf(
             "US",

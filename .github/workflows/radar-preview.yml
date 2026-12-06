@@ -61,6 +61,10 @@ jobs:
       - name: Package and verify the APK
         id: package
         env:
+          WINDLOOP_NWS_CONTACT: >-
+            ${{ github.repository == 'jsherminator18/windloop-weather' &&
+            github.event_name == 'push' && github.ref_type == 'tag' &&
+            format('{0}/{1}/issues', github.server_url, github.repository) || '' }}
           WINDLOOP_KEYSTORE_BASE64: ${{ github.event_name == 'push' && github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_BASE64 || '' }}
           WINDLOOP_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_PASSWORD || '' }}
         run: bash scripts/package-radar-preview.sh
