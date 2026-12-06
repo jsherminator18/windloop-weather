@@ -18,13 +18,10 @@ package org.breezyweather.ui.details.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
 import breezyweather.domain.weather.model.Pollen
 import org.breezyweather.R
 import org.breezyweather.common.source.PollenIndexSource
@@ -62,11 +59,7 @@ fun DetailsPollen(
         } else {
             item {
                 DetailsChartCard {
-                    Text(
-                        text = stringResource(R.string.chart_no_daily_data),
-                        fontStyle = FontStyle.Italic,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    DetailsUnavailable(stringResource(R.string.forecast_pollen_unavailable))
                 }
             }
         }

@@ -196,7 +196,7 @@ fun DetailsWind(
                                 context,
                                 unitWidth = UnitWidth.SHORT
                             )
-                                ?: stringResource(R.string.chart_no_daily_data),
+                                ?: stringResource(R.string.forecast_reading_unavailable),
                             peakGustReading
                         )
                     }
@@ -214,7 +214,7 @@ fun DetailsWind(
                     defaultValue != null -> DetailsReading(
                         defaultValue.first.getFormattedTime(location, context, context.is12Hour),
                         defaultValue.second.speed?.formatMeasure(context, unitWidth = UnitWidth.SHORT)
-                            ?: stringResource(R.string.chart_no_daily_data)
+                            ?: stringResource(R.string.forecast_reading_unavailable)
                     )
                 }
                 DetailsChart(mappedValues.size) {

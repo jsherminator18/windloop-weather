@@ -131,7 +131,7 @@ fun DetailsUV(
                 DetailsReading(
                     label,
                     uV?.index?.format(decimals = 1, locale = context.currentLocale)
-                        ?: stringResource(R.string.chart_no_daily_data),
+                        ?: stringResource(R.string.forecast_reading_unavailable),
                     uV?.getLevel(context)
                 )
                 DetailsChart(mappedValues.size) {

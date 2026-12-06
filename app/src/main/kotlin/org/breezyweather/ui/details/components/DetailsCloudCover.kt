@@ -122,7 +122,7 @@ fun DetailsCloudCover(
                         )
                     },
                     range?.takeIf { activeItem == null } ?: reading?.formatPercent(context)
-                        ?: stringResource(R.string.chart_no_daily_data),
+                        ?: stringResource(R.string.forecast_reading_unavailable),
                     if (activeItem == null && range != null) {
                         daily.cloudCover?.getRangeDescriptionSummary(context)
                     } else {

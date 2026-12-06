@@ -128,7 +128,7 @@ fun DetailsVisibility(
                 }
                 DetailsReading(
                     label,
-                    visibility?.formatMeasure(context) ?: stringResource(R.string.chart_no_daily_data),
+                    visibility?.formatMeasure(context) ?: stringResource(R.string.forecast_reading_unavailable),
                     visibility?.getVisibilityDescription(context)
                 )
                 DetailsChart(mappedValues.size) {

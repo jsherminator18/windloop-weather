@@ -136,7 +136,7 @@ fun DetailsHumidity(
     val dewPointAvailable = dewPoint.isNotEmpty() || daily.dewPoint?.min != null || defaultDewPointValue != null
     val humidityAvailable = humidity.isNotEmpty() || daily.relativeHumidity?.min != null || defaultHumidityValue != null
     val dewPointSelected = dewPointAvailable && (showDewPoint || !humidityAvailable)
-    val unavailable = stringResource(R.string.chart_no_daily_data)
+    val unavailable = stringResource(R.string.forecast_reading_unavailable)
 
     DetailsChartList(modifier) {
         item {

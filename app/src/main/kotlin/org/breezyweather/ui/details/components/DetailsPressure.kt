@@ -118,7 +118,7 @@ fun DetailsPressure(
                     ?: stringResource(if (average != null) R.string.forecast_pressure_average else R.string.pressure)
                 DetailsReading(
                     label,
-                    reading?.formatMeasure(context) ?: stringResource(R.string.chart_no_daily_data),
+                    reading?.formatMeasure(context) ?: stringResource(R.string.forecast_reading_unavailable),
                     pressureRange?.takeIf { activeItem == null }
                 )
                 DetailsChart(mappedValues.size) {

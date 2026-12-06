@@ -334,7 +334,7 @@ private fun AirQualityHeader(
     }
     DetailsReading(
         label,
-        value ?: stringResource(R.string.chart_no_daily_data),
+        value ?: stringResource(R.string.forecast_reading_unavailable),
         airQuality?.getName(context, selectedPollutant)
     )
 }
