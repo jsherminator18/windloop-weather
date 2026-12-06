@@ -86,7 +86,8 @@ internal fun DayForecastBackground(day: Daily, scrollOffset: Int) {
             context,
             condition?.weatherCode,
             condition?.weatherText,
-            day.cloudCover?.average,
+            // The daily average can include clouds outside the period described by the headline.
+            cloudCover = null,
             daytime = condition != null && condition === day.day
         )
     } else {
