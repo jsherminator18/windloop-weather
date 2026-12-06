@@ -19,10 +19,10 @@ package org.breezyweather.ui.theme.weatherView
 import android.content.Context
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import breezyweather.domain.weather.reference.WeatherCode
 
 @Suppress("UNUSED_PARAMETER")
-internal fun backgroundPreviewCode(context: Context): WeatherCode? = null
+@WeatherView.WeatherKindRule
+internal fun backgroundPreviewKind(context: Context): Int? = null
 
 internal fun LazyListScope.backgroundPreviewPreference() = Unit
 

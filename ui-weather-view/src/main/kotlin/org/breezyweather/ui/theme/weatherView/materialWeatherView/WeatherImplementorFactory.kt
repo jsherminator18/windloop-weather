@@ -58,6 +58,9 @@ object WeatherImplementorFactory {
                 )
             }
 
+            WeatherView.WEATHER_KIND_MOSTLY_SUNNY ->
+                SunImplementor(sizes, animate, darkMode, sparseClouds = true)
+
             WeatherView.WEATHER_KIND_CLOUD ->
                 CloudImplementor(
                     sizes,
@@ -143,6 +146,7 @@ object WeatherImplementorFactory {
         } else {
             R.drawable.weather_background_clear_night
         }
+        WeatherView.WEATHER_KIND_MOSTLY_SUNNY -> R.drawable.weather_background_clear_day
         WeatherView.WEATHER_KIND_CLOUD -> R.drawable.weather_background_partly_cloudy
         WeatherView.WEATHER_KIND_CLOUDY -> R.drawable.weather_background_cloudy
         WeatherView.WEATHER_KIND_FOG -> R.drawable.weather_background_fog

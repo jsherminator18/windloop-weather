@@ -22,37 +22,56 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import breezyweather.domain.weather.reference.WeatherCode
 import org.breezyweather.R
 import org.breezyweather.domain.settings.ConfigStore
+import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.ui.settings.preference.composables.ListPreferenceView
 import org.breezyweather.ui.settings.preference.largeSeparatorItem
 import org.breezyweather.ui.settings.preference.listPreferenceItem
 
 private const val PREVIEW_KEY = "weather_background_preview"
 private const val AUTOMATIC = "auto"
+private const val MOSTLY_SUNNY = "mostly_sunny"
 
-internal fun backgroundPreviewCode(context: Context): WeatherCode? =
-    WeatherCode.getInstance(ConfigStore(context).getString(PREVIEW_KEY, null))
+@WeatherView.WeatherKindRule
+internal fun backgroundPreviewKind(context: Context): Int? {
+    val value = ConfigStore(context).getString(PREVIEW_KEY, null)
+    return if (value == MOSTLY_SUNNY) {
+        WeatherView.WEATHER_KIND_MOSTLY_SUNNY
+    } else {
+        WeatherCode.getInstance(value)?.let(WeatherViewController::getWeatherKind)
+    }
+}
 
 internal fun LazyListScope.backgroundPreviewPreference() {
     largeSeparatorItem()
     listPreferenceItem(R.string.beta_weather_background_preview) {
-        BackgroundPreviewPreference(card = true)
+        Material3ExpressiveCardListItem(isFirst = true, isLast = true) {
+            BackgroundPreviewPreference(card = true)
+        }
     }
 }
 
 @Composable
 internal fun BackgroundPreviewPreference(card: Boolean = false, onValueChanged: () -> Unit = {}) {
     val context = LocalContext.current
+    val defaultValues = stringArrayResource(R.array.live_wallpaper_weather_kind_values)
+    val defaultLabels = stringArrayResource(R.array.live_wallpaper_weather_kinds)
+    val values = defaultValues.take(2) + MOSTLY_SUNNY + defaultValues.drop(2)
+    val labels = defaultLabels.take(2) + stringResource(R.string.beta_weather_background_mostly_sunny) +
+        defaultLabels.drop(2)
+    val stored = ConfigStore(context).getString(PREVIEW_KEY, null)
+    val selected = if (stored == MOSTLY_SUNNY) stored else WeatherCode.getInstance(stored)?.name ?: AUTOMATIC
     ListPreferenceView(
-        titleId = R.string.beta_weather_background_preview,
-        valueArrayId = R.array.live_wallpaper_weather_kind_values,
-        nameArrayId = R.array.live_wallpaper_weather_kinds,
-        selectedKey = backgroundPreviewCode(context)?.name ?: AUTOMATIC,
+        title = stringResource(R.string.beta_weather_background_preview),
+        summary = { _, value -> labels.getOrNull(values.indexOf(value)) },
+        valueArray = values.toTypedArray(),
+        nameArray = labels.toTypedArray(),
+        selectedKey = selected,
         card = card,
-        isFirst = true,
-        isLast = true,
         colors = if (card) ListItemDefaults.colors() else ListItemDefaults.colors(containerColor = Color.Transparent),
         onValueChanged = { value ->
             ConfigStore(context).edit().putString(PREVIEW_KEY, value.takeUnless { it == AUTOMATIC }).apply()
