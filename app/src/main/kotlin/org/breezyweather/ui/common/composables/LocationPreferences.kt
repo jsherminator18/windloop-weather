@@ -55,11 +55,13 @@ import org.breezyweather.ui.settings.preference.composables.ListPreferenceViewWi
 import org.breezyweather.ui.settings.preference.composables.PreferenceView
 import org.breezyweather.ui.settings.preference.composables.SectionFooter
 import org.breezyweather.ui.settings.preference.composables.SectionHeader
+import org.breezyweather.ui.theme.weatherView.BackgroundPreviewPreference
 
 @Composable
 fun LocationPreference(
     activity: MainActivity,
     location: Location,
+    onBackgroundPreviewChanged: () -> Unit,
     onClose: ((location: Location?) -> Unit),
     modifier: Modifier = Modifier,
 ) {
@@ -125,6 +127,10 @@ fun LocationPreference(
             )
         ) {
             IntentHelper.startSettingsActivity(activity, location.formattedId)
+            onClose(null)
+        }
+        BackgroundPreviewPreference {
+            onBackgroundPreviewChanged()
             onClose(null)
         }
         PreferenceView(

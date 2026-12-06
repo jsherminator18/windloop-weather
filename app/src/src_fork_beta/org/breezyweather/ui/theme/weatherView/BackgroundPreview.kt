@@ -18,6 +18,9 @@ package org.breezyweather.ui.theme.weatherView
 
 import android.content.Context
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import breezyweather.domain.weather.reference.WeatherCode
 import org.breezyweather.R
@@ -34,19 +37,26 @@ internal fun backgroundPreviewCode(context: Context): WeatherCode? =
 
 internal fun LazyListScope.backgroundPreviewPreference() {
     largeSeparatorItem()
-    listPreferenceItem(R.string.beta_weather_background_preview) { id ->
-        val context = LocalContext.current
-        ListPreferenceView(
-            titleId = id,
-            valueArrayId = R.array.live_wallpaper_weather_kind_values,
-            nameArrayId = R.array.live_wallpaper_weather_kinds,
-            selectedKey = backgroundPreviewCode(context)?.name ?: AUTOMATIC,
-            card = true,
-            isFirst = true,
-            isLast = true,
-            onValueChanged = { value ->
-                ConfigStore(context).edit().putString(PREVIEW_KEY, value.takeUnless { it == AUTOMATIC }).apply()
-            }
-        )
+    listPreferenceItem(R.string.beta_weather_background_preview) {
+        BackgroundPreviewPreference(card = true)
     }
+}
+
+@Composable
+internal fun BackgroundPreviewPreference(card: Boolean = false, onValueChanged: () -> Unit = {}) {
+    val context = LocalContext.current
+    ListPreferenceView(
+        titleId = R.string.beta_weather_background_preview,
+        valueArrayId = R.array.live_wallpaper_weather_kind_values,
+        nameArrayId = R.array.live_wallpaper_weather_kinds,
+        selectedKey = backgroundPreviewCode(context)?.name ?: AUTOMATIC,
+        card = card,
+        isFirst = true,
+        isLast = true,
+        colors = if (card) ListItemDefaults.colors() else ListItemDefaults.colors(containerColor = Color.Transparent),
+        onValueChanged = { value ->
+            ConfigStore(context).edit().putString(PREVIEW_KEY, value.takeUnless { it == AUTOMATIC }).apply()
+            onValueChanged()
+        }
+    )
 }

@@ -524,6 +524,9 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
                         LocationPreference(
                             activity = this,
                             location = it,
+                            onBackgroundPreviewChanged = {
+                                findHomeFragment()?.updateWeatherBackground()
+                            },
                             onClose = { newLocation: Location? ->
                                 if (newLocation != null) {
                                     updateLocation(newLocation)
