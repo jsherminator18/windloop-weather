@@ -180,17 +180,18 @@ class BreezyWeather : Application(), Configuration.Provider {
         get() = BuildConfig.FLAVOR != "freenet" &&
             BuildConfig.GITHUB_REPO.isNotEmpty() &&
             BuildConfig.GITHUB_ORG.isNotEmpty() &&
-            BuildConfig.GITHUB_RELEASE_PREFIX.isNotEmpty() &&
-            if (BuildConfig.GITHUB_ORG == "jsherminator18" && BuildConfig.GITHUB_REPO == "windloop-weather") {
+            if (!BuildConfig.IS_BREEZY) {
                 BuildConfig.WINDLOOP_UPDATE_CHANNEL.isNotEmpty() && !BuildConfig.DEBUG
             } else {
-                (
-                    !BuildConfig.GITHUB_ORG.contains("breezy", ignoreCase = true) &&
-                        !BuildConfig.GITHUB_RELEASE_PREFIX.contains("breezy", ignoreCase = true) &&
-                        !BuildConfig.GITHUB_REPO.contains("breezy", ignoreCase = true)
+                BuildConfig.GITHUB_RELEASE_PREFIX.isNotEmpty() && (
+                    (
+                        !BuildConfig.GITHUB_ORG.contains("breezy", ignoreCase = true) &&
+                            !BuildConfig.GITHUB_RELEASE_PREFIX.contains("breezy", ignoreCase = true) &&
+                            !BuildConfig.GITHUB_REPO.contains("breezy", ignoreCase = true)
                     ) ||
-                    isSignedByBreezy ||
-                    debugMode
+                        isSignedByBreezy ||
+                        debugMode
+                )
             }
 
     /*

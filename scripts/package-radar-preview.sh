@@ -13,14 +13,12 @@ export JAVA_HOME="$toolchain/jdk-21"
 export ANDROID_HOME="$toolchain/sdk"
 
 channel=${WINDLOOP_CHANNEL:-beta}
+app_id=$(awk -F= -v key="app.application_id.$channel" '$1 == key { print $2 }' gradle.properties)
+app_resources="app/src/res_fork_$channel/values/strings.xml"
 if [[ "$channel" == stable ]]; then
-    app_id=io.github.jsherminator18.windloopweather
-    app_label='Windloop Weather'
-    asset=windloop-weather.apk
+    asset=${APP_RELEASE_ASSET:-windloop-weather.apk}
 else
-    app_id=io.github.jsherminator18.weatherradarpreview
-    app_label='Windloop Weather Beta'
-    asset=windloop-weather-beta.apk
+    asset=${APP_RELEASE_ASSET:-windloop-weather-beta.apk}
 fi
 
 if [[ -n "${WINDLOOP_VERSION_CODE:-}" ]]; then
@@ -60,14 +58,19 @@ test "$("$analyzer" manifest debuggable "$signed")" = false
 if [[ -n "${WINDLOOP_VERSION_CODE:-}" ]]; then
     test "$("$analyzer" manifest version-code "$signed")" = "$WINDLOOP_VERSION_CODE"
 fi
-python3 - "$build_tools/aapt2" "$signed" "$app_label" <<'PY'
+python3 - "$build_tools/aapt2" "$signed" "$app_resources" <<'PY'
+import os
 import re
 import subprocess
 import sys
+from xml.etree import ElementTree
 
-aapt, apk, label = sys.argv[1:]
+aapt, apk, app_resources = sys.argv[1:]
+app_label = ElementTree.parse(app_resources).findtext("./string[@name='brand_name']")
+if not app_label or "\n" in app_label or "\r" in app_label:
+    raise SystemExit("Set a single-line brand_name in the channel's resources")
 badging = subprocess.check_output([aapt, "dump", "badging", apk], text=True)
-if not re.search(rf"^launchable-activity: .* label='{re.escape(label)}'", badging, re.M):
+if not re.search(rf"^launchable-activity: .* label='{re.escape(app_label)}'", badging, re.M):
     raise SystemExit("The packaged APK launcher label is incorrect")
 
 resources = subprocess.check_output([aapt, "dump", "resources", apk], text=True)
@@ -82,6 +85,9 @@ menu = re.search(r"menu/activity_main\n((?:\s+\([^\n]+\n)+)", resources)
 if not menu or set(re.findall(r"^\s+\((|w640dp)\) \(file\)", menu[1], re.M)) != {"", "w640dp"}:
     raise SystemExit("The packaged APK is missing a home toolbar layout")
 print("Verified the home toolbar layouts and Radar tile labels")
+if output_path := os.environ.get("GITHUB_OUTPUT"):
+    with open(output_path, "a") as output:
+        print(f"app_label={app_label}", file=output)
 PY
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     version_name=$("$analyzer" manifest version-name "$signed")

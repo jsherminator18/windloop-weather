@@ -27,6 +27,20 @@ val windloopVersionCode = providers.environmentVariable("WINDLOOP_VERSION_CODE")
 }
 val windloopStable = windloopChannel == "stable"
 val windloopNwsContact = providers.environmentVariable("WINDLOOP_NWS_CONTACT").orElse("")
+val appBuildRepository = providers.environmentVariable("APP_BUILD_REPOSITORY").orElse("").get()
+require(appBuildRepository.isEmpty() || appBuildRepository.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) {
+    "APP_BUILD_REPOSITORY must be a GitHub repository in owner/name format"
+}
+val appBuildRef = providers.environmentVariable("APP_BUILD_REF").orElse("").get()
+val appRepositoryUrl = appBuildRepository.takeIf { it.isNotEmpty() }?.let { "https://github.com/$it" }
+val appSourceUrl = appRepositoryUrl?.let { if (appBuildRef.isEmpty()) it else "$it/tree/$appBuildRef" }
+val appDocsUrl = appRepositoryUrl?.takeIf { appBuildRef.isNotEmpty() }?.let { "$it/blob/$appBuildRef" }
+val appUpdateTagPrefix = providers.environmentVariable("APP_UPDATE_TAG_PREFIX").orElse("").get()
+val appReleaseAsset = providers.environmentVariable("APP_RELEASE_ASSET").orElse("").get()
+val windloopUpdateChannel = windloopChannel.takeIf {
+    !Config.isBreezy && windloopVersionCode != null && appRepositoryUrl != null &&
+        appUpdateTagPrefix.isNotEmpty() && appReleaseAsset.endsWith(".apk")
+}.orEmpty()
 val windloopVersion = "6.2.5"
 val firstBetaCodeByVersion = mapOf(
     "6.2.4" to 60207,
@@ -50,11 +64,7 @@ configure<ApplicationExtension> {
     namespace = "org.breezyweather"
 
     defaultConfig {
-        applicationId = if (windloopStable) {
-            "io.github.jsherminator18.windloopweather"
-        } else {
-            "io.github.jsherminator18.weatherradarpreview"
-        }
+        applicationId = providers.gradleProperty("app.application_id.$windloopChannel").get()
         versionCode = windloopVersionCode ?: 60204
         versionName = windloopVersionName
 
@@ -66,11 +76,9 @@ configure<ApplicationExtension> {
             "NWS_CONTACT",
             JsonOutput.toJson(if (Config.isBreezy) "" else windloopNwsContact.get())
         )
-        buildConfigField(
-            "String",
-            "WINDLOOP_UPDATE_CHANNEL",
-            "\"${if (windloopVersionCode != null) windloopChannel else ""}\""
-        )
+        buildConfigField("String", "WINDLOOP_UPDATE_CHANNEL", JsonOutput.toJson(windloopUpdateChannel))
+        buildConfigField("String", "UPDATE_TAG_PREFIX", JsonOutput.toJson(appUpdateTagPrefix))
+        buildConfigField("String", "UPDATE_APK_NAME", JsonOutput.toJson(appReleaseAsset))
 
         multiDexEnabled = true
         ndk {
@@ -113,6 +121,9 @@ configure<ApplicationExtension> {
     if (project.rootProject.file("gradle.properties").canRead()) {
         globalProperties.load(project.rootProject.file("gradle.properties").inputStream())
     }
+    fun appLink(property: String, fallback: String?): String =
+        providers.gradleProperty("app.$property").orNull?.takeIf { it.startsWith("https://") } ?: fallback.orEmpty()
+
     buildTypes.forEach { it ->
         it.buildConfigField(
             "String",
@@ -148,16 +159,7 @@ configure<ApplicationExtension> {
                         "\"\""
                     }
             } else {
-                globalProperties.getProperty("app.source_code_link")?.takeIf { it.startsWith("https://") }
-                    ?.let { prop ->
-                        "\"${if (windloopStable) prop.replace("/tree/beta", "/tree/main") else prop}\""
-                    }
-                    ?: run {
-                        logger.error(
-                            "Missing app.source_code_link property! Please set this property in gradle.properties to a link where the source code of your app can be viewed"
-                        )
-                        "\"\""
-                    }
+                JsonOutput.toJson(appLink("source_code_link", appSourceUrl))
             }
         )
         it.buildConfigField(
@@ -166,7 +168,7 @@ configure<ApplicationExtension> {
             if (Config.isBreezy) {
                 "\"${globalProperties.getProperty("breezy.releases_link") ?: ""}\""
             } else {
-                "\"${globalProperties.getProperty("app.releases_link") ?: ""}\""
+                JsonOutput.toJson(appLink("releases_link", appRepositoryUrl?.let { "$it/releases" }))
             }
         )
         it.buildConfigField(
@@ -182,14 +184,7 @@ configure<ApplicationExtension> {
                         "\"\""
                     }
             } else {
-                globalProperties.getProperty("app.install_instructions_link")?.takeIf { it.startsWith("https://") }
-                    ?.let { prop -> "\"$prop\"" }
-                    ?: run {
-                        logger.warn(
-                            "Missing app.install_instructions_link property! Please set this property in gradle.properties to a link where installation instructions can be viewed"
-                        )
-                        "\"\""
-                    }
+                JsonOutput.toJson(appLink("install_instructions_link", appDocsUrl?.let { "$it/docs/radar-preview.md" }))
             }
         )
         it.buildConfigField(
@@ -214,14 +209,7 @@ configure<ApplicationExtension> {
                         "\"\""
                     }
             } else {
-                globalProperties.getProperty("app.privacy_policy_link")?.takeIf { it.startsWith("https://") }
-                    ?.let { prop -> "\"$prop\"" }
-                    ?: run {
-                        logger.error(
-                            "Missing app.privacy_policy_link property! Please set this property in gradle.properties to a link where the privacy policy of your app can be viewed"
-                        )
-                        "\"\""
-                    }
+                JsonOutput.toJson(appLink("privacy_policy_link", appDocsUrl?.let { "$it/PRIVACY.md" }))
             }
         )
         it.buildConfigField(
@@ -239,7 +227,7 @@ configure<ApplicationExtension> {
             if (Config.isBreezy) {
                 "\"${globalProperties.getProperty("breezy.github.org") ?: ""}\""
             } else {
-                "\"${globalProperties.getProperty("app.github.org") ?: ""}\""
+                JsonOutput.toJson(appBuildRepository.substringBefore('/'))
             }
         )
         it.buildConfigField(
@@ -248,7 +236,7 @@ configure<ApplicationExtension> {
             if (Config.isBreezy) {
                 "\"${globalProperties.getProperty("breezy.github.repo") ?: ""}\""
             } else {
-                "\"${globalProperties.getProperty("app.github.repo") ?: ""}\""
+                JsonOutput.toJson(appBuildRepository.substringAfter('/'))
             }
         )
         it.buildConfigField(
@@ -257,7 +245,7 @@ configure<ApplicationExtension> {
             if (Config.isBreezy) {
                 "\"${globalProperties.getProperty("breezy.github.release_prefix") ?: ""}\""
             } else {
-                "\"${globalProperties.getProperty("app.github.release_prefix") ?: ""}\""
+                JsonOutput.toJson("")
             }
         )
         it.buildConfigField(
