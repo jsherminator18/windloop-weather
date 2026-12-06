@@ -234,11 +234,15 @@ class MainAdapter(
                     mItemAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true
                 )
             }
-            val host = mHost!!
-            host.post {
-                if (holder.itemView.parent === host) {
-                    checkEnterScreen(host, holder)
-                }
+            postEnterScreenCheck(holder)
+        }
+    }
+
+    private fun postEnterScreenCheck(holder: AbstractMainViewHolder) {
+        val host = mHost ?: return
+        host.post {
+            if (holder.itemView.isAttachedToWindow && holder.itemView.parent === host) {
+                checkEnterScreen(host, holder)
             }
         }
     }
@@ -274,6 +278,14 @@ class MainAdapter(
         holder.onRecycleView()
     }
 
+    override fun onViewAttachedToWindow(holder: AbstractMainViewHolder) {
+        postEnterScreenCheck(holder)
+    }
+
+    override fun onViewDetachedFromWindow(holder: AbstractMainViewHolder) {
+        holder.cancelEnterAnimation()
+    }
+
     override fun getItemCount() = mViewTypeList.size
 
     override fun getItemViewType(position: Int) = mViewTypeList[position]
@@ -289,10 +301,12 @@ class MainAdapter(
     private fun checkEnterScreen(host: RecyclerView, holder: AbstractMainViewHolder) {
         val position = holder.bindingAdapterPosition
         if (holder.bindingAdapter !== this || position !in mViewTypeList.indices) return
+        val flinging = host.scrollState == RecyclerView.SCROLL_STATE_SETTLING
+        if (flinging) holder.cancelEnterAnimation()
         if (holder.checkEnterScreen(
                 host,
                 mPendingAnimatorList,
-                mListAnimationEnabled && !mViewHasAnimatedList[position]
+                mListAnimationEnabled && !flinging && !mViewHasAnimatedList[position]
             )
         ) {
             mViewHasAnimatedList[position] = true
@@ -364,6 +378,13 @@ class MainAdapter(
     }
 
     private val itemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.Callback() {
+        override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+            if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
+                (viewHolder as? AbstractMainViewHolder)?.cancelEnterAnimation()
+            }
+            super.onSelectedChanged(viewHolder, actionState)
+        }
+
         override fun getMovementFlags(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {
             return makeMovementFlags(
                 if (viewHolder != blockedDragHolder && isDraggable(viewHolder.bindingAdapterPosition)) {
