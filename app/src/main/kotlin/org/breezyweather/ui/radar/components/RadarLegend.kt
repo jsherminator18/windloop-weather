@@ -19,8 +19,8 @@ package org.breezyweather.ui.radar.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -44,22 +44,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import breezyweather.domain.radar.model.RadarColorScheme
 import org.breezyweather.R
-import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.sources.librewxr.LibreWxrLegend
-import org.breezyweather.unit.formatting.format
 import kotlin.math.roundToInt
 
 @Composable
@@ -71,14 +69,14 @@ internal fun RadarLegend(
     var expanded by rememberSaveable { mutableStateOf(false) }
     var legend by remember(scheme) { mutableStateOf<LibreWxrLegend?>(null) }
     var loading by remember(scheme) { mutableStateOf(true) }
-    LaunchedEffect(scheme, expanded) {
-        if (expanded && legend == null) {
-            loading = true
-            legend = loadLegend(scheme)
-            loading = false
-        }
+    LaunchedEffect(scheme) {
+        legend = loadLegend(scheme)
+        loading = false
     }
 
+    val colors = legend?.colors
+    val title = stringResource(R.string.radar_legend)
+    val state = stringResource(if (expanded) R.string.label_expanded else R.string.label_collapsed)
     Surface(
         modifier = modifier.widthIn(max = 280.dp),
         shape = MaterialTheme.shapes.large,
@@ -92,52 +90,66 @@ internal fun RadarLegend(
                         .fillMaxWidth()
                         .padding(
                             start = dimensionResource(R.dimen.normal_margin),
-                            top = dimensionResource(R.dimen.small_margin),
+                            top = dimensionResource(R.dimen.normal_margin),
                             end = dimensionResource(R.dimen.normal_margin)
                         ),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (loading) {
-                        Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        }
-                    } else {
-                        legend?.let { ReflectivityScale(it) } ?: Text(
+                    when {
+                        loading -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        colors == null -> Text(
                             stringResource(R.string.radar_legend_unavailable),
                             style = MaterialTheme.typography.bodySmall
                         )
+                        else -> {
+                            RadarColorScale(colors, Modifier.fillMaxWidth().height(14.dp))
+                            Text(
+                                stringResource(R.string.radar_legend_intensity_description),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
                 }
             }
-            val state = stringResource(if (expanded) R.string.label_expanded else R.string.label_collapsed)
             TextButton(
                 onClick = { expanded = !expanded },
-                modifier = Modifier.semantics { stateDescription = state }
+                modifier = Modifier.semantics {
+                    stateDescription = state
+                    if (colors != null) contentDescription = title
+                }
             ) {
-                Text(stringResource(R.string.radar_legend))
-                Icon(
-                    if (expanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
-                    contentDescription = null
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (colors == null) {
+                        Text(title)
+                    } else {
+                        Text(
+                            stringResource(R.string.precipitation_intensity_light),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        RadarColorScale(colors, Modifier.weight(1f).height(10.dp))
+                        Text(
+                            stringResource(R.string.precipitation_intensity_heavy),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Icon(
+                        if (expanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+                        contentDescription = null
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ReflectivityScale(legend: LibreWxrLegend) {
-    val colors = legend.colors
-    val locale = LocalContext.current.currentLocale
-    val ticks = (0..4).map { (colors.lastIndex * it / 4f).roundToInt() }.distinct()
-    Text(
-        stringResource(R.string.radar_legend_reflectivity),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+private fun RadarColorScale(colors: List<Int>, modifier: Modifier = Modifier) {
     Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(14.dp)
+        modifier
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         colors.forEachIndexed { index, argb ->
@@ -149,27 +161,6 @@ private fun ReflectivityScale(legend: LibreWxrLegend) {
                 topLeft = Offset(start, 0f),
                 size = Size(end - start, size.height)
             )
-        }
-    }
-    Layout(
-        content = {
-            ticks.forEach { offset ->
-                Text(
-                    (legend.firstDbz + offset).format(decimals = 0, locale = locale),
-                    style = MaterialTheme.typography.labelSmall
-                )
-            }
-        },
-        modifier = Modifier.fillMaxWidth()
-    ) { measurables, constraints ->
-        val labels = measurables.map { it.measure(constraints.copy(minWidth = 0)) }
-        val width = constraints.maxWidth
-        layout(width, labels.maxOf { it.height }) {
-            labels.forEachIndexed { index, label ->
-                val center = width * (ticks[index] + 0.5f) / colors.size
-                val start = (center - label.width / 2f).roundToInt().coerceIn(0, width - label.width)
-                label.placeRelative(start, 0)
-            }
         }
     }
 }

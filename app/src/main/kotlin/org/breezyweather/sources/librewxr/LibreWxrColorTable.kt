@@ -19,7 +19,7 @@ package org.breezyweather.sources.librewxr
 import breezyweather.domain.radar.model.RadarColorScheme
 import java.security.MessageDigest
 
-internal data class LibreWxrLegend(val firstDbz: Int, val colors: List<Int>)
+internal data class LibreWxrLegend(val colors: List<Int>)
 
 internal class LibreWxrColorTable private constructor(
     private val names: List<String>,
@@ -36,7 +36,7 @@ internal class LibreWxrColorTable private constructor(
         val first = colors.indexOfFirst { it ushr 24 != 0 }
         val last = colors.indexOfLast { it ushr 24 != 0 }
         if (first < 0 || first == last) return null
-        return LibreWxrLegend(FIRST_DBZ + first, colors.subList(first, last + 1))
+        return LibreWxrLegend(colors.subList(first, last + 1))
     }
 
     companion object {

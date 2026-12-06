@@ -26,7 +26,7 @@ class LibreWxrColorTableTest {
     @Test
     fun `legend uses the advertised rain palette and exact reflectivity bins`() {
         val legend = LibreWxrColorTable.verified(table, version)!!.legend(RadarColorScheme("Example palette", "1"))
-        legend shouldBe LibreWxrLegend(10, listOf(0x80102030.toInt(), 0xFF405060.toInt()))
+        legend shouldBe LibreWxrLegend(listOf(0x80102030.toInt(), 0xFF405060.toInt()))
     }
 
     @Test
