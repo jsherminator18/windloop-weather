@@ -221,6 +221,15 @@
         <!-- widget -->
 
         <activity
+            android:name=".remoteviews.config.MaterialYouWidgetConfigActivity"
+            android:theme="@style/BreezyWeatherTheme"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".remoteviews.config.DayWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
             android:exported="true">

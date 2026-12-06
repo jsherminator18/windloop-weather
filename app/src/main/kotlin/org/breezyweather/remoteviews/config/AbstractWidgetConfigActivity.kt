@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
@@ -66,6 +67,7 @@ import org.breezyweather.common.snackbar.Snackbar
 import org.breezyweather.common.snackbar.SnackbarManager
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.settings.ConfigStore
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.ratio.Ratio.Companion.percent
 import kotlin.math.max
@@ -117,6 +119,20 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     protected var clockFontValues: Array<String> = emptyArray()
     protected var hideAlternateCalendar = false
     protected var alignEnd = false
+    protected val appWidgetId: Int
+        get() = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+
+    protected var widgetProvider: ComponentName? = null
+        private set
+
+    private var initialAppearance = WidgetAppearance()
+    private val currentAppearance: WidgetAppearance
+        get() = WidgetAppearance(
+            cardStyleValueNow ?: WidgetAppearance.MATERIAL_YOU,
+            cardAlpha,
+            textColorValueNow ?: "light"
+        )
+
     private var mLastBackPressedTime: Long = -1
 
     // Workaround to properly resize layout and keep text input field visible when IME is open
@@ -178,6 +194,15 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
+        if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)
+            if (info?.configure?.className != javaClass.name || info.provider.packageName != packageName) {
+                finish()
+                return
+            }
+            widgetProvider = info.provider
+        }
         setContentView(R.layout.activity_widget_config)
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
         lifecycleScope.launchUI {
@@ -185,6 +210,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             initData()
             readConfig()
             initView()
+            updateAppearanceControls()
             updateHostView()
         }
         KeyboardResizeBugWorkaround.assistActivity(this)
@@ -282,27 +308,36 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     }
 
     private fun readConfig() {
-        val config = ConfigStore(this, configStoreName!!)
-        viewTypeValueNow = config.getString(getString(R.string.key_view_type), viewTypeValueNow)
-        cardStyleValueNow = config.getString(getString(R.string.key_card_style), cardStyleValueNow)
-        cardAlpha = config.getInt(getString(R.string.key_card_alpha), cardAlpha)
-        hideSubtitle = config.getBoolean(getString(R.string.key_hide_subtitle), hideSubtitle)
-        subtitleDataValueNow = config.getString(getString(R.string.key_subtitle_data), subtitleDataValueNow)
-        textColorValueNow = config.getString(getString(R.string.key_text_color), textColorValueNow)
-        textSize = config.getInt(getString(R.string.key_text_size), textSize)
-        clockFontValueNow = config.getString(getString(R.string.key_clock_font), clockFontValueNow)
-        hideAlternateCalendar = config.getBoolean(
-            getString(R.string.key_hide_alternate_calendar),
-            hideAlternateCalendar
-        )
-        alignEnd = config.getBoolean(getString(R.string.key_align_end), alignEnd)
+        configStoreName?.let { storeName ->
+            val config = ConfigStore(this, storeName)
+            viewTypeValueNow = config.getString(getString(R.string.key_view_type), viewTypeValueNow)
+            cardStyleValueNow = config.getString(getString(R.string.key_card_style), cardStyleValueNow)
+            cardAlpha = config.getInt(getString(R.string.key_card_alpha), cardAlpha)
+            hideSubtitle = config.getBoolean(getString(R.string.key_hide_subtitle), hideSubtitle)
+            subtitleDataValueNow = config.getString(getString(R.string.key_subtitle_data), subtitleDataValueNow)
+            textColorValueNow = config.getString(getString(R.string.key_text_color), textColorValueNow)
+            textSize = config.getInt(getString(R.string.key_text_size), textSize)
+            clockFontValueNow = config.getString(getString(R.string.key_clock_font), clockFontValueNow)
+            hideAlternateCalendar = config.getBoolean(
+                getString(R.string.key_hide_alternate_calendar),
+                hideAlternateCalendar
+            )
+            alignEnd = config.getBoolean(getString(R.string.key_align_end), alignEnd)
+        }
+        widgetProvider?.let { provider ->
+            val appearance = WidgetAppearance.read(this, provider, appWidgetId) ?: WidgetAppearance()
+            cardStyleValueNow = appearance.background
+            cardAlpha = appearance.opacity
+            textColorValueNow = appearance.textColor
+        }
+        initialAppearance = currentAppearance
     }
 
     @SuppressLint("UseSwitchCompatOrMaterialCode")
     @CallSuper
     open fun initView() {
         mWallpaper = findViewById(R.id.activity_widget_config_wall)
-        bindWallpaper(true)
+        bindWallpaper()
         mWidgetContainer = findViewById(R.id.activity_widget_config_widgetContainer)
         val screenWidth = resources.displayMetrics.widthPixels
         val adaptiveWidth = this.getTabletListAdaptiveWidth(screenWidth)
@@ -448,31 +483,37 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
 
         val doneButton = findViewById<Button>(R.id.activity_widget_config_doneButton)
         doneButton.setOnClickListener {
-            ConfigStore(this, configStoreName!!)
-                .edit()
-                .putString(getString(R.string.key_view_type), viewTypeValueNow)
-                .putString(getString(R.string.key_card_style), cardStyleValueNow)
-                .putInt(getString(R.string.key_card_alpha), cardAlpha)
-                .putBoolean(getString(R.string.key_hide_subtitle), hideSubtitle)
-                .putString(getString(R.string.key_subtitle_data), subtitleDataValueNow)
-                .putString(getString(R.string.key_text_color), textColorValueNow)
-                .putInt(getString(R.string.key_text_size), textSize)
-                .putString(getString(R.string.key_clock_font), clockFontValueNow)
-                .putBoolean(getString(R.string.key_hide_alternate_calendar), hideAlternateCalendar)
-                .putBoolean(getString(R.string.key_align_end), alignEnd)
-                .apply()
-            val intent = intent
-            val extras = intent.extras
-            var appWidgetId = 0
-            if (extras != null) {
-                appWidgetId = extras.getInt(
-                    AppWidgetManager.EXTRA_APPWIDGET_ID,
-                    AppWidgetManager.INVALID_APPWIDGET_ID
-                )
+            val manager = AppWidgetManager.getInstance(this)
+            val appearance = currentAppearance
+            val provider = widgetProvider
+            configStoreName?.let { storeName ->
+                val editor = ConfigStore(this, storeName)
+                    .edit()
+                    .putString(getString(R.string.key_view_type), viewTypeValueNow)
+                    .putBoolean(getString(R.string.key_hide_subtitle), hideSubtitle)
+                    .putString(getString(R.string.key_subtitle_data), subtitleDataValueNow)
+                    .putInt(getString(R.string.key_text_size), textSize)
+                    .putString(getString(R.string.key_clock_font), clockFontValueNow)
+                    .putBoolean(getString(R.string.key_hide_alternate_calendar), hideAlternateCalendar)
+                    .putBoolean(getString(R.string.key_align_end), alignEnd)
+                if (provider == null && appearance != initialAppearance) {
+                    editor
+                        .putString(getString(R.string.key_card_style), appearance.background)
+                        .putInt(getString(R.string.key_card_alpha), appearance.opacity)
+                        .putString(getString(R.string.key_text_color), appearance.textColor)
+                }
+                editor.apply()
             }
-            val resultValue = Intent()
-            resultValue.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-            setResult(RESULT_OK, resultValue)
+            if (provider != null) {
+                appearance.save(this, provider, appWidgetId)
+            } else if (appearance != initialAppearance) {
+                manager.installedProviders
+                    .filter { it.configure?.className == javaClass.name }
+                    .forEach { info ->
+                        manager.getAppWidgetIds(info.provider).forEach { appearance.save(this, info.provider, it) }
+                    }
+            }
+            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
             updateWidgetView()
             finish()
         }
@@ -517,17 +558,30 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         }
     }
 
+    private fun updateAppearanceControls() {
+        mCardAlphaContainer?.visibility =
+            if (cardStyleValueNow == WidgetAppearance.MATERIAL_YOU ||
+                cardStyleValueNow == WidgetAppearance.TRANSPARENT
+            ) {
+                View.GONE
+            } else {
+                View.VISIBLE
+            }
+        mTextColorContainer?.visibility =
+            if (cardStyleValueNow == WidgetAppearance.TRANSPARENT) View.VISIBLE else View.GONE
+    }
+
     abstract fun updateWidgetView()
+
+    protected open val previewLayoutParams: FrameLayout.LayoutParams
+        get() = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 
     fun updateHostView() {
         mWidgetContainer?.let {
             it.removeAllViews()
             it.addView(
                 remoteViews.apply(applicationContext, mWidgetContainer),
-                ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
+                previewLayoutParams
             )
         }
     }
@@ -652,13 +706,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         }
 
     @SuppressLint("MissingPermission")
-    private fun bindWallpaper(checkPermissions: Boolean) {
-        if (checkPermissions) {
-            val hasPermission = checkPermissions(0)
-            if (!hasPermission) {
-                return
-            }
-        }
+    private fun bindWallpaper() {
         try {
             WallpaperManager.getInstance(this)?.drawable?.let {
                 mWallpaper?.setImageDrawable(it)
@@ -687,14 +735,8 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
-            0 -> {
-                bindWallpaper(false)
-                if (textColorValueNow == "auto") {
-                    updateHostView()
-                }
-            }
             1 -> {
-                bindWallpaper(false)
+                bindWallpaper()
                 updateHostView()
             }
         }
@@ -740,6 +782,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
             if (cardStyleValueNow != cardStyleValues[i]) {
                 cardStyleValueNow = cardStyleValues[i]
+                updateAppearanceControls()
                 updateHostView()
             }
         }

@@ -41,6 +41,7 @@ import org.breezyweather.common.utils.helpers.AsyncHelper
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.remoteviews.Widgets
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.trend.TrendLinearLayout
 import org.breezyweather.remoteviews.trend.WidgetItemView
 import org.breezyweather.ui.theme.ThemeManager
@@ -70,23 +71,22 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
         context: Context,
         location: Location?,
     ) {
-        val config = getWidgetConfig(
+        val config = getWidgetConfig(context, context.getString(R.string.sp_widget_hourly_trend_setting), "auto")
+        if (config.cardStyle == WidgetAppearance.TRANSPARENT) config.cardStyle = "auto"
+        WidgetAppearance.updateWidgets(
             context,
-            context.getString(R.string.sp_widget_hourly_trend_setting)
-        )
-        if (config.cardStyle == "none") {
-            config.cardStyle = "auto"
-        }
-        AppWidgetManager.getInstance(context).updateAppWidget(
             ComponentName(context, WidgetTrendHourlyProvider::class.java),
+            config.appearance()
+        ) { appearance ->
             getRemoteViews(
                 context,
                 location,
                 context.getTabletListAdaptiveWidth(context.resources.displayMetrics.widthPixels),
-                config.cardStyle,
-                config.cardAlpha
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor
             )
-        )
+        }
     }
 
     @WorkerThread
@@ -221,15 +221,9 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
                 )
                 widgetItemView.trendItemView.setShadowColors(colors[1], colors[2], lightTheme)
                 widgetItemView.trendItemView.setTextColors(
-                    ContextCompat.getColor(
-                        context,
-                        if (lightTheme) R.color.colorTextDark else R.color.colorTextLight
-                    ),
+                    color.textColor,
                     ColorUtils.setAlphaComponent(
-                        ContextCompat.getColor(
-                            context,
-                            if (lightTheme) R.color.colorTextDark else R.color.colorTextLight
-                        ),
+                        color.textColor,
                         (255 * 0.6).toInt()
                     ),
                     ColorUtils.setAlphaComponent(
@@ -242,7 +236,7 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
                 )
                 widgetItemView.trendItemView.setHistogramAlpha(if (lightTheme) 0.2f else 0.5f)
                 widgetItemView.setBottomIconDrawable(null)
-                widgetItemView.setColor(lightTheme)
+                widgetItemView.setTextColors(color.textColor, color.secondaryTextColor)
             }
         }
         return drawableView
@@ -255,12 +249,13 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
         width: Int,
         cardStyle: String?,
         cardAlpha: Int,
+        textColor: String?,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_remote)
         val color = WidgetColor(
             context,
             cardStyle!!,
-            "auto",
+            textColor!!,
             location?.isDaylight ?: true
         )
         val drawableView = getDrawableView(context, location, color) ?: return views
@@ -291,8 +286,7 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
         drawableView.draw(canvas)
         views.setImageViewBitmap(R.id.widget_remote_drawable, cache)
         views.setViewVisibility(R.id.widget_remote_progress, View.GONE)
-        views.setImageViewResource(R.id.widget_remote_card, getCardBackgroundId(color))
-        views.setInt(R.id.widget_remote_card, "setImageAlpha", (cardAlpha / 100.0 * 255).toInt())
+        color.applyCard(views, R.id.widget_remote_card, cardAlpha)
         setOnClickPendingIntent(context, views, location)
         return views
     }

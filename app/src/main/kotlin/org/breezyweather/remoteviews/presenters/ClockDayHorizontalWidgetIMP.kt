@@ -35,6 +35,7 @@ import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.remoteviews.Widgets
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
@@ -48,20 +49,22 @@ object ClockDayHorizontalWidgetIMP : AbstractRemoteViewsPresenter() {
         location: Location?,
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_clock_day_horizontal_setting))
-        val views = getRemoteViews(
+        WidgetAppearance.updateWidgets(
             context,
-            location,
-            config.cardStyle,
-            config.cardAlpha,
-            config.textColor,
-            config.textSize,
-            config.clockFont,
-            config.hideAlternateCalendar
-        )
-        AppWidgetManager.getInstance(context).updateAppWidget(
             ComponentName(context, WidgetClockDayHorizontalProvider::class.java),
-            views
-        )
+            config.appearance()
+        ) { appearance ->
+            getRemoteViews(
+                context,
+                location,
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor,
+                config.textSize,
+                config.clockFont,
+                config.hideAlternateCalendar
+            )
+        }
     }
 
     fun getRemoteViews(
@@ -161,15 +164,15 @@ object ClockDayHorizontalWidgetIMP : AbstractRemoteViewsPresenter() {
         views.setTextViewText(R.id.widget_clock_day_subtitle, builder.toString())
         if (color.textColor != Color.TRANSPARENT) {
             views.apply {
-                setTextColor(R.id.widget_clock_day_clock_light, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_normal, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_black, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_aa_light, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_aa_normal, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_aa_black, color.textColor)
-                setTextColor(R.id.widget_clock_day_title, color.textColor)
-                setTextColor(R.id.widget_clock_day_alternate_calendar, color.textColor)
-                setTextColor(R.id.widget_clock_day_subtitle, color.textColor)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_light)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_normal)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_black)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_aa_light)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_aa_normal)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_aa_black)
+                color.applyTextColor(this, R.id.widget_clock_day_title)
+                color.applyTextColor(this, R.id.widget_clock_day_alternate_calendar)
+                color.applyTextColor(this, R.id.widget_clock_day_subtitle)
             }
         }
         if (textSize != 100) {
@@ -199,8 +202,7 @@ object ClockDayHorizontalWidgetIMP : AbstractRemoteViewsPresenter() {
             }
         }
         if (color.showCard) {
-            views.setImageViewResource(R.id.widget_clock_day_card, getCardBackgroundId(color))
-            views.setInt(R.id.widget_clock_day_card, "setImageAlpha", (cardAlpha / 100.0 * 255).toInt())
+            color.applyCard(views, R.id.widget_clock_day_card, cardAlpha)
         }
         when (clockFont) {
             "normal" -> {

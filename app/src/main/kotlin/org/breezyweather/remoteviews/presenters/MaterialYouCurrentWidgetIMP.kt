@@ -33,6 +33,7 @@ import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.remoteviews.Widgets
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.common.WidgetSizeUtils
 import org.breezyweather.ui.theme.resource.ResourceHelper
@@ -59,54 +60,71 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
 
         fun updateWidgetView(context: Context, location: Location?) {
             val appWidgetManager = AppWidgetManager.getInstance(context)
-            val compactIds = appWidgetIdsForCompactCurrent(context)
-            if (compactIds.isNotEmpty()) {
-                appWidgetManager.updateAppWidget(compactIds, buildCompactRemoteViews(context, location))
+            WidgetAppearance.updateWidgets(
+                context,
+                ComponentName(context, WidgetMaterialYouCompactCurrentProvider::class.java),
+                WidgetAppearance()
+            ) { appearance ->
+                buildCompactRemoteViews(context, location, appearance)
             }
 
             val defaultDimension = context.resources.getDimensionPixelSize(
                 R.dimen.widget_material_you_default_size
             ).toDouble()
-            appWidgetManager.getAppWidgetIds(
-                ComponentName(context, WidgetMaterialYouCurrentProvider::class.java)
-            ).forEach { widgetId ->
-                val views = WidgetSizeUtils.initializeRemoteViews(
-                    appWidgetManager,
-                    widgetId
-                ) { widgetSize: WidgetSize ->
-                    val layoutId = // if (!isMini(context, widgetSize)) {
-                        R.layout.widget_material_you_current
-                    // } else R.layout.widget_material_you_current_mini
-                    val remoteViews = RemoteViews(context.packageName, layoutId)
-
+            val component = ComponentName(context, WidgetMaterialYouCurrentProvider::class.java)
+            appWidgetManager.getAppWidgetIds(component).forEach { widgetId ->
+                val appearance = WidgetAppearance.read(context, component, widgetId) ?: WidgetAppearance()
+                val views = WidgetSizeUtils.initializeRemoteViews(appWidgetManager, widgetId) { widgetSize ->
+                    val remoteViews = buildSquareRemoteViews(context, location, appearance, widgetSize)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        // if (!isMini(context, widgetSize)) {
-                        val min = min(
-                            min(widgetSize.widthPx.toDouble(), widgetSize.heightPx.toDouble()),
-                            defaultDimension
-                        ).toFloat()
+                        val size = min(min(widgetSize.widthPx, widgetSize.heightPx).toDouble(), defaultDimension)
+                            .toFloat()
                         remoteViews.setViewLayoutWidth(
                             R.id.widget_material_you_current,
-                            min,
+                            size,
                             TypedValue.COMPLEX_UNIT_PX
                         )
                         remoteViews.setViewLayoutHeight(
                             R.id.widget_material_you_current,
-                            min,
+                            size,
                             TypedValue.COMPLEX_UNIT_PX
                         )
-                        // }
                     }
-
-                    buildRemoteViews(context, remoteViews, location, widgetSize)
+                    remoteViews
                 }
-
-                AppWidgetManager.getInstance(context).updateAppWidget(widgetId, views)
+                appWidgetManager.updateAppWidget(widgetId, views)
             }
         }
 
-        private fun buildCompactRemoteViews(context: Context, location: Location?): RemoteViews {
+        internal fun buildSquareRemoteViews(
+            context: Context,
+            location: Location?,
+            appearance: WidgetAppearance,
+            widgetSize: WidgetSize,
+        ): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_material_you_current)
+            val color = WidgetColor(context, appearance.background, appearance.textColor, location?.isDaylight ?: true)
+            val background = if (color.showCard) {
+                R.drawable.widget_m3_current_background
+            } else {
+                android.R.color.transparent
+            }
+            views.setInt(R.id.widget_material_you_current, "setBackgroundResource", background)
+            color.applyTextColor(views, R.id.widget_material_you_current_currentTemperature)
+            return buildRemoteViews(context, views, location, widgetSize)
+        }
+
+        internal fun buildCompactRemoteViews(
+            context: Context,
+            location: Location?,
+            appearance: WidgetAppearance,
+        ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_material_you_compact_current)
+            val color = WidgetColor(context, appearance.background, appearance.textColor, location?.isDaylight ?: true)
+            views.setInt(R.id.widget_compact_current, "setBackgroundResource", getCardBackgroundId(color))
+            color.applyTextColor(views, R.id.widget_compact_current_temperature)
+            color.applyTextColor(views, R.id.widget_compact_current_high)
+            color.applyTextColor(views, R.id.widget_compact_current_low, secondary = true)
             val weather = location?.weather
             val current = weather?.current
             val today = location?.let { selectedLocation ->
@@ -167,15 +185,6 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
                 )
             )
             return views
-        }
-
-        private fun isMini(context: Context, widgetSize: WidgetSize): Boolean {
-            return min(
-                widgetSize.widthPx.toDouble(),
-                widgetSize.heightPx.toDouble()
-            ) < context.resources.getDimensionPixelSize(
-                R.dimen.widget_material_you_minimum_size_for_square
-            )
         }
 
         private fun buildRemoteViews(

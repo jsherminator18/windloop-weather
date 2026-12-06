@@ -34,6 +34,7 @@ import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.getTrendTemperature
 import org.breezyweather.remoteviews.Widgets
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import kotlin.math.roundToInt
@@ -45,18 +46,20 @@ object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
         locationList: List<Location>,
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_multi_city))
-        val views = getRemoteViews(
+        WidgetAppearance.updateWidgets(
             context,
-            locationList,
-            config.cardStyle,
-            config.cardAlpha,
-            config.textColor,
-            config.textSize
-        )
-        AppWidgetManager.getInstance(context).updateAppWidget(
             ComponentName(context, WidgetMultiCityProvider::class.java),
-            views
-        )
+            config.appearance()
+        ) { appearance ->
+            getRemoteViews(
+                context,
+                locationList,
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor,
+                config.textSize
+            )
+        }
     }
 
     fun getRemoteViews(
@@ -141,12 +144,12 @@ object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
 
         if (color.textColor != Color.TRANSPARENT) {
             views.apply {
-                setTextColor(R.id.widget_multi_city_horizontal_title_1, color.textColor)
-                setTextColor(R.id.widget_multi_city_horizontal_title_2, color.textColor)
-                setTextColor(R.id.widget_multi_city_horizontal_title_3, color.textColor)
-                setTextColor(R.id.widget_multi_city_horizontal_content_1, color.textColor)
-                setTextColor(R.id.widget_multi_city_horizontal_content_2, color.textColor)
-                setTextColor(R.id.widget_multi_city_horizontal_content_3, color.textColor)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_1)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_2)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_3)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_content_1)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_content_2)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_content_3)
             }
         }
         if (textSize != 100) {
@@ -187,8 +190,7 @@ object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
             }
         }
         if (color.showCard) {
-            views.setImageViewResource(R.id.widget_multi_city_horizontal_card, getCardBackgroundId(color))
-            views.setInt(R.id.widget_multi_city_horizontal_card, "setImageAlpha", (cardAlpha / 100.0 * 255).toInt())
+            color.applyCard(views, R.id.widget_multi_city_horizontal_card, cardAlpha)
         }
         return views
     }

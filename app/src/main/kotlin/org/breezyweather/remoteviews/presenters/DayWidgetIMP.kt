@@ -45,6 +45,7 @@ import org.breezyweather.domain.weather.model.getName
 import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.domain.weather.model.getTrendTemperature
 import org.breezyweather.remoteviews.Widgets
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
@@ -62,15 +63,29 @@ object DayWidgetIMP : AbstractRemoteViewsPresenter() {
         pollenIndexSource: PollenIndexSource?,
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_day_setting))
-        val views = getRemoteViews(
-            context, location,
-            config.viewStyle, config.cardStyle, config.cardAlpha, config.textColor, config.textSize,
-            config.hideSubtitle, config.subtitleData, pollenIndexSource
-        )
-        AppWidgetManager.getInstance(context).updateAppWidget(
+        val legacyAppearance = when (config.viewStyle) {
+            "pixel", "nano", "oreo", "oreo_google_sans", "temp" ->
+                config.appearance().copy(background = WidgetAppearance.TRANSPARENT)
+            else -> config.appearance()
+        }
+        WidgetAppearance.updateWidgets(
+            context,
             ComponentName(context, WidgetDayProvider::class.java),
-            views
-        )
+            legacyAppearance
+        ) { appearance ->
+            getRemoteViews(
+                context,
+                location,
+                config.viewStyle,
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor,
+                config.textSize,
+                config.hideSubtitle,
+                config.subtitleData,
+                pollenIndexSource
+            )
+        }
     }
 
     fun getRemoteViews(
@@ -90,11 +105,7 @@ object DayWidgetIMP : AbstractRemoteViewsPresenter() {
         val minimalIcon = settings.isWidgetUsingMonochromeIcons
         val color = WidgetColor(
             context,
-            if (arrayOf("pixel", "nano", "oreo", "oreo_google_sans", "temp").contains(viewStyle)) {
-                "none"
-            } else {
-                cardStyle!!
-            },
+            cardStyle!!,
             textColor!!,
             location?.isDaylight ?: true
         )
@@ -111,8 +122,7 @@ object DayWidgetIMP : AbstractRemoteViewsPresenter() {
             pollenIndexSource
         )
         if (color.showCard) {
-            views.setImageViewResource(R.id.widget_day_card, getCardBackgroundId(color))
-            views.setInt(R.id.widget_day_card, "setImageAlpha", (cardAlpha / 100.0 * 255).toInt())
+            color.applyCard(views, R.id.widget_day_card, cardAlpha)
         }
         location?.let { setOnClickPendingIntent(context, views, it, viewStyle, subtitleData) }
         return views
@@ -265,11 +275,11 @@ object DayWidgetIMP : AbstractRemoteViewsPresenter() {
         }
         if (color.textColor != Color.TRANSPARENT) {
             views.apply {
-                setTextColor(R.id.widget_day_title, color.textColor)
-                setTextColor(R.id.widget_day_sign, color.textColor)
-                setTextColor(R.id.widget_day_symbol, color.textColor)
-                setTextColor(R.id.widget_day_subtitle, color.textColor)
-                setTextColor(R.id.widget_day_time, color.textColor)
+                color.applyTextColor(this, R.id.widget_day_title)
+                color.applyTextColor(this, R.id.widget_day_sign)
+                color.applyTextColor(this, R.id.widget_day_symbol)
+                color.applyTextColor(this, R.id.widget_day_subtitle)
+                color.applyTextColor(this, R.id.widget_day_time)
             }
         }
         if (textSize != 100) {

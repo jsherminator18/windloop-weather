@@ -44,6 +44,7 @@ import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.getWeek
 import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.remoteviews.Widgets
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.trend.TrendLinearLayout
 import org.breezyweather.remoteviews.trend.WidgetItemView
 import org.breezyweather.ui.theme.ThemeManager
@@ -73,20 +74,22 @@ object DailyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
         context: Context,
         location: Location?,
     ) {
-        val config = getWidgetConfig(context, context.getString(R.string.sp_widget_daily_trend_setting))
-        if (config.cardStyle == "none") {
-            config.cardStyle = "auto"
-        }
-        AppWidgetManager.getInstance(context).updateAppWidget(
+        val config = getWidgetConfig(context, context.getString(R.string.sp_widget_daily_trend_setting), "auto")
+        if (config.cardStyle == WidgetAppearance.TRANSPARENT) config.cardStyle = "auto"
+        WidgetAppearance.updateWidgets(
+            context,
             ComponentName(context, WidgetTrendDailyProvider::class.java),
+            config.appearance()
+        ) { appearance ->
             getRemoteViews(
                 context,
                 location,
                 context.getTabletListAdaptiveWidth(context.resources.displayMetrics.widthPixels),
-                config.cardStyle,
-                config.cardAlpha
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor
             )
-        )
+        }
     }
 
     @WorkerThread
@@ -256,15 +259,9 @@ object DailyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
                 )
                 widgetItemView.trendItemView.setShadowColors(colors[1], colors[2], lightTheme)
                 widgetItemView.trendItemView.setTextColors(
-                    ContextCompat.getColor(
-                        context,
-                        if (lightTheme) R.color.colorTextDark else R.color.colorTextLight
-                    ),
+                    color.textColor,
                     ColorUtils.setAlphaComponent(
-                        ContextCompat.getColor(
-                            context,
-                            if (lightTheme) R.color.colorTextDark else R.color.colorTextLight
-                        ),
+                        color.textColor,
                         (255 * 0.6).toInt()
                     ),
                     ColorUtils.setAlphaComponent(
@@ -281,7 +278,7 @@ object DailyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
                         ResourceHelper.getWidgetNotificationIcon(provider, it, false, minimalIcon, lightTheme)
                     )
                 }
-                widgetItemView.setColor(lightTheme)
+                widgetItemView.setTextColors(color.textColor, color.secondaryTextColor)
             }
         }
         return drawableView
@@ -294,12 +291,13 @@ object DailyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
         width: Int,
         cardStyle: String?,
         cardAlpha: Int,
+        textColor: String?,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_remote)
         val color = WidgetColor(
             context,
             cardStyle!!,
-            "auto",
+            textColor!!,
             location?.isDaylight ?: true
         )
         val drawableView = getDrawableView(context, location, color) ?: return views
@@ -329,8 +327,7 @@ object DailyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
         drawableView.draw(canvas)
         views.setImageViewBitmap(R.id.widget_remote_drawable, cache)
         views.setViewVisibility(R.id.widget_remote_progress, View.GONE)
-        views.setImageViewResource(R.id.widget_remote_card, getCardBackgroundId(color))
-        views.setInt(R.id.widget_remote_card, "setImageAlpha", (cardAlpha / 100.0 * 255).toInt())
+        color.applyCard(views, R.id.widget_remote_card, cardAlpha)
         setOnClickPendingIntent(context, views, location!!)
         return views
     }

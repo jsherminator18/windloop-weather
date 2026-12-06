@@ -61,6 +61,8 @@ class TextWidgetConfigActivity : AbstractWidgetConfigActivity() {
 
     override fun initView() {
         super.initView()
+        mCardStyleContainer?.visibility = View.VISIBLE
+        mCardAlphaContainer?.visibility = View.VISIBLE
         mTextColorContainer?.visibility = View.VISIBLE
         mTextSizeContainer?.visibility = View.VISIBLE
         mAlignEndContainer?.visibility = View.VISIBLE
@@ -86,6 +88,8 @@ class TextWidgetConfigActivity : AbstractWidgetConfigActivity() {
             return getRemoteViews(
                 this,
                 locationNow,
+                cardStyleValueNow,
+                cardAlpha,
                 textColorValueNow,
                 textSize,
                 alignEnd,

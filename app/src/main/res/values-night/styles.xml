@@ -29,10 +29,12 @@
     </style>
 
     <style name="widget_large_title_text" parent="large_title_text">
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@color/colorTextTitle</item>
     </style>
 
     <style name="widget_title_text" parent="title_text">
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@color/colorTextTitle</item>
     </style>
 

@@ -78,7 +78,8 @@ class WidgetItemView @JvmOverloads constructor(
             typeface = getContext().getTypefaceFromTextAppearance(R.style.content_text)
             textSize = getContext().resources.getDimensionPixelSize(R.dimen.content_text_size).toFloat()
         }
-        setColor(true)
+        val defaultTextColor = ContextCompat.getColor(context, R.color.colorTextDark)
+        setTextColors(defaultTextColor, ColorUtils.setAlphaComponent(defaultTextColor, (255 * 0.7).toInt()))
         iconSize = getContext().dpToPx(ICON_SIZE_DIP.toFloat()).toInt()
     }
 
@@ -182,20 +183,9 @@ class WidgetItemView @JvmOverloads constructor(
         }
     }
 
-    fun setColor(daytime: Boolean) {
-        if (daytime) {
-            mContentColor = ContextCompat.getColor(context, R.color.colorTextDark)
-            mSubtitleColor = ColorUtils.setAlphaComponent(
-                ContextCompat.getColor(context, R.color.colorTextDark),
-                (255 * 0.7).toInt()
-            )
-        } else {
-            mContentColor = ContextCompat.getColor(context, R.color.colorTextLight)
-            mSubtitleColor = ColorUtils.setAlphaComponent(
-                ContextCompat.getColor(context, R.color.colorTextLight),
-                (255 * 0.7).toInt()
-            )
-        }
+    fun setTextColors(@ColorInt contentColor: Int, @ColorInt subtitleColor: Int) {
+        mContentColor = contentColor
+        mSubtitleColor = subtitleColor
     }
 
     fun setSize(width: Float) {

@@ -17,7 +17,6 @@
 package org.breezyweather.background.receiver.widget
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
 import android.content.Context
 import breezyweather.data.location.LocationRepository
 import breezyweather.data.weather.WeatherRepository
@@ -34,7 +33,7 @@ import javax.inject.Inject
  * Widget day week provider.
  */
 @AndroidEntryPoint
-class WidgetDayWeekProvider : AppWidgetProvider() {
+class WidgetDayWeekProvider : WeatherWidgetProvider() {
 
     @Inject
     lateinit var locationRepository: LocationRepository

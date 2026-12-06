@@ -9,6 +9,8 @@
     android:resizeMode="horizontal"
     android:targetCellWidth="2"
     android:targetCellHeight="1"
+    android:widgetFeatures="reconfigurable"
+    android:configure="org.breezyweather.remoteviews.config.MaterialYouWidgetConfigActivity"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
     tools:ignore="UnusedAttribute" />

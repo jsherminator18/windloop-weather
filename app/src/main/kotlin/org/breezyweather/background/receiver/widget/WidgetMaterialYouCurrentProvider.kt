@@ -17,7 +17,6 @@
 package org.breezyweather.background.receiver.widget
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.os.Bundle
 import breezyweather.data.location.LocationRepository
@@ -36,7 +35,7 @@ class WidgetMaterialYouCurrentProvider : MaterialYouCurrentWidgetProvider()
 @AndroidEntryPoint
 class WidgetMaterialYouCompactCurrentProvider : MaterialYouCurrentWidgetProvider()
 
-abstract class MaterialYouCurrentWidgetProvider : AppWidgetProvider() {
+abstract class MaterialYouCurrentWidgetProvider : WeatherWidgetProvider() {
 
     @Inject
     lateinit var locationRepository: LocationRepository

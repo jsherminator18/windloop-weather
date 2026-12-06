@@ -10,6 +10,8 @@
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"
     android:targetCellHeight="2"
+    android:widgetFeatures="reconfigurable"
+    android:configure="org.breezyweather.remoteviews.config.MaterialYouWidgetConfigActivity"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen|keyguard"
     tools:ignore="UnusedAttribute" />

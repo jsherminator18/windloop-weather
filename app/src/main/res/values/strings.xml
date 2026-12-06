@@ -638,6 +638,9 @@
     <string name="widget_refreshing">Refreshing</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">View style</string>
+    <string name="widget_background">Background</string>
+    <string name="widget_background_material_you">Material You</string>
+    <string name="widget_background_transparent">Transparent</string>
     <string name="widget_label_show_widget_card">Background color</string>
     <string name="widget_label_show_widget_card_alpha">Opacity</string>
     <string name="widget_label_hide_subtitle">Hide subtitle</string>

@@ -41,6 +41,7 @@ import org.breezyweather.domain.weather.model.getIndex
 import org.breezyweather.domain.weather.model.getName
 import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.remoteviews.Widgets
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.formatting.format
 import org.breezyweather.unit.temperature.TemperatureUnit
@@ -55,25 +56,31 @@ object TextWidgetIMP : AbstractRemoteViewsPresenter() {
         pollenIndexSource: PollenIndexSource?,
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_text_setting))
-        val views = getRemoteViews(
+        WidgetAppearance.updateWidgets(
             context,
-            location,
-            config.textColor,
-            config.textSize,
-            config.alignEnd,
-            config.hideSubtitle,
-            config.subtitleData,
-            pollenIndexSource
-        )
-        AppWidgetManager.getInstance(context).updateAppWidget(
             ComponentName(context, WidgetTextProvider::class.java),
-            views
-        )
+            config.appearance()
+        ) { appearance ->
+            getRemoteViews(
+                context,
+                location,
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor,
+                config.textSize,
+                config.alignEnd,
+                config.hideSubtitle,
+                config.subtitleData,
+                pollenIndexSource
+            )
+        }
     }
 
     fun getRemoteViews(
         context: Context,
         location: Location?,
+        cardStyle: String?,
+        cardAlpha: Int,
         textColor: String?,
         textSize: Int,
         alignEnd: Boolean,
@@ -85,15 +92,10 @@ object TextWidgetIMP : AbstractRemoteViewsPresenter() {
             context.packageName,
             if (alignEnd) R.layout.widget_text_end else R.layout.widget_text
         )
+        val color = WidgetColor(context, cardStyle!!, textColor!!, location?.isDaylight ?: true)
+        color.applyCard(views, R.id.widget_text_card, cardAlpha)
         val weather = location?.weather ?: return views
         val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
-
-        val color = WidgetColor(
-            context,
-            "none",
-            textColor!!,
-            location.isDaylight
-        )
 
         views.apply {
             if (hideHeader) {
@@ -133,9 +135,9 @@ object TextWidgetIMP : AbstractRemoteViewsPresenter() {
                         unitWidth = UnitWidth.NARROW
                     )
                 )
-                setTextColor(R.id.widget_text_date, color.textColor)
-                setTextColor(R.id.widget_text_weather, color.textColor)
-                setTextColor(R.id.widget_text_temperature, color.textColor)
+                color.applyTextColor(this, R.id.widget_text_date)
+                color.applyTextColor(this, R.id.widget_text_weather)
+                color.applyTextColor(this, R.id.widget_text_temperature)
             }
             setTextViewText(
                 R.id.widget_text_subtitle,
@@ -148,7 +150,7 @@ object TextWidgetIMP : AbstractRemoteViewsPresenter() {
                     pollenIndexSource
                 )
             )
-            setTextColor(R.id.widget_text_subtitle, color.textColor)
+            color.applyTextColor(this, R.id.widget_text_subtitle)
         }
         if (textSize != 100) {
             val contentSize = context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()

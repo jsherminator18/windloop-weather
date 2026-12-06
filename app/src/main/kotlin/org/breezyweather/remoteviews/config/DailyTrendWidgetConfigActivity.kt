@@ -56,17 +56,14 @@ class DailyTrendWidgetConfigActivity : AbstractWidgetConfigActivity() {
 
     override fun initData() {
         super.initData()
-        val cardStyles = resources.getStringArray(R.array.widget_card_styles)
-        val cardStyleValues = resources.getStringArray(R.array.widget_card_style_values)
         cardStyleValueNow = "auto"
-        this.cardStyles = arrayOf(cardStyles[1], cardStyles[2], cardStyles[3])
-        this.cardStyleValues = arrayOf(cardStyleValues[1], cardStyleValues[2], cardStyleValues[3])
     }
 
     override fun initView() {
         super.initView()
         mCardStyleContainer?.visibility = View.VISIBLE
         mCardAlphaContainer?.visibility = View.VISIBLE
+        mTextColorContainer?.visibility = View.VISIBLE
     }
 
     override fun updateWidgetView() {
@@ -80,7 +77,8 @@ class DailyTrendWidgetConfigActivity : AbstractWidgetConfigActivity() {
                 locationNow,
                 resources.displayMetrics.widthPixels,
                 cardStyleValueNow,
-                cardAlpha
+                cardAlpha,
+                textColorValueNow
             )
         }
 

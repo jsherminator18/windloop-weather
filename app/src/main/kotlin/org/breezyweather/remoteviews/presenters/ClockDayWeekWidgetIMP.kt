@@ -38,6 +38,7 @@ import org.breezyweather.domain.weather.model.getTrendTemperature
 import org.breezyweather.domain.weather.model.getWeek
 import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.remoteviews.Widgets
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
@@ -51,20 +52,22 @@ object ClockDayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
         location: Location?,
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_clock_day_week_setting))
-        val views = getRemoteViews(
+        WidgetAppearance.updateWidgets(
             context,
-            location,
-            config.cardStyle,
-            config.cardAlpha,
-            config.textColor,
-            config.textSize,
-            config.clockFont,
-            config.hideAlternateCalendar
-        )
-        AppWidgetManager.getInstance(context).updateAppWidget(
             ComponentName(context, WidgetClockDayWeekProvider::class.java),
-            views
-        )
+            config.appearance()
+        ) { appearance ->
+            getRemoteViews(
+                context,
+                location,
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor,
+                config.textSize,
+                config.clockFont,
+                config.hideAlternateCalendar
+            )
+        }
     }
 
     fun getRemoteViews(
@@ -240,25 +243,25 @@ object ClockDayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
 
         if (color.textColor != Color.TRANSPARENT) {
             views.apply {
-                setTextColor(R.id.widget_clock_day_week_clock_light, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_clock_normal, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_clock_black, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_clock_aa_light, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_clock_aa_normal, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_clock_aa_black, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_title, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_alternate_calendar, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_subtitle, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_week_1, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_week_2, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_week_3, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_week_4, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_week_5, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_temp_1, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_temp_2, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_temp_3, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_temp_4, color.textColor)
-                setTextColor(R.id.widget_clock_day_week_temp_5, color.textColor)
+                color.applyTextColor(this, R.id.widget_clock_day_week_clock_light)
+                color.applyTextColor(this, R.id.widget_clock_day_week_clock_normal)
+                color.applyTextColor(this, R.id.widget_clock_day_week_clock_black)
+                color.applyTextColor(this, R.id.widget_clock_day_week_clock_aa_light)
+                color.applyTextColor(this, R.id.widget_clock_day_week_clock_aa_normal)
+                color.applyTextColor(this, R.id.widget_clock_day_week_clock_aa_black)
+                color.applyTextColor(this, R.id.widget_clock_day_week_title)
+                color.applyTextColor(this, R.id.widget_clock_day_week_alternate_calendar)
+                color.applyTextColor(this, R.id.widget_clock_day_week_subtitle)
+                color.applyTextColor(this, R.id.widget_clock_day_week_week_1)
+                color.applyTextColor(this, R.id.widget_clock_day_week_week_2)
+                color.applyTextColor(this, R.id.widget_clock_day_week_week_3)
+                color.applyTextColor(this, R.id.widget_clock_day_week_week_4)
+                color.applyTextColor(this, R.id.widget_clock_day_week_week_5)
+                color.applyTextColor(this, R.id.widget_clock_day_week_temp_1)
+                color.applyTextColor(this, R.id.widget_clock_day_week_temp_2)
+                color.applyTextColor(this, R.id.widget_clock_day_week_temp_3)
+                color.applyTextColor(this, R.id.widget_clock_day_week_temp_4)
+                color.applyTextColor(this, R.id.widget_clock_day_week_temp_5)
             }
         }
         if (textSize != 100) {
@@ -307,8 +310,7 @@ object ClockDayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
             }
         }
         if (color.showCard) {
-            views.setImageViewResource(R.id.widget_clock_day_week_card, getCardBackgroundId(color))
-            views.setInt(R.id.widget_clock_day_week_card, "setImageAlpha", (cardAlpha / 100.0 * 255).toInt())
+            color.applyCard(views, R.id.widget_clock_day_week_card, cardAlpha)
         }
         when (clockFont) {
             "normal" -> {

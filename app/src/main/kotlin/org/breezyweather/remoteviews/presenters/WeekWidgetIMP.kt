@@ -34,6 +34,7 @@ import org.breezyweather.domain.weather.model.getTrendTemperature
 import org.breezyweather.domain.weather.model.getWeek
 import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.remoteviews.Widgets
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
@@ -46,19 +47,21 @@ object WeekWidgetIMP : AbstractRemoteViewsPresenter() {
         location: Location?,
     ) {
         val config = getWidgetConfig(context, context.getString(R.string.sp_widget_week_setting))
-        val views = getRemoteViews(
+        WidgetAppearance.updateWidgets(
             context,
-            location,
-            config.viewStyle,
-            config.cardStyle,
-            config.cardAlpha,
-            config.textColor,
-            config.textSize
-        )
-        AppWidgetManager.getInstance(context).updateAppWidget(
             ComponentName(context, WidgetWeekProvider::class.java),
-            views
-        )
+            config.appearance()
+        ) { appearance ->
+            getRemoteViews(
+                context,
+                location,
+                config.viewStyle,
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor,
+                config.textSize
+            )
+        }
     }
 
     fun getRemoteViews(
@@ -159,17 +162,17 @@ object WeekWidgetIMP : AbstractRemoteViewsPresenter() {
 
         if (color.textColor != Color.TRANSPARENT) {
             views.apply {
-                setTextColor(R.id.widget_week_week_1, color.textColor)
-                setTextColor(R.id.widget_week_week_2, color.textColor)
-                setTextColor(R.id.widget_week_week_3, color.textColor)
-                setTextColor(R.id.widget_week_week_4, color.textColor)
-                setTextColor(R.id.widget_week_week_5, color.textColor)
-                setTextColor(R.id.widget_week_temp, color.textColor)
-                setTextColor(R.id.widget_week_temp_1, color.textColor)
-                setTextColor(R.id.widget_week_temp_2, color.textColor)
-                setTextColor(R.id.widget_week_temp_3, color.textColor)
-                setTextColor(R.id.widget_week_temp_4, color.textColor)
-                setTextColor(R.id.widget_week_temp_5, color.textColor)
+                color.applyTextColor(this, R.id.widget_week_week_1)
+                color.applyTextColor(this, R.id.widget_week_week_2)
+                color.applyTextColor(this, R.id.widget_week_week_3)
+                color.applyTextColor(this, R.id.widget_week_week_4)
+                color.applyTextColor(this, R.id.widget_week_week_5)
+                color.applyTextColor(this, R.id.widget_week_temp)
+                color.applyTextColor(this, R.id.widget_week_temp_1)
+                color.applyTextColor(this, R.id.widget_week_temp_2)
+                color.applyTextColor(this, R.id.widget_week_temp_3)
+                color.applyTextColor(this, R.id.widget_week_temp_4)
+                color.applyTextColor(this, R.id.widget_week_temp_5)
             }
         }
 
@@ -202,8 +205,7 @@ object WeekWidgetIMP : AbstractRemoteViewsPresenter() {
 
         // set card visibility.
         if (color.showCard) {
-            views.setImageViewResource(R.id.widget_week_card, getCardBackgroundId(color))
-            views.setInt(R.id.widget_week_card, "setImageAlpha", (cardAlpha / 100.0 * 255).toInt())
+            color.applyCard(views, R.id.widget_week_card, cardAlpha)
         }
 
         // set intent.

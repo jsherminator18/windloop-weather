@@ -23,9 +23,12 @@ import android.app.WallpaperManager
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.drawable.BitmapDrawable
+import android.os.Build
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import android.widget.RemoteViews
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
@@ -54,6 +57,7 @@ import org.breezyweather.domain.weather.model.getName
 import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.domain.weather.model.getSummary
 import org.breezyweather.domain.weather.model.pollensWithConcentration
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.formatting.format
@@ -72,6 +76,12 @@ abstract class AbstractRemoteViewsPresenter {
         var clockFont: String? = null
         var hideAlternateCalendar = false
         var alignEnd = false
+
+        internal fun appearance(defaultBackground: String = WidgetAppearance.TRANSPARENT) = WidgetAppearance(
+            cardStyle ?: defaultBackground,
+            cardAlpha,
+            textColor ?: "light"
+        )
     }
 
     class WidgetColor(val context: Context, cardStyle: String, textColor: String, dayTime: Boolean) {
@@ -92,24 +102,46 @@ abstract class AbstractRemoteViewsPresenter {
                 WidgetBackgroundType.LIGHT -> true
                 WidgetBackgroundType.DARK -> false
                 WidgetBackgroundType.AUTO -> ThemeManager.isLightTheme(context, dayTime)
-                WidgetBackgroundType.NONE -> isLightWallpaper(context)
+                WidgetBackgroundType.MATERIAL_YOU ->
+                    context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK !=
+                        Configuration.UI_MODE_NIGHT_YES
+                WidgetBackgroundType.NONE -> textColor == "dark" || (textColor == "auto" && isLightWallpaper(context))
             }
-            textType = when (backgroundType) {
-                WidgetBackgroundType.NONE -> {
-                    if (textColor == "dark" || (textColor == "auto" && isLightWallpaper(context))) {
-                        NotificationTextColor.DARK
-                    } else {
-                        NotificationTextColor.LIGHT
-                    }
-                }
-                else -> {
-                    if (isLightThemed) NotificationTextColor.DARK else NotificationTextColor.LIGHT
-                }
-            }
+            textType = if (isLightThemed) NotificationTextColor.DARK else NotificationTextColor.LIGHT
             this.textColor = ContextCompat.getColor(
                 context,
-                if (textType == NotificationTextColor.DARK) R.color.colorTextDark else R.color.colorTextLight
+                when {
+                    backgroundType == WidgetBackgroundType.MATERIAL_YOU -> R.color.colorWidgetM3TextPrimary
+                    isLightThemed -> R.color.colorTextDark
+                    else -> R.color.colorTextLight
+                }
             )
+        }
+
+        val secondaryTextColor: Int
+            get() = ContextCompat.getColor(
+                context,
+                when {
+                    backgroundType == WidgetBackgroundType.MATERIAL_YOU -> R.color.colorWidgetM3TextSecondary
+                    isLightThemed -> R.color.colorTextDark2nd
+                    else -> R.color.colorTextLight2nd
+                }
+            )
+
+        fun applyTextColor(views: RemoteViews, viewId: Int, secondary: Boolean = false) {
+            val materialYou = backgroundType == WidgetBackgroundType.MATERIAL_YOU
+            val colorId = if (secondary) R.color.colorWidgetM3TextSecondary else R.color.colorWidgetM3TextPrimary
+            if (materialYou && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                views.setColorStateList(viewId, "setTextColor", colorId)
+            } else {
+                views.setTextColor(viewId, if (materialYou) ContextCompat.getColor(context, colorId) else textColor)
+            }
+        }
+
+        fun applyCard(views: RemoteViews, viewId: Int, opacity: Int) {
+            views.setImageViewResource(viewId, getCardBackgroundId(this))
+            val alpha = if (backgroundType == WidgetBackgroundType.MATERIAL_YOU) 255 else opacity * 255 / 100
+            views.setInt(viewId, "setImageAlpha", alpha)
         }
 
         val minimalIconColor: NotificationTextColor
@@ -120,6 +152,7 @@ abstract class AbstractRemoteViewsPresenter {
                 }
 
         enum class WidgetBackgroundType(val id: String) {
+            MATERIAL_YOU(WidgetAppearance.MATERIAL_YOU),
             LIGHT("light"),
             DARK("dark"),
             AUTO("auto"),
@@ -136,7 +169,11 @@ abstract class AbstractRemoteViewsPresenter {
     companion object {
         private const val SUBTITLE_DAILY_ITEM_LENGTH = 5
 
-        fun getWidgetConfig(context: Context, configStoreName: String): WidgetConfig {
+        fun getWidgetConfig(
+            context: Context,
+            configStoreName: String,
+            defaultBackground: String = WidgetAppearance.TRANSPARENT,
+        ): WidgetConfig {
             val widgetConfig = WidgetConfig()
             val configStore = ConfigStore(context, configStoreName)
             widgetConfig.viewStyle = configStore.getString(
@@ -145,7 +182,7 @@ abstract class AbstractRemoteViewsPresenter {
             )
             widgetConfig.cardStyle = configStore.getString(
                 context.getString(R.string.key_card_style),
-                "none"
+                defaultBackground
             )
             widgetConfig.cardAlpha = configStore.getInt(
                 context.getString(R.string.key_card_alpha),
@@ -200,10 +237,13 @@ abstract class AbstractRemoteViewsPresenter {
 
         @DrawableRes
         fun getCardBackgroundId(color: WidgetColor): Int {
-            require(color.backgroundType != WidgetColor.WidgetBackgroundType.NONE) {
-                "Trying to get widget background when background type is NONE"
+            return when {
+                !color.showCard -> android.R.color.transparent
+                color.backgroundType == WidgetColor.WidgetBackgroundType.MATERIAL_YOU ->
+                    R.drawable.widget_m3_background
+                color.isLightThemed -> R.drawable.widget_card_light
+                else -> R.drawable.widget_card_dark
             }
-            return if (color.isLightThemed) R.drawable.widget_card_light else R.drawable.widget_card_dark
         }
 
         fun isWeekIconDaytime(mode: WidgetWeekIconMode?, daytime: Boolean): Boolean {
