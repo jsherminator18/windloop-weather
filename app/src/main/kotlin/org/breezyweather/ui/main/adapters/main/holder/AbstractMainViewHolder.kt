@@ -48,14 +48,12 @@ abstract class AbstractMainViewHolder(
         listAnimationEnabled: Boolean,
         itemAnimationEnabled: Boolean,
     ) {
+        cancelEnterAnimation()
         this.context = context
         this.provider = provider
         this.itemAnimationEnabled = itemAnimationEnabled
         mInScreen = false
-        mDelayController = null
-        if (listAnimationEnabled) {
-            itemView.alpha = 0f
-        }
+        itemView.alpha = if (listAnimationEnabled) 0f else 1f
     }
 
     val top
@@ -66,7 +64,7 @@ abstract class AbstractMainViewHolder(
         pendingAnimatorList: MutableList<Animator>,
         listAnimationEnabled: Boolean,
     ): Boolean {
-        if (!itemView.isLaidOut || top >= host.measuredHeight) {
+        if (!itemView.isLaidOut || top >= host.height || itemView.bottom <= 0) {
             return false
         }
         if (!mInScreen) {
@@ -81,21 +79,31 @@ abstract class AbstractMainViewHolder(
         return false
     }
 
-    fun executeEnterAnimator(pendingAnimatorList: MutableList<Animator>) {
+    private fun executeEnterAnimator(pendingAnimatorList: MutableList<Animator>) {
         itemView.alpha = 0f
-        mItemAnimator = getEnterAnimator(pendingAnimatorList).apply {
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationCancel(animation: Animator) {
-                    pendingAnimatorList.remove(mItemAnimator)
+        val animator = getEnterAnimator(pendingAnimatorList)
+        mItemAnimator = animator
+        animator.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                pendingAnimatorList.remove(animation)
+                if (mItemAnimator !== animation) return
+                mItemAnimator = null
+                mDelayController?.let {
+                    it.cancel()
+                    mDelayController = null
+                    onEnterScreen()
                 }
-            })
-        }
+            }
+        })
+        pendingAnimatorList.add(animator)
         mDelayController = AsyncHelper.delayRunOnUI({
-            pendingAnimatorList.remove(mItemAnimator)
-            onEnterScreen()
-        }, mItemAnimator!!.startDelay)
-        pendingAnimatorList.add(mItemAnimator!!)
-        mItemAnimator!!.start()
+            if (mItemAnimator === animator) {
+                mDelayController = null
+                pendingAnimatorList.remove(animator)
+                onEnterScreen()
+            }
+        }, animator.startDelay)
+        animator.start()
     }
 
     protected open fun getEnterAnimator(pendingAnimatorList: List<Animator>): Animator {
@@ -108,14 +116,23 @@ abstract class AbstractMainViewHolder(
         itemView.alpha = 1f
     }
 
-    open fun onRecycleView() {
+    internal fun cancelEnterAnimation() {
+        val animator = mItemAnimator ?: return
+        mItemAnimator = null
         mDelayController?.let {
             it.cancel()
             mDelayController = null
+            // The content can still run its entry callback when the tile becomes visible again.
+            mInScreen = false
         }
-        mItemAnimator?.let {
-            it.cancel()
-            mItemAnimator = null
-        }
+        animator.cancel()
+        itemView.alpha = 1f
+        itemView.translationY = 0f
+        itemView.scaleX = 1f
+        itemView.scaleY = 1f
+    }
+
+    open fun onRecycleView() {
+        cancelEnterAnimation()
     }
 }
