@@ -23,6 +23,7 @@ import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
+import org.breezyweather.remoteviews.common.WidgetLayout
 import org.breezyweather.remoteviews.presenters.ClockDayDetailsWidgetIMP
 import javax.inject.Inject
 
@@ -75,6 +76,8 @@ class ClockDayDetailsWidgetConfigActivity : AbstractWidgetConfigActivity() {
     override fun updateWidgetView() {
         ClockDayDetailsWidgetIMP.updateWidgetView(this, locationNow)
     }
+
+    override val defaultPreviewSize get() = WidgetLayout.CLOCK_DETAILS.defaultSize
 
     override val remoteViews: RemoteViews
         get() {

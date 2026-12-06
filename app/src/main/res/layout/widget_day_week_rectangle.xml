@@ -8,6 +8,7 @@
 
     <LinearLayout
         android:id="@+id/widget_day_week_weather"
+        android:paddingVertical="6dp"
         android:orientation="vertical"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -19,8 +20,8 @@
 
             <ImageView
                 android:id="@+id/widget_day_week_icon"
-                android:layout_width="@dimen/widget_current_weather_icon_size"
-                android:layout_height="@dimen/widget_current_weather_icon_size"
+                android:layout_width="@dimen/widget_small_weather_icon_size"
+                android:layout_height="@dimen/widget_small_weather_icon_size"
                 android:layout_centerInParent="true"
                 android:layout_marginStart="@dimen/small_margin"
                 android:layout_marginEnd="@dimen/small_margin"
@@ -67,7 +68,7 @@
             <FrameLayout
                 android:id="@+id/widget_day_week_center"
                 android:layout_centerInParent="true"
-                android:layout_width="@dimen/widget_current_weather_icon_size"
+                android:layout_width="@dimen/widget_small_weather_icon_size"
                 android:layout_height="1dp" />
 
             <RelativeLayout
@@ -78,6 +79,8 @@
 
                 <TextView
                     android:id="@+id/widget_day_week_time"
+                    android:maxLines="1"
+                    android:ellipsize="end"
                     android:text="@string/widget_refreshing"
                     android:textSize="@dimen/widget_time_text_size"
                     android:shadowColor="@color/colorWidgetTextShadow"
@@ -97,7 +100,7 @@
             android:orientation="horizontal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/small_margin"
+            android:layout_marginTop="4dp"
             tools:ignore="DisableBaselineAlignment">
 
             <RelativeLayout
@@ -107,6 +110,7 @@
 
                 <TextView
                     android:id="@+id/widget_day_week_week_1"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_refreshing"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="1"
@@ -121,8 +125,8 @@
 
                 <ImageView
                     android:id="@+id/widget_day_week_icon_1"
-                    android:layout_width="@dimen/widget_small_weather_icon_size"
-                    android:layout_height="@dimen/widget_small_weather_icon_size"
+                    android:layout_width="@dimen/widget_mini_weather_icon_size"
+                    android:layout_height="@dimen/widget_mini_weather_icon_size"
                     android:layout_below="@id/widget_day_week_week_1"
                     android:layout_centerHorizontal="true"
                     android:padding="2dp"
@@ -133,6 +137,7 @@
 
                 <TextView
                     android:id="@+id/widget_day_week_temp_1"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="2"
@@ -155,6 +160,7 @@
 
                 <TextView
                     android:id="@+id/widget_day_week_week_2"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="1"
@@ -169,8 +175,8 @@
 
                 <ImageView
                     android:id="@+id/widget_day_week_icon_2"
-                    android:layout_width="@dimen/widget_small_weather_icon_size"
-                    android:layout_height="@dimen/widget_small_weather_icon_size"
+                    android:layout_width="@dimen/widget_mini_weather_icon_size"
+                    android:layout_height="@dimen/widget_mini_weather_icon_size"
                     android:layout_below="@id/widget_day_week_week_2"
                     android:layout_centerHorizontal="true"
                     android:padding="2dp"
@@ -181,6 +187,7 @@
 
                 <TextView
                     android:id="@+id/widget_day_week_temp_2"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="2"
@@ -203,6 +210,7 @@
 
                 <TextView
                     android:id="@+id/widget_day_week_week_3"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="1"
@@ -217,8 +225,8 @@
 
                 <ImageView
                     android:id="@+id/widget_day_week_icon_3"
-                    android:layout_width="@dimen/widget_small_weather_icon_size"
-                    android:layout_height="@dimen/widget_small_weather_icon_size"
+                    android:layout_width="@dimen/widget_mini_weather_icon_size"
+                    android:layout_height="@dimen/widget_mini_weather_icon_size"
                     android:layout_below="@id/widget_day_week_week_3"
                     android:layout_centerHorizontal="true"
                     android:padding="2dp"
@@ -229,6 +237,7 @@
 
                 <TextView
                     android:id="@+id/widget_day_week_temp_3"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="2"
@@ -252,6 +261,7 @@
 
                 <TextView
                     android:id="@+id/widget_day_week_week_4"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="1"
@@ -266,8 +276,8 @@
 
                 <ImageView
                     android:id="@+id/widget_day_week_icon_4"
-                    android:layout_width="@dimen/widget_small_weather_icon_size"
-                    android:layout_height="@dimen/widget_small_weather_icon_size"
+                    android:layout_width="@dimen/widget_mini_weather_icon_size"
+                    android:layout_height="@dimen/widget_mini_weather_icon_size"
                     android:layout_below="@id/widget_day_week_week_4"
                     android:layout_centerHorizontal="true"
                     android:padding="2dp"
@@ -278,6 +288,7 @@
 
                 <TextView
                     android:id="@+id/widget_day_week_temp_4"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="2"
@@ -301,6 +312,7 @@
 
                 <TextView
                     android:id="@+id/widget_day_week_week_5"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="1"
@@ -315,8 +327,8 @@
 
                 <ImageView
                     android:id="@+id/widget_day_week_icon_5"
-                    android:layout_width="@dimen/widget_small_weather_icon_size"
-                    android:layout_height="@dimen/widget_small_weather_icon_size"
+                    android:layout_width="@dimen/widget_mini_weather_icon_size"
+                    android:layout_height="@dimen/widget_mini_weather_icon_size"
                     android:layout_below="@id/widget_day_week_week_5"
                     android:layout_centerHorizontal="true"
                     android:padding="2dp"
@@ -328,6 +340,7 @@
 
                 <TextView
                     android:id="@+id/widget_day_week_temp_5"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="2"

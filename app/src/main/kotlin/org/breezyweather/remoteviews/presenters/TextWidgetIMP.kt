@@ -19,6 +19,7 @@ package org.breezyweather.remoteviews.presenters
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Paint
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -27,10 +28,11 @@ import breezyweather.domain.weather.model.Weather
 import org.breezyweather.R
 import org.breezyweather.background.receiver.widget.WidgetTextProvider
 import org.breezyweather.common.extensions.currentLocale
+import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.extensions.getFormattedMediumDayAndMonthInAdditionalCalendar
 import org.breezyweather.common.extensions.getFormattedTime
-import org.breezyweather.common.extensions.getLongWeekdayDayMonth
+import org.breezyweather.common.extensions.getShortWeekdayDayMonth
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.spToPx
 import org.breezyweather.common.source.PollenIndexSource
@@ -99,85 +101,58 @@ object TextWidgetIMP : AbstractRemoteViewsPresenter() {
         val weather = location?.weather ?: return views
         val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
 
+        val showDetails = !hideHeader && !fit.compactHeight
+        val subtitle = getTimeText(context, location, weather, subtitleData, temperatureUnit, pollenIndexSource)
+        val temperature = weather.current?.temperature?.temperature?.formatMeasure(
+            context,
+            temperatureUnit,
+            valueWidth = UnitWidth.NARROW,
+            unitWidth = UnitWidth.NARROW
+        )
+        val bounds = size?.takeIf { it.widthDp > 0 && it.heightDp > 0 } ?: WidgetLayout.TEXT.defaultSize
+        val height = context.dpToPx(bounds.heightDp)
+        val contentSize = context.resources.getDimension(R.dimen.widget_content_text_size) * textSize / 100f
+        val lineHeight = contentSize * 1.25f
+        val showSubtitle = !subtitle.isNullOrBlank() &&
+            (hideHeader || showDetails || height >= context.dpToPx(34f) + lineHeight)
         views.apply {
-            if (hideHeader) {
-                setViewVisibility(R.id.widget_text_date, View.GONE)
-                setViewVisibility(R.id.widget_text_weather, View.GONE)
-                setViewVisibility(R.id.widget_text_temperature, View.GONE)
-            } else {
-                val dateFormat = getLongWeekdayDayMonth(context)
-                views.setString(
-                    R.id.widget_text_date,
-                    "setTimeZone",
-                    location.timeZone.id
-                )
-                views.setCharSequence(
-                    R.id.widget_text_date,
-                    "setFormat12Hour",
-                    dateFormat
-                )
-                views.setCharSequence(
-                    R.id.widget_text_date,
-                    "setFormat24Hour",
-                    dateFormat
-                )
-                setViewVisibility(R.id.widget_text_date, View.VISIBLE)
-                setViewVisibility(R.id.widget_text_weather, View.VISIBLE)
-                setViewVisibility(R.id.widget_text_temperature, View.VISIBLE)
+            setViewVisibility(R.id.widget_text_date, if (showDetails) View.VISIBLE else View.GONE)
+            setViewVisibility(R.id.widget_text_weather, if (showDetails) View.VISIBLE else View.GONE)
+            setViewVisibility(R.id.widget_text_temperature, if (hideHeader) View.GONE else View.VISIBLE)
+            setViewVisibility(R.id.widget_text_subtitle, if (showSubtitle) View.VISIBLE else View.GONE)
+
+            if (showDetails) {
+                val dateFormat = getShortWeekdayDayMonth(context)
+                setString(R.id.widget_text_date, "setTimeZone", location.timeZone.id)
+                setCharSequence(R.id.widget_text_date, "setFormat12Hour", dateFormat)
+                setCharSequence(R.id.widget_text_date, "setFormat24Hour", dateFormat)
                 setTextViewText(
                     R.id.widget_text_weather,
                     weather.current?.weatherText ?: context.getString(R.string.null_data_text)
                 )
-                setTextViewText(
-                    R.id.widget_text_temperature,
-                    weather.current?.temperature?.temperature?.formatMeasure(
-                        context,
-                        temperatureUnit,
-                        valueWidth = UnitWidth.NARROW,
-                        unitWidth = UnitWidth.NARROW
-                    )
-                )
+                setTextViewTextSize(R.id.widget_text_date, TypedValue.COMPLEX_UNIT_PX, contentSize)
+                setTextViewTextSize(R.id.widget_text_weather, TypedValue.COMPLEX_UNIT_PX, contentSize)
                 color.applyTextColor(this, R.id.widget_text_date)
                 color.applyTextColor(this, R.id.widget_text_weather)
+            }
+            if (!hideHeader) {
+                // Reserve space for the visible supporting rows and the card's vertical padding.
+                val supportingLines = (if (showDetails) 2 else 0) + (if (showSubtitle) 1 else 0)
+                val maxHeight = (height - context.dpToPx(12f) - supportingLines * lineHeight) / 1.25f
+                val maxWidth = context.dpToPx((bounds.widthDp - 16f).coerceAtLeast(1f))
+                val preferredSize = context.spToPx(48) * textSize / 100f
+                val labelWidth = Paint().apply { this.textSize = preferredSize }.measureText(temperature.orEmpty())
+                val widthLimitedSize = preferredSize * maxWidth / labelWidth.coerceAtLeast(1f)
+                val temperatureSize = minOf(preferredSize, widthLimitedSize, maxHeight).coerceAtLeast(1f)
+                setTextViewText(R.id.widget_text_temperature, temperature)
+                setTextViewTextSize(R.id.widget_text_temperature, TypedValue.COMPLEX_UNIT_PX, temperatureSize)
                 color.applyTextColor(this, R.id.widget_text_temperature)
             }
-            setTextViewText(
-                R.id.widget_text_subtitle,
-                getTimeText(
-                    context,
-                    location,
-                    weather,
-                    subtitleData,
-                    temperatureUnit,
-                    pollenIndexSource
-                )
-            )
-            color.applyTextColor(this, R.id.widget_text_subtitle)
-        }
-        run {
-            val contentSize = context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()
-                .times(textSize)
-                .div(100f)
-            val scaledTemperature = context.spToPx(48) * textSize / 100f
-            val temperatureSize = size?.heightPx?.takeIf { it > 0 }?.let { height ->
-                minOf(scaledTemperature, height * 0.8f)
-            } ?: scaledTemperature
-            views.apply {
-                if (!hideHeader) {
-                    setTextViewTextSize(R.id.widget_text_date, TypedValue.COMPLEX_UNIT_PX, contentSize)
-                    setTextViewTextSize(R.id.widget_text_weather, TypedValue.COMPLEX_UNIT_PX, contentSize)
-                    setTextViewTextSize(R.id.widget_text_temperature, TypedValue.COMPLEX_UNIT_PX, temperatureSize)
-                }
+            if (showSubtitle) {
+                setTextViewText(R.id.widget_text_subtitle, subtitle)
                 setTextViewTextSize(R.id.widget_text_subtitle, TypedValue.COMPLEX_UNIT_PX, contentSize)
+                color.applyTextColor(this, R.id.widget_text_subtitle)
             }
-        }
-        if (!hideHeader) {
-            val supportingVisibility = if (fit.compactHeight) View.GONE else View.VISIBLE
-            views.setViewVisibility(R.id.widget_text_date, supportingVisibility)
-            views.setViewVisibility(R.id.widget_text_weather, supportingVisibility)
-            views.setViewVisibility(R.id.widget_text_subtitle, supportingVisibility)
-        } else {
-            views.setViewVisibility(R.id.widget_text_subtitle, View.VISIBLE)
         }
         setOnClickPendingIntent(context, views, location)
         return views

@@ -23,6 +23,7 @@ import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
+import org.breezyweather.remoteviews.common.WidgetLayout
 import org.breezyweather.remoteviews.presenters.DayWeekWidgetIMP
 import org.breezyweather.sources.SourceManager
 import javax.inject.Inject
@@ -78,6 +79,8 @@ class DayWeekWidgetConfigActivity : AbstractWidgetConfigActivity() {
             }
         )
     }
+
+    override val defaultPreviewSize get() = WidgetLayout.DAY_WEEK.defaultSize
 
     override val remoteViews: RemoteViews
         get() {

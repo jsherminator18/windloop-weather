@@ -32,7 +32,6 @@ import android.util.AttributeSet
 import android.view.Gravity
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -47,6 +46,8 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.CallSuper
 import androidx.appcompat.widget.AppCompatSpinner
+import androidx.core.view.doOnLayout
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
@@ -59,6 +60,7 @@ import com.google.android.material.textfield.TextInputLayout
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.doOnApplyWindowInsets
+import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.getTabletListAdaptiveWidth
 import org.breezyweather.common.extensions.hasPermission
@@ -332,11 +334,15 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         val adaptiveWidth = this.getTabletListAdaptiveWidth(screenWidth)
         val paddingHorizontal = (screenWidth - adaptiveWidth) / 2
         mTopContainer = findViewById<FrameLayout>(R.id.activity_widget_config_top).apply {
+            val maxPreviewHeight = resources.configuration.screenHeightDp * 0.58f
+            val previewHeight = (requestedPreviewSize.heightDp + 48f).coerceIn(128f, 328f)
+            updateLayoutParams { height = dpToPx(minOf(previewHeight, maxPreviewHeight)).roundToInt() }
             mWidgetContainer!!.doOnApplyWindowInsets { view, insets ->
+                val margin = resources.getDimensionPixelSize(R.dimen.small_margin)
                 view.updatePadding(
-                    top = insets.top,
-                    left = insets.left + paddingHorizontal,
-                    right = insets.right + paddingHorizontal
+                    top = insets.top + margin,
+                    left = insets.left + paddingHorizontal + margin,
+                    right = insets.right + paddingHorizontal + margin
                 )
             }
         }
@@ -526,23 +532,37 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
 
     abstract fun updateWidgetView()
 
-    protected val previewWidgetSize: WidgetSize? by lazy { WidgetSizeUtils.previewSize(this, appWidgetId) }
+    protected abstract val defaultPreviewSize: WidgetSize
 
-    protected open val previewLayoutParams: FrameLayout.LayoutParams
-        get() = previewWidgetSize?.let { size ->
-            FrameLayout.LayoutParams(
-                size.widthPx.coerceAtMost(resources.displayMetrics.widthPixels),
-                size.heightPx,
-                Gravity.CENTER
+    private val launcherPreviewSize by lazy { WidgetSizeUtils.previewSize(this, appWidgetId) }
+    private val requestedPreviewSize: WidgetSize
+        get() = launcherPreviewSize ?: defaultPreviewSize
+
+    protected val previewWidgetSize: WidgetSize
+        get() {
+            val container = checkNotNull(mWidgetContainer)
+            val density = resources.displayMetrics.density
+            val width = (container.width - container.paddingLeft - container.paddingRight).coerceAtLeast(1) / density
+            val height = (container.height - container.paddingTop - container.paddingBottom).coerceAtLeast(1) / density
+            return WidgetSize(
+                minOf(requestedPreviewSize.widthDp, width),
+                minOf(requestedPreviewSize.heightDp, height)
             )
-        } ?: FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
 
     fun updateHostView() {
-        mWidgetContainer?.let {
-            it.removeAllViews()
-            it.addView(
-                remoteViews.apply(applicationContext, mWidgetContainer),
-                previewLayoutParams
+        val container = mWidgetContainer ?: return
+        container.doOnLayout {
+            val size = previewWidgetSize
+            val view = remoteViews.apply(this, container)
+            container.removeAllViews()
+            container.addView(
+                view,
+                FrameLayout.LayoutParams(
+                    dpToPx(size.widthDp).roundToInt(),
+                    dpToPx(size.heightDp).roundToInt(),
+                    Gravity.CENTER
+                )
             )
         }
     }

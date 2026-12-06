@@ -23,6 +23,7 @@ import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.presenters.DailyTrendWidgetIMP
 import javax.inject.Inject
 
@@ -70,15 +71,18 @@ class DailyTrendWidgetConfigActivity : AbstractWidgetConfigActivity() {
         DailyTrendWidgetIMP.updateWidgetView(this, locationNow)
     }
 
+    override val defaultPreviewSize get() = WidgetSize(250f, 135f)
+
     override val remoteViews: RemoteViews
         get() {
             return DailyTrendWidgetIMP.getRemoteViews(
                 this,
                 locationNow,
-                resources.displayMetrics.widthPixels,
+                previewWidgetSize.widthPx,
                 cardStyleValueNow,
                 cardAlpha,
-                textColorValueNow
+                textColorValueNow,
+                height = previewWidgetSize.heightPx
             )
         }
 

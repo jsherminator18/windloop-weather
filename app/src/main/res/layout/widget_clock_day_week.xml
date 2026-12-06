@@ -8,6 +8,7 @@
 
     <LinearLayout
         android:id="@+id/widget_clock_day_week_weather"
+        android:paddingVertical="6dp"
         android:layout_centerInParent="true"
         android:orientation="vertical"
         android:layout_width="match_parent"
@@ -27,6 +28,7 @@
 
                 <TextClock
                     android:id="@+id/widget_clock_day_week_clock_light"
+                    android:includeFontPadding="false"
                     android:fontFamily="sans-serif-light"
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"
@@ -65,6 +67,7 @@
 
                 <TextClock
                     android:id="@+id/widget_clock_day_week_clock_normal"
+                    android:includeFontPadding="false"
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"
                     android:layout_marginStart="@dimen/widget_edge_inset"
@@ -102,6 +105,7 @@
 
                 <TextClock
                     android:id="@+id/widget_clock_day_week_clock_black"
+                    android:includeFontPadding="false"
                     android:fontFamily="sans-serif-black"
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"
@@ -131,8 +135,8 @@
 
             <ImageView
                 android:id="@+id/widget_clock_day_week_icon"
-                android:layout_width="@dimen/widget_current_weather_icon_size"
-                android:layout_height="@dimen/widget_current_weather_icon_size"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
                 android:layout_marginStart="@dimen/small_margin"
@@ -145,11 +149,11 @@
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="4dp">
+            android:layout_marginTop="2dp">
 
             <TextClock
                 android:id="@+id/widget_clock_day_week_title"
+                android:includeFontPadding="false"
                 android:layout_alignParentStart="true"
                 android:layout_centerVertical="true"
                 android:layout_marginStart="@dimen/widget_wide_edge_inset"
@@ -165,6 +169,7 @@
 
             <TextView
                 android:id="@+id/widget_clock_day_week_alternate_calendar"
+                android:includeFontPadding="false"
                 android:layout_toEndOf="@id/widget_clock_day_week_title"
                 android:layout_centerVertical="true"
                 android:layout_marginStart="2dp"
@@ -182,6 +187,7 @@
 
             <TextView
                 android:id="@+id/widget_clock_day_week_subtitle"
+                android:includeFontPadding="false"
                 android:layout_toEndOf="@id/widget_clock_day_week_alternate_calendar"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
@@ -206,7 +212,7 @@
             android:orientation="horizontal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/small_margin"
+            android:layout_marginTop="4dp"
             tools:ignore="DisableBaselineAlignment">
 
             <RelativeLayout
@@ -216,6 +222,7 @@
 
                 <TextView
                     android:id="@+id/widget_clock_day_week_week_1"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_refreshing"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="1"
@@ -230,18 +237,18 @@
 
                 <ImageView
                     android:id="@+id/widget_clock_day_week_icon_1"
-                    android:layout_width="@dimen/widget_small_weather_icon_size"
-                    android:layout_height="@dimen/widget_small_weather_icon_size"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:layout_below="@id/widget_clock_day_week_week_1"
                     android:layout_centerHorizontal="true"
                     android:padding="2dp"
                     android:layout_marginTop="2dp"
-                    android:layout_marginBottom="2dp"
                     android:src="@drawable/weather_cloudy"
                     tools:ignore="ContentDescription" />
 
                 <TextView
                     android:id="@+id/widget_clock_day_week_temp_1"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="2"
@@ -264,6 +271,7 @@
 
                 <TextView
                     android:id="@+id/widget_clock_day_week_week_2"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="1"
@@ -278,18 +286,18 @@
 
                 <ImageView
                     android:id="@+id/widget_clock_day_week_icon_2"
-                    android:layout_width="@dimen/widget_small_weather_icon_size"
-                    android:layout_height="@dimen/widget_small_weather_icon_size"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:layout_below="@id/widget_clock_day_week_week_2"
                     android:layout_centerHorizontal="true"
                     android:padding="2dp"
                     android:layout_marginTop="2dp"
-                    android:layout_marginBottom="2dp"
                     android:src="@drawable/weather_cloudy"
                     tools:ignore="ContentDescription" />
 
                 <TextView
                     android:id="@+id/widget_clock_day_week_temp_2"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="2"
@@ -312,6 +320,7 @@
 
                 <TextView
                     android:id="@+id/widget_clock_day_week_week_3"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="1"
@@ -326,18 +335,18 @@
 
                 <ImageView
                     android:id="@+id/widget_clock_day_week_icon_3"
-                    android:layout_width="@dimen/widget_small_weather_icon_size"
-                    android:layout_height="@dimen/widget_small_weather_icon_size"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:layout_below="@id/widget_clock_day_week_week_3"
                     android:layout_centerHorizontal="true"
                     android:padding="2dp"
                     android:layout_marginTop="2dp"
-                    android:layout_marginBottom="2dp"
                     android:src="@drawable/weather_cloudy"
                     tools:ignore="ContentDescription" />
 
                 <TextView
                     android:id="@+id/widget_clock_day_week_temp_3"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="2"
@@ -361,6 +370,7 @@
 
                 <TextView
                     android:id="@+id/widget_clock_day_week_week_4"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="1"
@@ -375,18 +385,18 @@
 
                 <ImageView
                     android:id="@+id/widget_clock_day_week_icon_4"
-                    android:layout_width="@dimen/widget_small_weather_icon_size"
-                    android:layout_height="@dimen/widget_small_weather_icon_size"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:layout_below="@id/widget_clock_day_week_week_4"
                     android:layout_centerHorizontal="true"
                     android:padding="2dp"
                     android:layout_marginTop="2dp"
-                    android:layout_marginBottom="2dp"
                     android:src="@drawable/weather_cloudy"
                     tools:ignore="ContentDescription" />
 
                 <TextView
                     android:id="@+id/widget_clock_day_week_temp_4"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="2"
@@ -410,6 +420,7 @@
 
                 <TextView
                     android:id="@+id/widget_clock_day_week_week_5"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="1"
@@ -424,19 +435,19 @@
 
                 <ImageView
                     android:id="@+id/widget_clock_day_week_icon_5"
-                    android:layout_width="@dimen/widget_small_weather_icon_size"
-                    android:layout_height="@dimen/widget_small_weather_icon_size"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:layout_below="@id/widget_clock_day_week_week_5"
                     android:layout_centerHorizontal="true"
                     android:padding="2dp"
                     android:layout_marginTop="2dp"
-                    android:layout_marginBottom="2dp"
                     android:src="@drawable/weather_cloudy"
                     tools:src="@drawable/weather_clear_day"
                     tools:ignore="ContentDescription" />
 
                 <TextView
                     android:id="@+id/widget_clock_day_week_temp_5"
+                    android:includeFontPadding="false"
                     android:text="@string/widget_ellipsis"
                     android:textSize="@dimen/widget_content_text_size"
                     android:maxLines="2"

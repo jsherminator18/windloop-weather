@@ -25,10 +25,12 @@ internal enum class WidgetLayout(private val defaultWidth: Float, private val de
     CLOCK_VERTICAL(180f, 145f),
     CLOCK_HORIZONTAL(250f, 72f),
     CLOCK_DETAILS(250f, 145f),
-    CLOCK_WEEK(250f, 150f),
+    CLOCK_WEEK(250f, 160f),
     TEXT(110f, 92f),
     MULTI_CITY(250f, 80f),
     ;
+
+    val defaultSize: WidgetSize get() = WidgetSize(defaultWidth, defaultHeight)
 
     fun fit(size: WidgetSize?, fontScale: Float): Fit {
         val width = size?.widthDp?.takeIf { it > 0 } ?: defaultWidth
@@ -58,14 +60,14 @@ internal enum class WidgetLayout(private val defaultWidth: Float, private val de
             else -> textWidth / defaultWidth
         }
         val heightRatio = when (this) {
-            TEXT, CLOCK_DETAILS, CLOCK_WEEK, CLOCK_HORIZONTAL -> textHeight / defaultHeight
+            TEXT, DAY_WEEK, CLOCK_DETAILS, CLOCK_WEEK, CLOCK_HORIZONTAL -> textHeight / defaultHeight
             else -> 1f
         }
         return Fit(
             viewStyle = viewStyle,
             textSize = (minOf(widthRatio, heightRatio) * 100f).roundToInt().coerceIn(75, 100),
             compactHeight = height < when (this) {
-                TEXT -> 82f
+                TEXT -> 90f
                 CLOCK_HORIZONTAL -> 60f
                 else -> 100f
             } * scale,

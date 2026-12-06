@@ -26,6 +26,7 @@ import android.widget.RemoteViews
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.background.receiver.widget.WidgetClockDayWeekProvider
+import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.extensions.getFormattedMediumDayAndMonthInAdditionalCalendar
 import org.breezyweather.common.extensions.getShortWeekdayDayMonth
@@ -285,6 +286,9 @@ object ClockDayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
             val clockSize = context.resources.getDimensionPixelSize(R.dimen.widget_current_weather_icon_size).toFloat()
                 .times(textSize)
                 .div(100f)
+            val fittedClockSize = size?.heightDp?.takeIf { it > 0 }?.let {
+                minOf(clockSize, context.dpToPx(it * 0.28f))
+            } ?: clockSize
             val clockAASize = context.resources.getDimensionPixelSize(R.dimen.widget_aa_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
@@ -292,9 +296,21 @@ object ClockDayWeekWidgetIMP : AbstractRemoteViewsPresenter() {
                 .times(textSize)
                 .div(100f)
             views.apply {
-                setTextViewTextSize(R.id.widget_clock_day_week_clock_light, TypedValue.COMPLEX_UNIT_PX, clockSize)
-                setTextViewTextSize(R.id.widget_clock_day_week_clock_normal, TypedValue.COMPLEX_UNIT_PX, clockSize)
-                setTextViewTextSize(R.id.widget_clock_day_week_clock_black, TypedValue.COMPLEX_UNIT_PX, clockSize)
+                setTextViewTextSize(
+                    R.id.widget_clock_day_week_clock_light,
+                    TypedValue.COMPLEX_UNIT_PX,
+                    fittedClockSize
+                )
+                setTextViewTextSize(
+                    R.id.widget_clock_day_week_clock_normal,
+                    TypedValue.COMPLEX_UNIT_PX,
+                    fittedClockSize
+                )
+                setTextViewTextSize(
+                    R.id.widget_clock_day_week_clock_black,
+                    TypedValue.COMPLEX_UNIT_PX,
+                    fittedClockSize
+                )
                 setTextViewTextSize(R.id.widget_clock_day_week_clock_aa_light, TypedValue.COMPLEX_UNIT_PX, clockAASize)
                 setTextViewTextSize(R.id.widget_clock_day_week_clock_aa_normal, TypedValue.COMPLEX_UNIT_PX, clockAASize)
                 setTextViewTextSize(R.id.widget_clock_day_week_clock_aa_black, TypedValue.COMPLEX_UNIT_PX, clockAASize)

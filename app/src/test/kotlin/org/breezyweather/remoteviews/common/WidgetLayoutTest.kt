@@ -26,6 +26,24 @@ class WidgetLayoutTest {
     }
 
     @Test
+    fun `two row widgets reduce text size in short slots while keeping the forecast`() {
+        val size = WidgetSize(250f, 110f)
+        val dayWeek = WidgetLayout.DAY_WEEK.fit(size, 1f)
+        val clockWeek = WidgetLayout.CLOCK_WEEK.fit(size, 1f)
+        dayWeek.compactHeight shouldBe false
+        clockWeek.compactHeight shouldBe false
+        dayWeek.textSize shouldBe 81
+        clockWeek.textSize shouldBe 75
+    }
+
+    @Test
+    fun `text widgets use fewer rows in short slots or with larger system text`() {
+        WidgetLayout.TEXT.fit(WidgetSize(110f, 86f), 1f).compactHeight shouldBe true
+        WidgetLayout.TEXT.fit(WidgetSize(110f, 104f), 1f).compactHeight shouldBe false
+        WidgetLayout.TEXT.fit(WidgetSize(110f, 104f), 1.5f).compactHeight shouldBe true
+    }
+
+    @Test
     fun `missing launcher dimensions use the widget default`() {
         WidgetLayout.WEEK.fit(WidgetSize(0f, 0f), 1f) shouldBe WidgetLayout.WEEK.fit(null, 1f)
         WidgetLayout.WEEK.fit(null, 1f).textSize shouldBe 100

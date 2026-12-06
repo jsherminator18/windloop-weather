@@ -16,9 +16,7 @@
 
 package org.breezyweather.remoteviews.config
 
-import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
 import android.widget.RemoteViews
 import breezyweather.data.location.LocationRepository
 import breezyweather.data.weather.WeatherRepository
@@ -76,14 +74,11 @@ class MaterialYouWidgetConfigActivity : AbstractWidgetConfigActivity() {
         mCardStyleContainer?.visibility = View.VISIBLE
     }
 
-    override val previewLayoutParams: FrameLayout.LayoutParams
-        get() {
-            val (width, height) = when {
-                isCompact -> WidgetSize(152f, 64f)
-                isForecast -> WidgetSize(256f, 280f)
-                else -> WidgetSize(182f, 182f)
-            }.let { it.widthPx to it.heightPx }
-            return FrameLayout.LayoutParams(width, height, Gravity.CENTER)
+    override val defaultPreviewSize: WidgetSize
+        get() = when {
+            isCompact -> WidgetSize(152f, 64f)
+            isForecast -> WidgetSize(290f, 240f)
+            else -> WidgetSize(182f, 182f)
         }
 
     override val remoteViews: RemoteViews
@@ -105,7 +100,7 @@ class MaterialYouWidgetConfigActivity : AbstractWidgetConfigActivity() {
                     this,
                     location,
                     appearance,
-                    WidgetSize(182f, 182f)
+                    previewWidgetSize
                 )
             }
         }

@@ -23,6 +23,7 @@ import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
+import org.breezyweather.remoteviews.common.WidgetLayout
 import org.breezyweather.remoteviews.presenters.TextWidgetIMP
 import org.breezyweather.remoteviews.presenters.TextWidgetIMP.getRemoteViews
 import org.breezyweather.sources.SourceManager
@@ -81,6 +82,8 @@ class TextWidgetConfigActivity : AbstractWidgetConfigActivity() {
             }
         )
     }
+
+    override val defaultPreviewSize get() = WidgetLayout.TEXT.defaultSize
 
     override val remoteViews: RemoteViews
         get() {
