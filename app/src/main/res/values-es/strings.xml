@@ -294,7 +294,7 @@
     <string name="location_results_by">Resultados de ubicación según %s</string>
     <string name="widget_label_align_end">Alinear a la derecha</string>
     <string name="locations">Lugares</string>
-    <string name="widget_material_you_forecast">Material You – Pronóstico</string>
+    <string name="widget_material_you_forecast">Pronóstico</string>
     <string name="widget_style_oreo">Oreo</string>
     <string name="weather_source_accu_preference_days_1">1 día</string>
     <string name="weather_source_accu_preference_days_5">5 días</string>
@@ -333,7 +333,7 @@
     <string name="action_share">Compartir</string>
     <string name="dialog_permissions_location_title">Acceder a la información de la ubicación</string>
     <string name="message_network_unavailable">Red no disponible</string>
-    <string name="widget_material_you_current">Material You – Actual</string>
+    <string name="widget_material_you_current">Actual</string>
     <string name="settings_location">Ubicación</string>
     <string name="settings_location_summary">Configuración del servicio de ubicación</string>
     <string name="temperature_degree_day_heating">Grados día de calefacción</string>

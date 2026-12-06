@@ -246,7 +246,7 @@
     <string name="location_results_by">Platsresultat från %s</string>
     <string name="widget_ellipsis">…</string>
     <string name="message_source_not_installed_error_title">Källan är inte längre tillgänglig</string>
-    <string name="widget_material_you_forecast">Material You – prognos</string>
+    <string name="widget_material_you_forecast">prognos</string>
     <string name="widget_week">Veckovis</string>
     <string name="action_show_errors">Tryck för att visa detaljer</string>
     <string name="message_tap_again_to_exit">Tryck igen för att avsluta</string>
@@ -256,7 +256,7 @@
     <string name="widget_trend_daily">Dagstrend</string>
     <string name="widget_clock_day_vertical">Klocka + daglig (lodrät stil)</string>
     <string name="wind_direction_variable">Växlande</string>
-    <string name="widget_material_you_current">Material You – nuvarande</string>
+    <string name="widget_material_you_current">nuvarande</string>
     <string name="widget_clock_day_details">Klocka + daglig (detaljer)</string>
     <string name="weather_api_key_required_missing_content">För att använda denna källa måste du ange en API-nyckel.</string>
     <string name="weather_message_data_refresh_failed">Datauppdateringen misslyckades</string>

@@ -169,7 +169,7 @@
     <string name="pollen">Pelud</string>
     <string name="message_source_not_installed_error_title">Izvor više nije dostupan</string>
     <string name="location_dialog_failed_to_locate_action_select_source">Odaberite jednu drugu lokacijsku uslugu</string>
-    <string name="widget_material_you_forecast">Material You – Prognoza</string>
+    <string name="widget_material_you_forecast">Prognoza</string>
     <string name="settings_location_access_background_summaryOff">Aktivirajte „Dozvoli uvijek” za osvježenja u pozadini za vašu trenutačnu lokaciju.</string>
     <string name="pollen_level_4">Visoko</string>
     <string name="widget_style_temperature">Temperatura</string>
@@ -311,7 +311,7 @@
     <string name="weather_api_limit_reached_content">Kako biste zaobišli ograničenje, dodajte svoj API ključ.</string>
     <string name="widget_custom_subtitle_keyword_cuv_description">Trenutni UV</string>
     <string name="settings_changes_apply_after_restart">Promijene će se primijeniti nakon ponovnog pokretanja</string>
-    <string name="widget_material_you_current">Material You – Aktualno</string>
+    <string name="widget_material_you_current">Aktualno</string>
     <string name="widget_custom_subtitle_keyword_cv_description">Trenutačna vidljivost</string>
     <string name="settings_location_access_background_summaryOn">Aktivirano. Aplikacija će moći osvježiti vremenske podatke za vašu trenutačnu lokaciju u pozadini.</string>
     <string name="alerts">Upozorenja</string>

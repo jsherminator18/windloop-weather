@@ -289,8 +289,8 @@
     <string name="weather_source_accu_preference_hours_120">120 uur</string>
     <string name="location_swipe_to_delete">Veeg naar links om dit item te verwijderen</string>
     <string name="widget_trend_hourly">Trend per uur</string>
-    <string name="widget_material_you_forecast">Material You – Verwachting</string>
-    <string name="widget_material_you_current">Material You – Actueel</string>
+    <string name="widget_material_you_forecast">Verwachting</string>
+    <string name="widget_material_you_current">Actueel</string>
     <string name="widget_label_text_size">Tekstgrootte</string>
     <string name="widget_subtitle_data_custom">Aangepast</string>
     <string name="widget_custom_subtitle_explanation">Je kunt alles invoeren, maar let wel op de lengte van de tekst. Als je weergegevens wilt citeren, gebruik dan $ om naar het overeenkomstige sleutelwoord te verwijzen. \n \nBijvoorbeeld, “Het huidige weer is: $cw$.” zal worden weergegeven als “Het huidige weer is: Onbewolkt.”.</string>

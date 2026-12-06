@@ -778,8 +778,8 @@
     <string name="action_open_in_other_app_description">Ouvrir cet emplacement dans une autre application</string>
     <string name="action_open_in_other_app_no_app">Aucune appli de carte compatible trouvée</string>
     <string name="action_open_in_external_browser">Ouvrir dans un navigateur externe</string>
-    <string name="widget_material_you_forecast">Material You – Prévisions</string>
-    <string name="widget_material_you_current">Material You – En ce moment</string>
+    <string name="widget_material_you_forecast">Prévisions</string>
+    <string name="widget_material_you_current">En ce moment</string>
     <string name="notification_channel_alerts">Vigilances</string>
     <string name="about_matrix">Salon Matrix</string>
     <!-- Content provider -->

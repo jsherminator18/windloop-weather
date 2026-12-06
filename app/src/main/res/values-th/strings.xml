@@ -160,7 +160,7 @@
     <string name="common_weather_text_glaze">มีน้ำแข็งเคลือบ</string>
     <string name="air_quality_o3_full">โอโซนระดับพื้นดิน (%s)</string>
     <string name="message_parsing_error_title">แปลงข้อมูลสภาพอากาศไม่สำเร็จ</string>
-    <string name="widget_material_you_current">Material You – ปัจจุบัน</string>
+    <string name="widget_material_you_current">ปัจจุบัน</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">รูปแบบ</string>
     <string name="settings_background_updates_refresh_never">ไม่รีเฟรช</string>
@@ -364,7 +364,7 @@
     <string name="widget_day">รายวัน</string>
     <string name="widget_week">รายสัปดาห์</string>
     <string name="widget_day_week">รายวัน + รายสัปดาห์</string>
-    <string name="widget_material_you_forecast">Material You – การพยากรณ์</string>
+    <string name="widget_material_you_forecast">การพยากรณ์</string>
     <string name="widget_text">ตัวอักษร</string>
     <string name="widget_trend_daily">แนมโน้มรายวัน</string>
     <string name="widget_trend_hourly">แนมโน้มรายชั่วโมง</string>

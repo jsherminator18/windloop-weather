@@ -471,8 +471,8 @@
     <string name="widget_trend_daily">Дынаміка па днях</string>
     <string name="widget_trend_hourly">Пагадзінная дынаміка</string>
     <string name="widget_multi_city">Некалькі гарадоў</string>
-    <string name="widget_material_you_forecast">Material You – Прагноз</string>
-    <string name="widget_material_you_current">Material You – Бягучае</string>
+    <string name="widget_material_you_forecast">Прагноз</string>
+    <string name="widget_material_you_current">Бягучае</string>
     <string name="widget_refreshing">Абнаўленне</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">Стыль выгляду</string>

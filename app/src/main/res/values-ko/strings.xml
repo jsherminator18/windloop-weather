@@ -653,8 +653,8 @@
     <string name="settings_debug_dump_crash_logs_saved">충돌 로그 저장 완료</string>
     <string name="notification_channel_crash_logs">충돌 로그</string>
     <string name="settings_debug_dump_crash_logs_tap_to_open">눌러서 열기</string>
-    <string name="widget_material_you_forecast">Material You – 예보</string>
-    <string name="widget_material_you_current">Material You – 현재</string>
+    <string name="widget_material_you_forecast">예보</string>
+    <string name="widget_material_you_current">현재</string>
     <string name="widget_label_hide_header">헤더 숨김</string>
     <string name="widget_label_align_end">오른쪽 정렬</string>
     <string name="widget_custom_subtitle_keyword_caqi_description">현재 대기질 지수</string>

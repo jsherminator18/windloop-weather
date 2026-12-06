@@ -436,8 +436,8 @@
     <string name="widget_trend_daily">یومیہ جھکاو</string>
     <string name="widget_trend_hourly">گھنٹہ ور جھکاو</string>
     <string name="widget_multi_city">کئی شہر</string>
-    <string name="widget_material_you_forecast">‫\"‫Material You\" – پیشگوئی</string>
-    <string name="widget_material_you_current">\"Material You\" – موجودہ</string>
+    <string name="widget_material_you_forecast">پیشگوئی</string>
+    <string name="widget_material_you_current">موجودہ</string>
     <string name="widget_refreshing">تازہ کاری جاری</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">اسلوب دیکھیے</string>

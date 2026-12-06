@@ -420,8 +420,8 @@
     <string name="widget_trend_daily">Gündəlik trend</string>
     <string name="widget_trend_hourly">Saatlıq trend</string>
     <string name="widget_multi_city">Çoxlu şəhər</string>
-    <string name="widget_material_you_forecast">Material You – Proqnoz</string>
-    <string name="widget_material_you_current">Material You – Cari</string>
+    <string name="widget_material_you_forecast">Proqnoz</string>
+    <string name="widget_material_you_current">Cari</string>
     <string name="location_current">Cari məkan</string>
     <string name="location_message_failed_to_locate">Cari məkan tapılmadı</string>
     <string name="location_current_not_found_yet">Cari məkan hələki hələ ki, tapılmayıb…</string>

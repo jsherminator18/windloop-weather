@@ -536,8 +536,8 @@
     <string name="widget_trend_daily">Tendencia diaria</string>
     <string name="widget_trend_hourly">Tendencia por horas</string>
     <string name="widget_multi_city">Varias cidades</string>
-    <string name="widget_material_you_forecast">Material You – Predición</string>
-    <string name="widget_material_you_current">Material You – Actual</string>
+    <string name="widget_material_you_forecast">Predición</string>
+    <string name="widget_material_you_current">Actual</string>
     <string name="widget_refreshing">Actualizando</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">Estilo de vista</string>

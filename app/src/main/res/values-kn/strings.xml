@@ -435,8 +435,8 @@
     <string name="widget_trend_daily">ದೈನಂದಿನ ಪ್ರವೃತ್ತಿ</string>
     <string name="widget_trend_hourly">ಗಂಟೆವಾರು ಪ್ರವೃತ್ತಿ</string>
     <string name="widget_multi_city">ಬಹು ನಗರ</string>
-    <string name="widget_material_you_forecast">Material You – ಮುನ್ಸೂಚನೆ</string>
-    <string name="widget_material_you_current">Material You – ಪ್ರಸ್ತುತ</string>
+    <string name="widget_material_you_forecast">ಮುನ್ಸೂಚನೆ</string>
+    <string name="widget_material_you_current">ಪ್ರಸ್ತುತ</string>
     <string name="widget_refreshing">ಮರುನವೀಕರಿಸಲಾಗುತ್ತಿದೆ</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">ಪ್ರದರ್ಶನ ಶೈಲಿ</string>
