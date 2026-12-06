@@ -36,6 +36,8 @@ data class Release(
     private val assets: List<String>,
     val title: String? = null,
 ) {
+    internal val versionLabel: String
+        get() = title?.removePrefix("Windloop Weather Beta ")?.removePrefix("Windloop Weather ") ?: version
 
     /**
      * Get download link of latest release from the assets.
