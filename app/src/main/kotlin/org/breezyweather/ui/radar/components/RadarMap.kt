@@ -18,6 +18,7 @@ package org.breezyweather.ui.radar.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.UiComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -96,6 +98,7 @@ private val northUp = MapInteractions {
 }
 
 @Composable
+@UiComposable
 internal fun RadarMap(
     location: Location?,
     timeline: RadarTimelineState,
@@ -103,6 +106,7 @@ internal fun RadarMap(
     isLightTheme: Boolean,
     modifier: Modifier = Modifier,
     opacity: Float = 0.8f,
+    mapControls: @Composable BoxScope.() -> Unit = {},
 ) {
     val style = radarBaseStyle(isLightTheme)
     val center = Position(latitude = location?.latitude ?: 0.0, longitude = location?.longitude ?: 0.0)
@@ -225,13 +229,16 @@ internal fun RadarMap(
             uiOptions = MapUiOptions.Standard,
             // An explicit overlay also keeps MapLibre's default logo and controls hidden.
             overlay = {
-                if (showLoadingCover) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().background(loadingColor),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
+                Box(Modifier.fillMaxSize()) {
+                    if (showLoadingCover) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().background(loadingColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
                     }
+                    mapControls()
                 }
             }
         )

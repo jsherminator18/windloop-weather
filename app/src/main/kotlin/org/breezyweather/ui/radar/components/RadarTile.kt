@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,8 +39,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import breezyweather.domain.radar.model.RadarColorScheme
 import org.breezyweather.R
 import org.breezyweather.common.extensions.formatPercent
+import org.breezyweather.sources.librewxr.LibreWxrLegend
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.radar.RadarUiState
 import org.breezyweather.ui.settings.preference.composables.ListPreferenceViewWithCard
@@ -52,6 +55,7 @@ internal fun RadarTile(
     onSelectType: (String) -> Unit,
     selectedPalette: String?,
     onSelectPalette: (String) -> Unit,
+    loadLegend: suspend (RadarColorScheme) -> LibreWxrLegend?,
     dialogSettingsOpenState: Boolean,
     closeSettings: () -> Unit,
     isLightTheme: Boolean,
@@ -61,6 +65,7 @@ internal fun RadarTile(
     val selectedInfo = radarInfo[selectedType]
     val timeline = rememberRadarTimeline(selectedInfo?.url.orEmpty(), radarUiState.location?.formattedId, selectedType)
     val colorSchemes = selectedInfo?.colorSchemes.orEmpty()
+    val legendScheme = colorSchemes.firstOrNull { it.replacePath == selectedPalette }
     var opacity by remember { mutableFloatStateOf(0.8f) }
     val context = LocalContext.current
 
@@ -94,7 +99,19 @@ internal fun RadarTile(
             opacity = opacity,
             isLightTheme = isLightTheme,
             modifier = Modifier.fillMaxWidth().weight(1f)
-        )
+        ) {
+            if (legendScheme != null) {
+                key(selectedType) {
+                    RadarLegend(
+                        scheme = legendScheme,
+                        loadLegend = loadLegend,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(dimensionResource(R.dimen.small_margin))
+                    )
+                }
+            }
+        }
         RadarTimeline(timeline, radarUiState.location, showCurrentLabel = selectedType == "radar")
     }
     if (dialogSettingsOpenState) {

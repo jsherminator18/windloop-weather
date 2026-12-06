@@ -52,7 +52,6 @@ import org.breezyweather.common.extensions.setSystemBarStyle
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.insets.BWCenterAlignedTopAppBar
-import org.breezyweather.ui.radar.components.RadarLegendSheet
 import org.breezyweather.ui.radar.components.RadarTile
 import org.breezyweather.ui.radar.components.RadarWebView
 import org.breezyweather.ui.radar.components.preferredRadarPalette
@@ -88,8 +87,6 @@ internal fun RadarScreen(
     val selectedInfo = radarInfo[selectedType]
     val savedPalette by settings.radarPalette.collectAsStateWithLifecycle()
     val selectedPalette = selectedInfo?.preferredRadarPalette(savedPalette)
-    val legendPalette = selectedInfo?.colorSchemes?.firstOrNull { it.replacePath == selectedPalette }
-    var showLegend by remember(selectedSource, selectedType) { mutableStateOf(false) }
 
     val isLightTheme = initialLightTheme ?: ThemeManager.isLightTheme(context, radarUiState.location)
 
@@ -144,15 +141,6 @@ internal fun RadarScreen(
                         }
 
                         if (radarUiState.wrapper != null) {
-                            if (legendPalette != null) {
-                                IconButton(onClick = { showLegend = true }) {
-                                    Icon(
-                                        painterResource(R.drawable.ic_palette),
-                                        contentDescription = stringResource(R.string.radar_legend),
-                                        tint = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
                             IconButton(
                                 onClick = {
                                     dialogSettingsOpenState.value = true
@@ -188,6 +176,7 @@ internal fun RadarScreen(
                     onSelectType = { preferredType = it },
                     selectedPalette = selectedPalette,
                     onSelectPalette = settings::setRadarPalette,
+                    loadLegend = radarViewModel::loadLegend,
                     dialogSettingsOpenState = dialogSettingsOpenState.value,
                     closeSettings = {
                         dialogSettingsOpenState.value = false
@@ -217,13 +206,6 @@ internal fun RadarScreen(
                     }
                 }
             }
-        }
-        if (showLegend && legendPalette != null) {
-            RadarLegendSheet(
-                scheme = legendPalette,
-                loadLegend = radarViewModel::loadLegend,
-                onDismissRequest = { showLegend = false }
-            )
         }
     }
 }

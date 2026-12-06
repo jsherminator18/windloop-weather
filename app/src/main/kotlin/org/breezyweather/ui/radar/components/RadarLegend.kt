@@ -24,19 +24,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +51,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import breezyweather.domain.radar.model.RadarColorScheme
@@ -57,45 +63,61 @@ import org.breezyweather.unit.formatting.format
 import kotlin.math.roundToInt
 
 @Composable
-internal fun RadarLegendSheet(
+internal fun RadarLegend(
     scheme: RadarColorScheme,
     loadLegend: suspend (RadarColorScheme) -> LibreWxrLegend?,
-    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
     var legend by remember(scheme) { mutableStateOf<LibreWxrLegend?>(null) }
     var loading by remember(scheme) { mutableStateOf(true) }
-    LaunchedEffect(scheme) {
-        legend = loadLegend(scheme)
-        loading = false
+    LaunchedEffect(scheme, expanded) {
+        if (expanded && legend == null) {
+            loading = true
+            legend = loadLegend(scheme)
+            loading = false
+        }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-        )
+    Surface(
+        modifier = modifier.widthIn(max = 280.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 4.dp
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    horizontal = dimensionResource(R.dimen.large_margin),
-                    vertical = dimensionResource(R.dimen.normal_margin)
-                ),
-            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
-        ) {
-            Text(stringResource(R.string.radar_legend), style = MaterialTheme.typography.headlineSmall)
-            Text(scheme.name, style = MaterialTheme.typography.titleMedium)
-            if (loading) {
-                Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+        Column {
+            if (expanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = dimensionResource(R.dimen.normal_margin),
+                            top = dimensionResource(R.dimen.small_margin),
+                            end = dimensionResource(R.dimen.normal_margin)
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (loading) {
+                        Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        }
+                    } else {
+                        legend?.let { ReflectivityScale(it) } ?: Text(
+                            stringResource(R.string.radar_legend_unavailable),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
-            } else {
-                legend?.let { ReflectivityScale(it) } ?: Text(
-                    stringResource(R.string.radar_legend_unavailable),
-                    style = MaterialTheme.typography.bodyMedium
+            }
+            val state = stringResource(if (expanded) R.string.label_expanded else R.string.label_collapsed)
+            TextButton(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.semantics { stateDescription = state }
+            ) {
+                Text(stringResource(R.string.radar_legend))
+                Icon(
+                    if (expanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+                    contentDescription = null
                 )
             }
         }
@@ -115,7 +137,7 @@ private fun ReflectivityScale(legend: LibreWxrLegend) {
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(24.dp)
+            .height(14.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         colors.forEachIndexed { index, argb ->
