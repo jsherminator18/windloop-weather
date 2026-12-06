@@ -628,13 +628,7 @@ private fun DailyPagerContent(
                 )
             }
             DetailScreen.TAG_SUN_MOON -> {
-                val sunTimes = remember(location) {
-                    weather.dailyForecast.mapNotNull { it.sun }
-                }
-                val moonTimes = remember(location) {
-                    weather.dailyForecast.mapNotNull { it.moon }
-                }
-                DetailsSunMoon(location, daily, sunTimes, moonTimes)
+                DetailsSunMoon(location, daily)
             }
         }
     }

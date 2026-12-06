@@ -38,10 +38,6 @@
     <string name="ephemeris_dusk">Dusk</string>
     <string name="ephemeris_event_next_day">Next day</string>
     <string name="ephemeris_daylight_duration">%s of daylight</string>
-    <string name="ephemeris_sky_path">Sky path</string>
-    <string name="ephemeris_sky_path_unavailable">Sky path unavailable for this day</string>
-    <string name="ephemeris_sky_path_description">Approximate path. The 0° line marks the horizon.</string>
-    <string name="ephemeris_angle">%s°</string>
     <string name="clock">Clock</string>
     <!-- Alerts -->
     <string name="alert">Alert</string>
