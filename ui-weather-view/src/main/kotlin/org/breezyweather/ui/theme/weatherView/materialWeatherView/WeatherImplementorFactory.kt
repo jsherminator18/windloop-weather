@@ -27,6 +27,7 @@ import org.breezyweather.ui.theme.weatherView.materialWeatherView.MaterialWeathe
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.CloudImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.HailImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.MeteorShowerImplementor
+import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.MostlySunnyImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.RainImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.SkyLayersImplementor
 import org.breezyweather.ui.theme.weatherView.materialWeatherView.implementor.SnowImplementor
@@ -59,7 +60,7 @@ object WeatherImplementorFactory {
             }
 
             WeatherView.WEATHER_KIND_MOSTLY_SUNNY ->
-                SunImplementor(sizes, animate, darkMode, sparseClouds = true)
+                MostlySunnyImplementor(animate, darkMode)
 
             WeatherView.WEATHER_KIND_CLOUD ->
                 CloudImplementor(
@@ -146,7 +147,7 @@ object WeatherImplementorFactory {
         } else {
             R.drawable.weather_background_clear_night
         }
-        WeatherView.WEATHER_KIND_MOSTLY_SUNNY -> R.drawable.weather_background_clear_day
+        WeatherView.WEATHER_KIND_MOSTLY_SUNNY -> R.drawable.weather_background_mostly_sunny
         WeatherView.WEATHER_KIND_CLOUD -> R.drawable.weather_background_partly_cloudy
         WeatherView.WEATHER_KIND_CLOUDY -> R.drawable.weather_background_cloudy
         WeatherView.WEATHER_KIND_FOG -> R.drawable.weather_background_fog
