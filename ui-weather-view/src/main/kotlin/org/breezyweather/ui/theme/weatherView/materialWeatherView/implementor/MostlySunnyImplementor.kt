@@ -50,8 +50,8 @@ internal class MostlySunnyImplementor(
 
         val phase = 2 * Math.PI * elapsed / DRIFT_PERIOD_MS
         val drift = sin(phase).toFloat()
-        val tiltX = 0.055f * sin(Math.toRadians(rotation2D.toDouble())).toFloat()
-        val tiltY = -0.045f * sin(Math.toRadians(rotation3D.toDouble())).toFloat()
+        val tiltX = 0.20f * sin(Math.toRadians(rotation2D.toDouble())).toFloat()
+        val tiltY = -0.20f * sin(Math.toRadians(rotation3D.toDouble())).toFloat()
 
         canvas.withSave {
             sun.draw(canvasSizes, this, scrollRate, rotation2D, rotation3D)

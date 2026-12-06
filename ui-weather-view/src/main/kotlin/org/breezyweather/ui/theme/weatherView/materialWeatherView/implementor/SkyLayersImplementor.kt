@@ -130,23 +130,24 @@ internal class SkyLayersImplementor(
         val phase = 2 * Math.PI * elapsed / driftPeriodMillis
         val horizontalDrift = sin(phase).toFloat()
         val verticalDrift = sin(phase + VERTICAL_PHASE_OFFSET).toFloat() - sin(VERTICAL_PHASE_OFFSET).toFloat()
-        val tiltX = 0.035f * sin(Math.toRadians(rotation2D.toDouble())).toFloat()
-        val tiltY = -0.023f * sin(Math.toRadians(rotation3D.toDouble())).toFloat()
+        val tiltX = 0.22f * sin(Math.toRadians(rotation2D.toDouble())).toFloat()
+        val tiltY = -0.22f * canvasSizes[0] / canvasSizes[1] * sin(Math.toRadians(rotation3D.toDouble())).toFloat()
 
         canvas.withScale(canvasSizes[0].toFloat(), canvasSizes[1].toFloat()) {
             glowPaint?.let { paint ->
                 paint.alpha = (154 * opacity).toInt()
-                withTranslation(0.10f * verticalDrift, 0.025f * horizontalDrift) {
+                withTranslation(0.5f * tiltX + 0.10f * verticalDrift, 0.5f * tiltY + 0.025f * horizontalDrift) {
                     drawRect(-0.2f, -0.2f, 1.2f, 1.2f, paint)
                 }
             }
             for (index in layers.indices) {
                 val layer = layers[index]
                 val paint = layerPaints[index]
+                val depth = 0.7f + 0.1f * index
                 paint.alpha = (layer.opacity * opacity).toInt()
                 withTranslation(
-                    tiltX + layer.driftX * horizontalDrift,
-                    tiltY + layer.driftY * verticalDrift
+                    depth * tiltX + layer.driftX * horizontalDrift,
+                    depth * tiltY + layer.driftY * verticalDrift
                 ) {
                     drawOval(layer.left, layer.top, layer.right, layer.bottom, paint)
                 }

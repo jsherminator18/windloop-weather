@@ -33,8 +33,8 @@ import org.breezyweather.ui.theme.weatherView.WeatherView.WeatherKindRule
 import org.breezyweather.ui.theme.weatherView.isLandscape
 import org.breezyweather.ui.theme.weatherView.sensorManager
 import kotlin.math.abs
-import kotlin.math.acos
-import kotlin.math.sqrt
+import kotlin.math.atan2
+import kotlin.math.hypot
 
 @SuppressLint("ViewConstructor")
 class MaterialPainterView(
@@ -112,18 +112,13 @@ class MaterialPainterView(
             // rotation2D : (+) anticlockwise / (-) clockwise.
             // rotation3D : (+) look down / (-) look up.
             if (gravitySensorEnabled) {
-                val aX = ev.values[0]
-                val aY = ev.values[1]
-                val aZ = ev.values[2]
+                val aX = ev.values[0].toDouble()
+                val aY = ev.values[1].toDouble()
+                val aZ = ev.values[2].toDouble()
 
-                val g2D = sqrt((aX * aX + aY * aY).toDouble())
-                val g3D = sqrt((aX * aX + aY * aY + aZ * aZ).toDouble())
-
-                val cos2D = 1.0.coerceAtMost(aY / g2D).coerceAtLeast(-1.0)
-                val cos3D = 1.0.coerceAtMost(g2D / g3D).coerceAtLeast(-1.0)
-
-                rotation2D = Math.toDegrees(acos(cos2D)).toFloat() * if (aX >= 0) 1 else -1
-                rotation3D = Math.toDegrees(acos(cos3D)).toFloat() * if (aZ >= 0) 1 else -1
+                // atan2 keeps the angles finite even when the phone is lying flat.
+                rotation2D = Math.toDegrees(atan2(aX, aY)).toFloat()
+                rotation3D = Math.toDegrees(atan2(aZ, hypot(aX, aY))).toFloat()
 
                 when (mDeviceOrientation) {
                     DeviceOrientation.TOP -> {
