@@ -44,6 +44,7 @@
     <string name="forecast_reading_value">%1$s %2$s</string>
     <string name="forecast_humidity_extrema_times">Lowest at %1$s · Highest at %2$s</string>
     <string name="forecast_wind_peak_gust_time">Strongest hourly gust at %1$s</string>
+    <string name="forecast_wind_peak_gust_reading">Peak gust %1$s at %2$s</string>
     <string name="forecast_wind_peak_speed_time">Strongest hourly wind at %1$s</string>
     <string name="forecast_visibility_lowest">Lowest visibility</string>
     <string name="forecast_visibility_lowest_at">Lowest visibility at %1$s</string>
