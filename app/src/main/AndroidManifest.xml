@@ -223,6 +223,7 @@
         <activity
             android:name=".remoteviews.config.MaterialYouWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -232,6 +233,7 @@
         <activity
             android:name=".remoteviews.config.DayWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -241,6 +243,7 @@
         <activity
             android:name=".remoteviews.config.WeekWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -250,6 +253,7 @@
         <activity
             android:name=".remoteviews.config.DayWeekWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -259,6 +263,7 @@
         <activity
             android:name=".remoteviews.config.ClockDayHorizontalWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -268,6 +273,7 @@
         <activity
             android:name=".remoteviews.config.ClockDayDetailsWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -277,6 +283,7 @@
         <activity
             android:name=".remoteviews.config.ClockDayVerticalWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -286,6 +293,7 @@
         <activity
             android:name=".remoteviews.config.ClockDayWeekWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -295,6 +303,7 @@
         <activity
             android:name=".remoteviews.config.TextWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -304,6 +313,7 @@
         <activity
             android:name=".remoteviews.config.DailyTrendWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -313,6 +323,7 @@
         <activity
             android:name=".remoteviews.config.HourlyTrendWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -322,6 +333,7 @@
         <activity
             android:name=".remoteviews.config.MultiCityWidgetConfigActivity"
             android:theme="@style/BreezyWeatherTheme"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -376,6 +388,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetMaterialYouForecastProvider"
             android:label="@string/widget_material_you_forecast"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -388,6 +401,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetMaterialYouCurrentProvider"
             android:label="@string/widget_material_you_current"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -404,6 +418,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetMaterialYouCompactCurrentProvider"
             android:label="@string/widget_material_you_compact_current"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -416,6 +431,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetDayProvider"
             android:label="@string/widget_day"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -429,6 +445,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetWeekProvider"
             android:label="@string/widget_week"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -442,6 +459,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetDayWeekProvider"
             android:label="@string/widget_day_week"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -455,6 +473,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetClockDayHorizontalProvider"
             android:label="@string/widget_clock_day_horizontal"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -468,6 +487,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetClockDayDetailsProvider"
             android:label="@string/widget_clock_day_details"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -481,6 +501,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetClockDayVerticalProvider"
             android:label="@string/widget_clock_day_vertical"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -494,6 +515,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetClockDayWeekProvider"
             android:label="@string/widget_clock_day_week"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -507,6 +529,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetTextProvider"
             android:label="@string/widget_text"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -520,6 +543,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetTrendDailyProvider"
             android:label="@string/widget_trend_daily"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -533,6 +557,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetTrendHourlyProvider"
             android:label="@string/widget_trend_hourly"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
@@ -546,6 +571,7 @@
         <receiver
             android:name=".background.receiver.widget.WidgetMultiCityProvider"
             android:label="@string/widget_multi_city"
+            android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data
                 android:name="android.appwidget.provider"
