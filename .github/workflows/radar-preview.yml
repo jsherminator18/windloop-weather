@@ -22,7 +22,10 @@ jobs:
       - name: Check out the source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && 'refs/heads/beta' || github.sha }}
+          ref: >-
+            ${{ github.event_name == 'workflow_dispatch' &&
+            github.repository == 'jsherminator18/windloop-weather' &&
+            'refs/heads/beta' || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -31,13 +34,18 @@ jobs:
         run: |
           channel=beta
           branch=beta
-          asset=windloop-weather-beta
+          branding=fork
+          asset_base=weather-fork
           tag_prefix=
           version_code=
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if [[ "$GITHUB_REPOSITORY" == jsherminator18/windloop-weather ]]; then
+              branding=windloop
+              asset_base=windloop-weather
+            fi
             case "$GITHUB_REF_NAME" in
               windloop-beta-*) tag_prefix=windloop-beta- ;;
-              windloop-v*) tag_prefix=windloop-v; branch=main; channel=stable; asset=windloop-weather ;;
+              windloop-v*) tag_prefix=windloop-v; branch=main; channel=stable ;;
               *) exit 1 ;;
             esac
             version_code=${GITHUB_REF_NAME#"$tag_prefix"}
@@ -46,7 +54,14 @@ jobs:
               exit 1
             fi
             git merge-base --is-ancestor HEAD "origin/$branch"
+          elif [[ "$GITHUB_REPOSITORY" != jsherminator18/windloop-weather ]]; then
+            branch=$GITHUB_REF_NAME
           fi
+          asset=$asset_base
+          if [[ "$channel" == beta ]]; then
+            asset+=-beta
+          fi
+          echo "APP_BRANDING=$branding" >> "$GITHUB_ENV"
           echo "WINDLOOP_CHANNEL=$channel" >> "$GITHUB_ENV"
           echo "WINDLOOP_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"

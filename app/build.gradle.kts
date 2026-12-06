@@ -26,6 +26,14 @@ val windloopVersionCode = providers.environmentVariable("WINDLOOP_VERSION_CODE")
     requireNotNull(it.toIntOrNull()?.takeIf { code -> code in 60205..2100000000 }) { "Invalid Windloop version code" }
 }
 val windloopStable = windloopChannel == "stable"
+val appBranding = providers.environmentVariable("APP_BRANDING").orElse("fork").get()
+require(appBranding in setOf("fork", "windloop")) { "Unknown app branding" }
+val windloopBrand = !Config.isBreezy && appBranding == "windloop"
+val brandResourceDirectories = when {
+    Config.isBreezy -> listOf("src/res_breezy")
+    windloopBrand -> listOf("src/res_windloop", "src/res_windloop_$windloopChannel")
+    else -> listOf("src/res_fork")
+}
 val windloopNwsContact = providers.environmentVariable("WINDLOOP_NWS_CONTACT").orElse("")
 val appBuildRepository = providers.environmentVariable("APP_BUILD_REPOSITORY").orElse("").get()
 require(appBuildRepository.isEmpty() || appBuildRepository.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) {
@@ -64,17 +72,31 @@ configure<ApplicationExtension> {
     namespace = "org.breezyweather"
 
     defaultConfig {
-        applicationId = providers.gradleProperty("app.application_id.$windloopChannel").get()
+        applicationId = when {
+            Config.isBreezy -> "org.breezyweather"
+            windloopBrand -> providers.gradleProperty("windloop.application_id.$windloopChannel").get()
+            else -> providers.gradleProperty("app.application_id.$windloopChannel").get().also { id ->
+                require(listOf("stable", "beta").none {
+                    id == providers.gradleProperty("windloop.application_id.$it").get()
+                }) { "Choose a fork application ID different from the official Windloop package IDs" }
+            }
+        }
         versionCode = windloopVersionCode ?: 60204
         versionName = windloopVersionName
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
         buildConfigField("boolean", "IS_BREEZY", "${Config.isBreezy}")
+        buildConfigField("boolean", "IS_WINDLOOP", "$windloopBrand")
+        buildConfigField(
+            "String",
+            "WINDLOOP_SIGNING_CERTIFICATE",
+            JsonOutput.toJson(providers.gradleProperty("windloop.signing_certificate_sha256").get())
+        )
         buildConfigField(
             "String",
             "NWS_CONTACT",
-            JsonOutput.toJson(if (Config.isBreezy) "" else windloopNwsContact.get())
+            JsonOutput.toJson(if (windloopBrand) windloopNwsContact.get() else "")
         )
         buildConfigField("String", "WINDLOOP_UPDATE_CHANNEL", JsonOutput.toJson(windloopUpdateChannel))
         buildConfigField("String", "UPDATE_TAG_PREFIX", JsonOutput.toJson(appUpdateTagPrefix))
@@ -389,34 +411,24 @@ configure<ApplicationExtension> {
 
     sourceSets {
         getByName("main") {
-            kotlin.directories += if (!Config.isBreezy && !windloopStable) {
-                "src/src_fork_beta"
+            kotlin.directories += if (windloopBrand && !windloopStable) {
+                "src/src_windloop_beta"
             } else {
                 "src/src_without_beta_preview"
             }
         }
         getByName("basic") {
             kotlin.directories += "src/src_nonfreenet"
-            if (!Config.isBreezy && !windloopStable && windloopVersionCode != null) {
+            if (windloopUpdateChannel == "beta") {
                 manifest.srcFile("src/windloop_beta_updater/AndroidManifest.xml")
             }
             res.directories += "src/res_nonfreenet"
-            if (Config.isBreezy) {
-                res.directories += "src/res_breezy"
-            } else {
-                res.directories += "src/res_fork"
-                res.directories += if (windloopStable) "src/res_fork_stable" else "src/res_fork_beta"
-            }
+            res.directories += brandResourceDirectories
         }
         getByName("freenet") {
             kotlin.directories += "src/src_freenet"
             // res.directories += "src/res_freenet"
-            if (Config.isBreezy) {
-                res.directories += "src/res_breezy"
-            } else {
-                res.directories += "src/res_fork"
-                res.directories += if (windloopStable) "src/res_fork_stable" else "src/res_fork_beta"
-            }
+            res.directories += brandResourceDirectories
         }
     }
 

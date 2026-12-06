@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_weather_sources_override_explanation">These choices apply only to this location. If a provider you select can’t supply data, Windloop disables that category.</string>
+    <string name="beta_update_permission">To install updates in Windloop, allow installs from this app in Android settings.</string>
+</resources>
