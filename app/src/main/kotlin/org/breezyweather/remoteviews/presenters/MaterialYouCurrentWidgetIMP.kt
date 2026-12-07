@@ -68,10 +68,16 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val roomy = size.widthPx >= 138 * density && size.heightPx >= 64 * density
                 val iconSize = if (roomy) 48f else 38f
+                val temperatureWidth = if (roomy) 78f else 60f
                 val temperatureHeight = if (roomy) 46f else 35f
                 val rangeTextSize = if (roomy) 14f else 13f
                 views.setViewLayoutWidth(R.id.widget_compact_current_icon, iconSize, TypedValue.COMPLEX_UNIT_DIP)
                 views.setViewLayoutHeight(R.id.widget_compact_current_icon, iconSize, TypedValue.COMPLEX_UNIT_DIP)
+                views.setViewLayoutWidth(
+                    R.id.widget_compact_current_temperatures,
+                    temperatureWidth,
+                    TypedValue.COMPLEX_UNIT_DIP
+                )
                 views.setViewLayoutHeight(
                     R.id.widget_compact_current_temperature,
                     temperatureHeight,
