@@ -333,13 +333,15 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
                 color.applyTextColor(this, R.id.widget_clock_day_date)
                 color.applyTextColor(this, R.id.widget_clock_day_title)
                 color.applyTextColor(this, R.id.widget_clock_day_subtitle)
-                color.applyTextColor(this, R.id.widget_clock_day_time)
+                color.applyTextColor(this, R.id.widget_clock_day_time, secondary = true)
             }
         }
         run {
-            val clockSize = context.resources.getDimensionPixelSize(R.dimen.widget_current_weather_icon_size).toFloat()
-                .times(textSize)
-                .div(100f)
+            val clockSize = when (viewStyle) {
+                "rectangle" -> context.spToPx(42)
+                "mini" -> context.spToPx(38)
+                else -> context.resources.getDimension(R.dimen.widget_current_weather_icon_size)
+            } * textSize / 100f
             val clockAASize = context.resources.getDimensionPixelSize(R.dimen.widget_aa_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
@@ -464,7 +466,12 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
     ): String? {
         val weather = location.weather ?: return null
         return when (viewStyle) {
-            "rectangle" -> Widgets.buildWidgetDayStyleText(context, weather, temperatureUnit)[0]
+            "rectangle" -> weather.current?.temperature?.temperature?.formatMeasure(
+                context,
+                temperatureUnit,
+                valueWidth = UnitWidth.NARROW,
+                unitWidth = UnitWidth.NARROW
+            )
             "symmetry" -> {
                 val stringBuilder = StringBuilder()
                 stringBuilder.append(location.getPlace(context))
@@ -519,7 +526,10 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
         temperatureUnit: TemperatureUnit,
     ): String? {
         return when (viewStyle) {
-            "rectangle" -> Widgets.buildWidgetDayStyleText(context, weather, temperatureUnit)[1]
+            "rectangle" -> listOfNotNull(
+                weather.current?.weatherText?.takeIf { it.isNotBlank() },
+                weather.today?.getTrendTemperature(context, temperatureUnit)
+            ).joinToString("\n")
             "symmetry" -> weather.current?.let { current ->
                 val stringBuilder = StringBuilder()
                 if (!current.weatherText.isNullOrEmpty()) {
@@ -620,7 +630,8 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
 
     private fun getTitleSize(context: Context, viewStyle: String?): Float {
         return when (viewStyle) {
-            "rectangle", "symmetry", "tile", "mini", "vertical" ->
+            "rectangle" -> context.resources.getDimension(R.dimen.widget_large_title_text_size)
+            "symmetry", "tile", "mini", "vertical" ->
                 context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()
             "temp" -> context.resources.getDimensionPixelSize(R.dimen.widget_title_text_size).toFloat()
             else -> 0f
@@ -629,7 +640,9 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
 
     private fun getSubtitleSize(context: Context, viewStyle: String?): Float {
         return when (viewStyle) {
-            "rectangle", "symmetry", "tile", "mini" ->
+            "rectangle" -> context.resources.getDimension(R.dimen.widget_subtitle_text_size)
+            "mini" -> context.resources.getDimension(R.dimen.widget_title_text_size)
+            "symmetry", "tile" ->
                 context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()
             "temp" -> context.resources.getDimensionPixelSize(R.dimen.widget_subtitle_text_size).toFloat()
             else -> 0f

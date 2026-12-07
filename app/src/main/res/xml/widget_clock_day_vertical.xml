@@ -6,7 +6,7 @@
     android:minResizeHeight="@dimen/widget_grid_1"
     android:updatePeriodMillis="0"
     android:previewLayout="@layout/widget_picker_preview_clock_day_vertical"
-    android:initialLayout="@layout/widget_clock_day_symmetry"
+    android:initialLayout="@layout/widget_clock_day_rectangle"
     android:previewImage="@drawable/widget_clock_day_vertical"
     android:resizeMode="horizontal|vertical"
     android:widgetFeatures="reconfigurable"

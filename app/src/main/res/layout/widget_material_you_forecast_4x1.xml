@@ -124,20 +124,6 @@
             tools:text="Mostly cloudy"
             tools:ignore="RtlHardcoded" />
 
-        <TextView
-            android:id="@+id/widget_material_you_forecast_aqiOrWind"
-            android:layout_width="match_parent"
-            android:text="@string/widget_ellipsis"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textStyle="bold"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:gravity="end"
-            android:alpha="0.66"
-            style="@style/widget_subtitle_text"
-            tools:text="Air quality – Fair"
-            tools:ignore="RtlHardcoded" />
-
     </LinearLayout>
 
 </RelativeLayout>

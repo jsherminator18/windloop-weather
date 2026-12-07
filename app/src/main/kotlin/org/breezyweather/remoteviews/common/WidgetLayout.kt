@@ -33,7 +33,7 @@ internal enum class WidgetLayout(private val defaultWidth: Float, private val de
         val textWidth = width / scale
         val textHeight = height / scale
         val viewStyle = when (this) {
-            CLOCK_VERTICAL -> if (textWidth < 155f || textHeight < 111f) "mini" else "rectangle"
+            CLOCK_VERTICAL -> if (textWidth < 155f || textHeight < 140f) "mini" else "rectangle"
             else -> null
         }
 

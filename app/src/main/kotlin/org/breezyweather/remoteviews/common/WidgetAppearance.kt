@@ -84,20 +84,5 @@ internal data class WidgetAppearance(
                 manager.updateAppWidget(widgetId, views)
             }
         }
-
-        fun updateWidgets(
-            context: Context,
-            component: ComponentName,
-            defaultAppearance: WidgetAppearance,
-            render: (WidgetAppearance) -> RemoteViews,
-        ) {
-            val manager = AppWidgetManager.getInstance(context)
-            val store = store(context, component)
-            manager.getAppWidgetIds(component)
-                .groupBy { decode(store.getString(it.toString(), null)) ?: defaultAppearance }
-                .forEach { (appearance, ids) ->
-                    manager.updateAppWidget(ids.toIntArray(), render(appearance))
-                }
-        }
     }
 }

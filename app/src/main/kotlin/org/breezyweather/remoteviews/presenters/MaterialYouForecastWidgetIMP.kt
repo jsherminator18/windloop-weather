@@ -19,8 +19,6 @@ package org.breezyweather.remoteviews.presenters
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.os.Build
-import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.LayoutRes
@@ -33,12 +31,11 @@ import org.breezyweather.common.options.NotificationTextColor
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
-import org.breezyweather.domain.weather.model.getName
-import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.domain.weather.model.getWeek
 import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.remoteviews.Widgets
 import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.presenters.AbstractRemoteViewsPresenter.WidgetColor
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
@@ -55,97 +52,40 @@ class MaterialYouForecastWidgetIMP : AbstractRemoteViewsPresenter() {
         }
 
         fun updateWidgetView(context: Context, location: Location?) {
-            WidgetAppearance.updateWidgets(
+            WidgetAppearance.updateResizableWidgets(
                 context,
                 ComponentName(context, WidgetMaterialYouForecastProvider::class.java),
                 WidgetAppearance()
-            ) { appearance ->
-                buildWeatherWidget(context, location, appearance)
+            ) { appearance, size ->
+                buildMaterialYouForecastRemoteViews(context, location, size, appearance)
             }
         }
     }
 }
 
-private fun buildWeatherWidget(
-    context: Context,
-    location: Location?,
-    appearance: WidgetAppearance,
-): RemoteViews = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-    RemoteViews(
-        mapOf(
-            SizeF(1.0f, 1.0f) to buildMaterialYouForecastRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_1x1,
-                appearance
-            ),
-            SizeF(120.0f, 120.0f) to buildMaterialYouForecastRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_2x1,
-                appearance
-            ),
-            SizeF(156.0f, 156.0f) to buildMaterialYouForecastRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_2x2,
-                appearance
-            ),
-            SizeF(192.0f, 98.0f) to buildMaterialYouForecastRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_3x1,
-                appearance
-            ),
-            SizeF(148.0f, 198.0f) to buildMaterialYouForecastRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_3x2,
-                appearance
-            ),
-            SizeF(256.0f, 100.0f) to buildMaterialYouForecastRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_4x1,
-                appearance
-            ),
-            SizeF(256.0f, 198.0f) to buildMaterialYouForecastRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_4x2,
-                appearance
-            ),
-            SizeF(256.0f, 312.0f) to buildMaterialYouForecastRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_4x3,
-                appearance
-            ),
-            SizeF(298.0f, 198.0f) to buildMaterialYouForecastRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_5x2,
-                appearance
-            ),
-            SizeF(298.0f, 312.0f) to buildMaterialYouForecastRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_5x3,
-                appearance
-            )
-        )
-    )
-} else {
-    buildMaterialYouForecastRemoteViews(context, location, R.layout.widget_material_you_forecast_4x3, appearance)
+@LayoutRes
+internal fun forecastLayout(size: WidgetSize): Int {
+    val width = size.widthDp.takeIf { it > 0f } ?: 290f
+    val height = size.heightDp.takeIf { it > 0f } ?: 180f
+    return when {
+        width >= 256f && height >= 218f -> R.layout.widget_material_you_forecast_4x3
+        width >= 256f && height >= 146f -> R.layout.widget_material_you_forecast_4x2
+        width >= 256f && height >= 85f -> R.layout.widget_material_you_forecast_4x1
+        width >= 190f && height >= 144f -> R.layout.widget_material_you_forecast_3x2
+        width >= 190f -> R.layout.widget_material_you_forecast_3x1
+        width >= 148f && height >= 110f -> R.layout.widget_material_you_forecast_2x2
+        width >= 110f -> R.layout.widget_material_you_forecast_2x1
+        else -> R.layout.widget_material_you_forecast_1x1
+    }
 }
 
 internal fun buildMaterialYouForecastRemoteViews(
     context: Context,
     location: Location?,
-    @LayoutRes layoutId: Int,
+    size: WidgetSize,
     appearance: WidgetAppearance,
 ): RemoteViews {
-    val views = RemoteViews(context.packageName, layoutId)
+    val views = RemoteViews(context.packageName, forecastLayout(size))
 
     val dayTime = location?.isDaylight ?: true
     val color = WidgetColor(context, appearance.background, appearance.textColor, dayTime)
@@ -159,7 +99,8 @@ internal fun buildMaterialYouForecastRemoteViews(
     color.applyTextColor(views, R.id.widget_material_you_forecast_daytimeTemperature, secondary = true)
     color.applyTextColor(views, R.id.widget_material_you_forecast_nighttimeTemperature, secondary = true)
     color.applyTextColor(views, R.id.widget_material_you_forecast_weatherText, secondary = true)
-    color.applyTextColor(views, R.id.widget_material_you_forecast_aqiOrWind, secondary = true)
+    color.applyTextColor(views, R.id.widget_material_you_forecast_hourlyHeading, secondary = true)
+    color.applyTextColor(views, R.id.widget_material_you_forecast_dailyHeading, secondary = true)
     val weather = location?.weather ?: return views
 
     val provider = ResourcesProviderFactory.newInstance
@@ -219,21 +160,6 @@ internal fun buildMaterialYouForecastRemoteViews(
         )
     }
 
-    views.setTextViewText(
-        R.id.widget_material_you_forecast_aqiOrWind,
-        weather.current?.let { current ->
-            if (current.airQuality?.isIndexValid == true) {
-                context.getString(R.string.air_quality) + " – " + current.airQuality!!.getName(context)
-            } else {
-                current.wind?.let { wind ->
-                    wind.getShortDescription(context)?.let {
-                        context.getString(R.string.wind) + " – " + it
-                    }
-                }
-            }
-        }
-    )
-
     // Hourly
     val hourlyIds = arrayOf(
         arrayOf(
@@ -260,17 +186,11 @@ internal fun buildMaterialYouForecastRemoteViews(
             R.id.widget_material_you_forecast_hour_5,
             R.id.widget_material_you_forecast_hourlyIcon_5,
             R.id.widget_material_you_forecast_hourlyTemperature_5
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_hour_6,
-            R.id.widget_material_you_forecast_hourlyIcon_6,
-            R.id.widget_material_you_forecast_hourlyTemperature_6
         )
     )
-    // Loop through next 6 hours
     hourlyIds.forEachIndexed { i, hourlyId ->
         color.applyTextColor(views, hourlyId[0], secondary = true)
-        color.applyTextColor(views, hourlyId[2], secondary = true)
+        color.applyTextColor(views, hourlyId[2])
         views.setTextViewText(hourlyId[0], weather.nextHourlyForecast.getOrNull(i)?.date?.getHour(location, context))
         weather.nextHourlyForecast.getOrNull(i)?.weatherCode?.let {
             views.setViewVisibility(hourlyId[1], View.VISIBLE)
@@ -302,49 +222,37 @@ internal fun buildMaterialYouForecastRemoteViews(
             R.id.widget_material_you_forecast_week_1,
             R.id.widget_material_you_forecast_dayIcon_1,
             R.id.widget_material_you_forecast_dayTemperature_1,
-            R.id.widget_material_you_forecast_nightTemperature_1,
-            R.id.widget_material_you_forecast_nightIcon_1
+            R.id.widget_material_you_forecast_nightTemperature_1
         ),
         arrayOf(
             R.id.widget_material_you_forecast_week_2,
             R.id.widget_material_you_forecast_dayIcon_2,
             R.id.widget_material_you_forecast_dayTemperature_2,
-            R.id.widget_material_you_forecast_nightTemperature_2,
-            R.id.widget_material_you_forecast_nightIcon_2
+            R.id.widget_material_you_forecast_nightTemperature_2
         ),
         arrayOf(
             R.id.widget_material_you_forecast_week_3,
             R.id.widget_material_you_forecast_dayIcon_3,
             R.id.widget_material_you_forecast_dayTemperature_3,
-            R.id.widget_material_you_forecast_nightTemperature_3,
-            R.id.widget_material_you_forecast_nightIcon_3
+            R.id.widget_material_you_forecast_nightTemperature_3
         ),
         arrayOf(
             R.id.widget_material_you_forecast_week_4,
             R.id.widget_material_you_forecast_dayIcon_4,
             R.id.widget_material_you_forecast_dayTemperature_4,
-            R.id.widget_material_you_forecast_nightTemperature_4,
-            R.id.widget_material_you_forecast_nightIcon_4
+            R.id.widget_material_you_forecast_nightTemperature_4
         ),
         arrayOf(
             R.id.widget_material_you_forecast_week_5,
             R.id.widget_material_you_forecast_dayIcon_5,
             R.id.widget_material_you_forecast_dayTemperature_5,
-            R.id.widget_material_you_forecast_nightTemperature_5,
-            R.id.widget_material_you_forecast_nightIcon_5
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_week_6,
-            R.id.widget_material_you_forecast_dayIcon_6,
-            R.id.widget_material_you_forecast_dayTemperature_6,
-            R.id.widget_material_you_forecast_nightTemperature_6,
-            R.id.widget_material_you_forecast_nightIcon_6
+            R.id.widget_material_you_forecast_nightTemperature_5
         )
     )
-    // Loop through 6 first days
+    // Keep day columns aligned with the hourly row.
     dailyIds.forEachIndexed { i, dailyId ->
         color.applyTextColor(views, dailyId[0], secondary = true)
-        color.applyTextColor(views, dailyId[2], secondary = true)
+        color.applyTextColor(views, dailyId[2])
         color.applyTextColor(views, dailyId[3], secondary = true)
         weather.dailyForecastStartingToday.getOrNull(i)?.let {
             views.setTextViewText(
@@ -387,19 +295,6 @@ internal fun buildMaterialYouForecastRemoteViews(
                 unitWidth = UnitWidth.NARROW
             )
         )
-        weather.dailyForecastStartingToday.getOrNull(i)?.night?.weatherCode?.let {
-            views.setViewVisibility(dailyId[4], View.VISIBLE)
-            views.setImageViewUri(
-                dailyId[4],
-                ResourceHelper.getWidgetNotificationIconUri(
-                    provider,
-                    it,
-                    dayTime = false,
-                    minimal = false,
-                    NotificationTextColor.LIGHT
-                )
-            )
-        } ?: views.setViewVisibility(dailyId[4], View.INVISIBLE)
     }
 
     // pending intent.

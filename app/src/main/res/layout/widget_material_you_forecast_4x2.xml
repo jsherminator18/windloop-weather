@@ -1,202 +1,177 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_m3_background"
-    android:theme="@style/BreezyWeatherAndroidSWidget"
-    style="@android:style/Widget"
-    tools:layout_height="198dp">
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="8dp"
+    android:theme="@style/BreezyWeatherAndroidSWidget">
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <RelativeLayout
-            android:layout_width="match_parent"
-            android:layout_height="98dp">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/widget_material_you_forecast_city"
-                android:text="@string/widget_ellipsis"
-                android:textSize="@dimen/subtitle_text_size"
-                android:textStyle="bold"
-                android:textColor="?android:attr/textColorPrimary"
-                android:maxLines="1"
+                android:layout_width="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:layout_alignParentTop="true"
-                android:layout_alignParentStart="true"
-                android:layout_marginTop="@dimen/widget_edge_inset"
-                android:layout_marginStart="@dimen/widget_edge_inset"
-                android:layout_marginEnd="68dp"
-                android:layout_width="match_parent"
-                style="@style/widget_title_text"
-                tools:text="Recife"
-                tools:ignore="RtlHardcoded" />
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_ellipsis"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="12sp"
+                tools:text="Lincoln" />
 
-            <ImageView
-                android:id="@+id/widget_material_you_forecast_currentIcon"
-                android:layout_width="@dimen/widget_mini_weather_icon_size"
-                android:layout_height="@dimen/widget_mini_weather_icon_size"
-                android:layout_marginTop="@dimen/widget_edge_inset"
-                android:layout_marginStart="@dimen/widget_edge_inset"
-                android:layout_marginEnd="@dimen/widget_edge_inset"
-                android:layout_alignParentTop="true"
-                android:layout_alignParentEnd="true"
-                android:src="@drawable/weather_cloudy"
-                tools:ignore="ContentDescription" />
+            <TextView
+                android:id="@+id/widget_material_you_forecast_currentTemperature"
+                android:layout_width="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_ellipsis"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="30sp"
+                tools:text="21°" />
 
-            <LinearLayout
-                android:id="@+id/widget_s_card_4x2_bottom_start_container"
+            <TextView
+                android:id="@+id/widget_material_you_forecast_weatherText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_alignParentBottom="true"
-                android:layout_alignParentStart="true"
-                android:layout_marginBottom="@dimen/small_margin"
-                android:paddingStart="@dimen/small_margin"
-                android:paddingEnd="@dimen/small_margin">
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_ellipsis"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="12sp"
+                tools:text="Partly cloudy" />
 
-                <TextView
-                    android:id="@+id/widget_material_you_forecast_currentTemperature"
-                    android:text="@string/widget_ellipsis"
-                    android:layout_marginStart="@dimen/small_margin"
-                    android:layout_marginEnd="-4dp"
-                    android:textSize="42sp"
-                    android:textStyle="bold"
-                    android:textColor="?android:attr/textColorPrimary"
-                    style="@style/widget_large_title_text"
-                    tools:text="27°"
-                    tools:ignore="RtlHardcoded" />
+        </LinearLayout>
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:gravity="end">
+        <ImageView
+            android:id="@+id/widget_material_you_forecast_currentIcon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/weather_cloudy"
+            tools:ignore="ContentDescription"
+            tools:src="@drawable/weather_partly_cloudy_day" />
 
-                    <TextView
-                        android:id="@+id/widget_material_you_forecast_daytimeTemperature"
-                        android:text="@string/widget_ellipsis"
-                        android:layout_marginStart="@dimen/small_margin"
-                        android:layout_marginEnd="@dimen/small_margin"
-                        android:textSize="@dimen/content_text_size"
-                        android:textStyle="bold"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:includeFontPadding="false"
-                        style="@style/widget_subtitle_text"
-                        tools:text="31°"
-                        tools:ignore="RtlHardcoded" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:layout_marginStart="8dp"
+            android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/widget_material_you_forecast_nighttimeTemperature"
-                        android:text="@string/widget_ellipsis"
-                        android:layout_marginStart="@dimen/small_margin"
-                        android:layout_marginEnd="@dimen/small_margin"
-                        android:textSize="@dimen/content_text_size"
-                        android:textStyle="bold"
-                        android:alpha="0.66"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:includeFontPadding="false"
-                        style="@style/widget_subtitle_text"
-                        tools:text="19°"
-                        tools:ignore="RtlHardcoded" />
-
-                </LinearLayout>
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
+            <TextView
+                android:id="@+id/widget_material_you_forecast_daytimeTemperature"
+                android:layout_width="wrap_content"
+                android:fontFamily="sans-serif-medium"
                 android:layout_height="wrap_content"
-                android:layout_margin="@dimen/widget_edge_inset"
-                android:orientation="vertical"
-                android:layout_alignParentBottom="true"
-                android:layout_alignParentEnd="true"
-                android:layout_toEndOf="@id/widget_s_card_4x2_bottom_start_container">
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_ellipsis"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="13sp"
+                tools:text="24°" />
 
-                <TextView
-                    android:id="@+id/widget_material_you_forecast_weatherText"
-                    android:layout_width="match_parent"
-                    android:text="@string/widget_ellipsis"
-                    android:textSize="@dimen/content_text_size"
-                    android:textStyle="bold"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:gravity="end"
-                    style="@style/widget_content_text"
-                    tools:text="Mostly cloudy"
-                    tools:ignore="RtlHardcoded" />
+            <TextView
+                android:id="@+id/widget_material_you_forecast_nighttimeTemperature"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_ellipsis"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="12sp"
+                tools:text="16°" />
 
-                <TextView
-                    android:id="@+id/widget_material_you_forecast_aqiOrWind"
-                    android:layout_width="match_parent"
-                    android:text="@string/widget_ellipsis"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="bold"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:gravity="end"
-                    android:alpha="0.66"
-                    style="@style/widget_subtitle_text"
-                    tools:text="Air quality – Fair"
-                    tools:ignore="RtlHardcoded" />
+        </LinearLayout>
 
-            </LinearLayout>
+    </LinearLayout>
 
-        </RelativeLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_material_you_forecast_hourlyHeading"
+            android:layout_width="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/hourly_forecast"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingBottom="@dimen/small_margin"
-            android:orientation="horizontal"
-            android:layout_gravity="bottom"
-            android:baselineAligned="false">
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hour_1"
-                    style="@style/widget_content_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/small_margin"
-                    android:gravity="center"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_ellipsis"
                     android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="bold"
-                    tools:ignore="RtlHardcoded"
-                    tools:text="9:00" />
+                    android:textSize="11sp"
+                    tools:text="9 AM" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_hourlyIcon_1"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:src="@drawable/weather_cloudy"
                     tools:ignore="ContentDescription"
                     tools:src="@drawable/weather_partly_cloudy_day" />
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hourlyTemperature_1"
-                    style="@style/widget_content_text"
                     android:layout_width="wrap_content"
-                    android:layout_marginTop="@dimen/small_margin"
-                    android:layout_marginBottom="@dimen/small_margin"
-                    android:gravity="center"
+                    android:fontFamily="sans-serif-medium"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_ellipsis"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="bold"
-                    tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="13sp"
+                    tools:text="21°" />
 
             </LinearLayout>
 
@@ -204,42 +179,41 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hour_2"
-                    style="@style/widget_content_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/small_margin"
-                    android:gravity="center"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_ellipsis"
                     android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="bold"
-                    tools:ignore="RtlHardcoded"
-                    tools:text="9:00" />
+                    android:textSize="11sp"
+                    tools:text="10 AM" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_hourlyIcon_2"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:src="@drawable/weather_cloudy"
                     tools:ignore="ContentDescription"
-                    tools:src="@drawable/weather_partly_cloudy_day" />
+                    tools:src="@drawable/weather_cloudy" />
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hourlyTemperature_2"
-                    style="@style/widget_content_text"
                     android:layout_width="wrap_content"
-                    android:layout_marginTop="@dimen/small_margin"
-                    android:layout_marginBottom="@dimen/small_margin"
-                    android:gravity="center"
+                    android:fontFamily="sans-serif-medium"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_ellipsis"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="bold"
-                    tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="13sp"
+                    tools:text="22°" />
 
             </LinearLayout>
 
@@ -247,42 +221,41 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hour_3"
-                    style="@style/widget_content_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/small_margin"
-                    android:gravity="center"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_ellipsis"
                     android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="bold"
-                    tools:ignore="RtlHardcoded"
-                    tools:text="9:00" />
+                    android:textSize="11sp"
+                    tools:text="11 AM" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_hourlyIcon_3"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:src="@drawable/weather_cloudy"
                     tools:ignore="ContentDescription"
-                    tools:src="@drawable/weather_partly_cloudy_day" />
+                    tools:src="@drawable/weather_clear_day" />
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hourlyTemperature_3"
-                    style="@style/widget_content_text"
                     android:layout_width="wrap_content"
-                    android:layout_marginTop="@dimen/small_margin"
-                    android:layout_marginBottom="@dimen/small_margin"
-                    android:gravity="center"
+                    android:fontFamily="sans-serif-medium"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_ellipsis"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="bold"
-                    tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="13sp"
+                    tools:text="23°" />
 
             </LinearLayout>
 
@@ -290,42 +263,41 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hour_4"
-                    style="@style/widget_content_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/small_margin"
-                    android:gravity="center"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_ellipsis"
                     android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="bold"
-                    tools:ignore="RtlHardcoded"
-                    tools:text="9:00" />
+                    android:textSize="11sp"
+                    tools:text="12 AM" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_hourlyIcon_4"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:src="@drawable/weather_cloudy"
                     tools:ignore="ContentDescription"
-                    tools:src="@drawable/weather_partly_cloudy_day" />
+                    tools:src="@drawable/weather_cloudy" />
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hourlyTemperature_4"
-                    style="@style/widget_content_text"
                     android:layout_width="wrap_content"
-                    android:layout_marginTop="@dimen/small_margin"
-                    android:layout_marginBottom="@dimen/small_margin"
-                    android:gravity="center"
+                    android:fontFamily="sans-serif-medium"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_ellipsis"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="bold"
-                    tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="13sp"
+                    tools:text="24°" />
 
             </LinearLayout>
 
@@ -333,47 +305,46 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hour_5"
-                    style="@style/widget_content_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/small_margin"
-                    android:gravity="center"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_ellipsis"
                     android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="bold"
-                    tools:ignore="RtlHardcoded"
-                    tools:text="9:00" />
+                    android:textSize="11sp"
+                    tools:text="13 AM" />
 
                 <ImageView
                     android:id="@+id/widget_material_you_forecast_hourlyIcon_5"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:src="@drawable/weather_cloudy"
                     tools:ignore="ContentDescription"
-                    tools:src="@drawable/weather_partly_cloudy_day" />
+                    tools:src="@drawable/weather_rain" />
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hourlyTemperature_5"
-                    style="@style/widget_content_text"
                     android:layout_width="wrap_content"
-                    android:layout_marginTop="@dimen/small_margin"
-                    android:layout_marginBottom="@dimen/small_margin"
-                    android:gravity="center"
+                    android:fontFamily="sans-serif-medium"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_ellipsis"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="bold"
-                    tools:ignore="RtlHardcoded"
-                    tools:text="19°" />
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="13sp"
+                    tools:text="25°" />
 
             </LinearLayout>
 
         </LinearLayout>
 
-    </FrameLayout>
+    </LinearLayout>
 
-</RelativeLayout>
+</LinearLayout>

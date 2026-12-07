@@ -16,13 +16,6 @@
 
 package org.breezyweather.remoteviews
 
-import android.content.Context
-import android.text.TextPaint
-import breezyweather.domain.weather.model.Weather
-import org.breezyweather.common.extensions.formatMeasure
-import org.breezyweather.unit.formatting.UnitWidth
-import org.breezyweather.unit.temperature.TemperatureUnit
-
 object Widgets {
 
     // clock + day (vertical).
@@ -56,71 +49,4 @@ object Widgets {
     // material you.
     const val MATERIAL_YOU_FORECAST_PENDING_INTENT_CODE_WEATHER = 131
     const val MATERIAL_YOU_COMPACT_CURRENT_PENDING_INTENT_CODE_WEATHER = 133
-
-    fun buildWidgetDayStyleText(context: Context, weather: Weather, temperatureUnit: TemperatureUnit): Array<String> {
-        val texts = arrayOf(
-            weather.current?.weatherText ?: "",
-            weather.current?.temperature?.temperature?.formatMeasure(
-                context,
-                temperatureUnit,
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW
-            ) ?: "",
-            weather.today?.day?.temperature?.temperature?.formatMeasure(
-                context,
-                temperatureUnit,
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW
-            ) ?: "",
-            weather.today?.night?.temperature?.temperature?.formatMeasure(
-                context,
-                temperatureUnit,
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW
-            ) ?: ""
-        )
-        val paint = TextPaint()
-        val widths = FloatArray(4)
-        for (i in widths.indices) {
-            widths[i] = paint.measureText(texts[i])
-        }
-        var maxiWidth = widths[0]
-        for (w in widths) {
-            if (w > maxiWidth) {
-                maxiWidth = w
-            }
-        }
-        while (true) {
-            val flags = booleanArrayOf(false, false, false, false)
-            for (i in 0..1) {
-                if (widths[i] < maxiWidth) {
-                    texts[i] = texts[i] + " "
-                    widths[i] = paint.measureText(texts[i])
-                } else {
-                    flags[i] = true
-                }
-            }
-            for (i in 2..3) {
-                if (widths[i] < maxiWidth) {
-                    texts[i] = " " + texts[i]
-                    widths[i] = paint.measureText(texts[i])
-                } else {
-                    flags[i] = true
-                }
-            }
-            var n = 0
-            for (flag in flags) {
-                if (flag) {
-                    n++
-                }
-            }
-            if (n == 4) {
-                break
-            }
-        }
-        return arrayOf(
-            texts[0] + "\n" + texts[1],
-            texts[2] + "\n" + texts[3]
-        )
-    }
 }

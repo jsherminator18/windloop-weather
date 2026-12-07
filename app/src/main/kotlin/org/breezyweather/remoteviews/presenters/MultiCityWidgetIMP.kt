@@ -28,16 +28,17 @@ import androidx.annotation.IntRange
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.background.receiver.widget.WidgetMultiCityProvider
+import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
-import org.breezyweather.domain.weather.model.getTrendTemperature
 import org.breezyweather.remoteviews.Widgets
 import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetLayout
 import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
+import org.breezyweather.unit.formatting.UnitWidth
 
 object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
 
@@ -107,38 +108,29 @@ object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
             locationList.getOrNull(i)?.let { location ->
                 views.setViewVisibility(cityId[0], View.VISIBLE)
                 views.setTextViewText(cityId[1], location.getPlace(context))
-                if (location.isDaylight) {
-                    location.weather?.dailyForecastStartingToday?.getOrNull(i)?.day?.weatherCode?.let {
-                        views.setViewVisibility(cityId[2], View.VISIBLE)
-                        views.setImageViewUri(
-                            cityId[2],
-                            ResourceHelper.getWidgetNotificationIconUri(
-                                provider,
-                                it,
-                                true,
-                                minimalIcon,
-                                color.minimalIconColor
-                            )
+                val current = location.weather?.current
+                current?.weatherCode?.let {
+                    views.setViewVisibility(cityId[2], View.VISIBLE)
+                    views.setContentDescription(cityId[2], current.weatherText)
+                    views.setImageViewUri(
+                        cityId[2],
+                        ResourceHelper.getWidgetNotificationIconUri(
+                            provider,
+                            it,
+                            location.isDaylight,
+                            minimalIcon,
+                            color.minimalIconColor
                         )
-                    } ?: views.setViewVisibility(cityId[2], View.INVISIBLE)
-                } else {
-                    location.weather?.dailyForecastStartingToday?.getOrNull(i)?.night?.weatherCode?.let {
-                        views.setViewVisibility(cityId[2], View.VISIBLE)
-                        views.setImageViewUri(
-                            cityId[2],
-                            ResourceHelper.getWidgetNotificationIconUri(
-                                provider,
-                                it,
-                                false,
-                                minimalIcon,
-                                color.minimalIconColor
-                            )
-                        )
-                    } ?: views.setViewVisibility(cityId[2], View.INVISIBLE)
-                }
+                    )
+                } ?: views.setViewVisibility(cityId[2], View.GONE)
                 views.setTextViewText(
                     cityId[3],
-                    location.weather?.today?.getTrendTemperature(context, temperatureUnit)
+                    current?.temperature?.temperature?.formatMeasure(
+                        context,
+                        temperatureUnit,
+                        valueWidth = UnitWidth.NARROW,
+                        unitWidth = UnitWidth.NARROW
+                    ) ?: context.getString(R.string.widget_ellipsis)
                 )
                 setOnClickPendingIntent(context, views, location, cityId[0], i)
             } ?: views.setViewVisibility(cityId[0], View.GONE)
@@ -146,19 +138,19 @@ object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
 
         if (color.textColor != Color.TRANSPARENT) {
             views.apply {
-                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_1)
-                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_2)
-                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_3)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_1, secondary = true)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_2, secondary = true)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_3, secondary = true)
                 color.applyTextColor(this, R.id.widget_multi_city_horizontal_content_1)
                 color.applyTextColor(this, R.id.widget_multi_city_horizontal_content_2)
                 color.applyTextColor(this, R.id.widget_multi_city_horizontal_content_3)
             }
         }
         run {
-            val titleSize = context.resources.getDimensionPixelSize(R.dimen.widget_title_text_size).toFloat()
+            val titleSize = context.resources.getDimensionPixelSize(R.dimen.widget_subtitle_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
-            val contentSize = context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()
+            val contentSize = context.resources.getDimensionPixelSize(R.dimen.widget_large_title_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
             views.apply {

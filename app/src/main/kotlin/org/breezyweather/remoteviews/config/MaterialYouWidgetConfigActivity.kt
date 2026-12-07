@@ -22,7 +22,6 @@ import breezyweather.data.location.LocationRepository
 import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
-import org.breezyweather.R
 import org.breezyweather.background.receiver.widget.WidgetMaterialYouForecastProvider
 import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetSize
@@ -76,14 +75,7 @@ class MaterialYouWidgetConfigActivity : AbstractWidgetConfigActivity() {
     internal override fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews {
         val location = location
         return if (isForecast) {
-            {
-                buildMaterialYouForecastRemoteViews(
-                    this,
-                    location,
-                    R.layout.widget_material_you_forecast_4x3,
-                    appearance
-                )
-            }
+            { buildMaterialYouForecastRemoteViews(this, location, size, appearance) }
         } else {
             { MaterialYouCurrentWidgetIMP.buildCompactRemoteViews(this, location, appearance, size) }
         }
