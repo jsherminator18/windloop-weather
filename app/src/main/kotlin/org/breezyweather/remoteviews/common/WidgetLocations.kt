@@ -26,6 +26,7 @@ import org.json.JSONArray
 import org.json.JSONException
 
 object WidgetLocations {
+    internal const val MAX_MULTI_CITY_LOCATIONS = 3
     private const val LAST_VIEWED = "last_viewed"
     private fun store(context: Context) = ConfigStore(context, "widget_locations")
     private fun key(provider: ComponentName, id: Int) = "${provider.shortClassName}/$id"
@@ -87,17 +88,20 @@ object WidgetLocations {
         multiCity: Boolean,
         lastViewed: String? = null,
     ): List<String> {
-        if (multiCity) return locations.take(3).map(Location::formattedId)
+        if (multiCity) return locations.take(MAX_MULTI_CITY_LOCATIONS).map(Location::formattedId)
         val location = locations.firstOrNull { it.formattedId == lastViewed } ?: locations.firstOrNull()
         return listOfNotNull(location?.formattedId)
     }
 
-    internal fun selectSlot(slots: MutableList<String?>, index: Int, locationId: String?) {
-        if (locationId != null) {
-            val previousIndex = slots.indexOf(locationId)
-            if (previousIndex >= 0 && previousIndex != index) slots[previousIndex] = slots[index]
+    internal fun setCitySelected(cities: MutableSet<String>, id: String, selected: Boolean): Boolean {
+        if (!selected) {
+            cities.remove(id)
+            return true
         }
-        slots[index] = locationId
+        if (id in cities) return true
+        if (cities.size >= MAX_MULTI_CITY_LOCATIONS) return false
+        cities.add(id)
+        return true
     }
 
     fun preserveExisting(context: Context, locations: List<Location>) {

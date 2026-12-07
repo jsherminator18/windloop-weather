@@ -47,12 +47,14 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.CallSuper
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatSpinner
 import androidx.core.view.doOnLayout
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -136,7 +138,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     lateinit var widgetUpdater: WidgetUpdater
 
     private var availableLocations: List<Location> = emptyList()
-    private var selectedLocations: MutableList<String?> = mutableListOf()
+    private var selectedLocations: List<String> = emptyList()
     private var locationPreviewJob: Job? = null
     protected var previewLocations: List<Location> = emptyList()
         private set
@@ -498,7 +500,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             }
             if (provider != null) {
                 appearance.save(this, provider, appWidgetId)
-                WidgetLocations.save(this, provider, appWidgetId, selectedLocations.filterNotNull())
+                WidgetLocations.save(this, provider, appWidgetId, selectedLocations)
             } else if (appearance != initialAppearance) {
                 manager.installedProviders
                     .filter { it.configure?.className == javaClass.name }
@@ -570,14 +572,13 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         availableLocations = withIOContext { widgetUpdater.savedLocations() }
         val provider = widgetProvider
         val multiCity = provider?.let(WidgetLocations::isMultiCity) ?: (this is MultiCityWidgetConfigActivity)
-        val limit = if (multiCity) 3 else 1
         val saved = provider?.let { WidgetLocations.read(this, it, appWidgetId) }
         val initial = saved ?: WidgetLocations.defaultSelection(
             availableLocations,
             multiCity,
             WidgetLocations.lastViewed(this)
         )
-        selectedLocations = MutableList(limit) { initial.getOrNull(it) }
+        selectedLocations = initial
         previewLocations = withIOContext { loadLocationPreview(initial) }
     }
 
@@ -622,58 +623,93 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     private fun bindLocationPicker(provider: ComponentName, doneButton: Button) {
         val picker = findViewById<LinearLayout>(R.id.activity_widget_config_locations)
         picker.visibility = View.VISIBLE
-        val multiCity = WidgetLocations.isMultiCity(provider)
         val ids = availableLocations.map(Location::formattedId)
-        val labels = availableLocations.map(::widgetLocationName).toMutableList()
-        val unspecified = labels.size
-        labels.add(getString(if (multiCity) R.string.widget_location_none else R.string.widget_choose_location))
-        val removed = labels.size
-        if (selectedLocations.any { it != null && it !in ids }) {
-            labels.add(getString(R.string.widget_location_removed))
+        val names = availableLocations.map(::widgetLocationName)
+        if (WidgetLocations.isMultiCity(provider)) {
+            bindMultiCityPicker(picker, ids, names, doneButton)
+            return
         }
 
-        fun selectionFor(id: String?) = if (id == null) unspecified else ids.indexOf(id).takeIf { it >= 0 } ?: removed
-
-        val spinners = mutableListOf<AppCompatSpinner>()
-        fun syncSelections() {
-            selectedLocations.forEachIndexed { index, id ->
-                val spinner = spinners[index]
-                val selection = selectionFor(id)
-                if (spinner.selectedItemPosition != selection) spinner.setSelection(selection, false)
-            }
-            val chosen = selectedLocations.filterNotNull()
-            doneButton.isEnabled = chosen.isNotEmpty() && chosen.all { it in ids }
+        val selected = ids.indexOf(selectedLocations.firstOrNull())
+        val labels = if (selected >= 0) {
+            names
+        } else {
+            names + getString(
+                if (selectedLocations.isEmpty()) R.string.widget_choose_location else R.string.widget_location_removed
+            )
         }
+        val row = layoutInflater.inflate(R.layout.widget_config_dropdown, picker, false)
+        picker.addView(row)
+        doneButton.isEnabled = selected >= 0
+        bindDropdown(
+            row,
+            getString(R.string.settings_location),
+            labels,
+            selected.takeIf { it >= 0 } ?: names.size,
+            isSelectable = { it in ids.indices }
+        ) { position ->
+            val locations = listOf(ids[position])
+            if (locations != selectedLocations) updateSelectedLocations(locations, doneButton)
+        }.isEnabled = ids.isNotEmpty()
+    }
 
-        selectedLocations.forEachIndexed { index, id ->
-            val row = layoutInflater.inflate(R.layout.widget_config_dropdown, picker, false)
-            picker.addView(row)
-            val title = if (multiCity) {
-                getString(R.string.widget_location_slot, index + 1)
-            } else {
-                getString(R.string.settings_location)
-            }
-            spinners += bindDropdown(
-                row,
-                title,
-                labels,
-                selectionFor(id),
-                isSelectable = { it in ids.indices || (multiCity && it == unspecified) }
-            ) { position ->
-                val newId = ids.getOrNull(position)
-                if (selectedLocations[index] != newId) {
-                    WidgetLocations.selectSlot(selectedLocations, index, newId)
-                    syncSelections()
-                    val selected = selectedLocations.filterNotNull()
-                    locationPreviewJob?.cancel()
-                    locationPreviewJob = lifecycleScope.launchUI {
-                        previewLocations = withIOContext { loadLocationPreview(selected) }
-                        updateHostView()
+    private fun bindMultiCityPicker(
+        picker: LinearLayout,
+        ids: List<String>,
+        names: List<String>,
+        doneButton: Button,
+    ) {
+        val namesById = ids.zip(names).toMap()
+        val controls = layoutInflater.inflate(R.layout.widget_config_multi_city, picker, false)
+        picker.addView(controls)
+        val button = controls.findViewById<Button>(R.id.widget_choose_cities)
+        button.isEnabled = ids.isNotEmpty()
+        val cityOrder = WidgetCityOrderAdapter(
+            controls.findViewById<RecyclerView>(R.id.widget_city_order),
+            labelFor = { id -> namesById[id] ?: getString(R.string.widget_location_removed) },
+            onOrderChanged = { updateSelectedLocations(it, doneButton) }
+        )
+        cityOrder.submitLocations(selectedLocations)
+        doneButton.isEnabled = selectedLocations.isNotEmpty() && selectedLocations.all { it in namesById }
+        button.setOnClickListener {
+            val checked = selectedLocations.filterTo(linkedSetOf()) { it in namesById }
+            val checkedItems = BooleanArray(ids.size) { ids[it] in checked }
+            val title = getString(R.string.widget_choose_up_to_locations, WidgetLocations.MAX_MULTI_CITY_LOCATIONS)
+            MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setMultiChoiceItems(names.toTypedArray(), checkedItems) {
+                        dialog,
+                        position,
+                        selected,
+                    ->
+                    val pickerDialog = dialog as AlertDialog
+                    if (!WidgetLocations.setCitySelected(checked, ids[position], selected)) {
+                        checkedItems[position] = false
+                        pickerDialog.listView.setItemChecked(position, false)
                     }
+                    pickerDialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = checked.isNotEmpty()
                 }
-            }.also { it.isEnabled = ids.isNotEmpty() }
+                .setPositiveButton(R.string.action_done) { _, _ ->
+                    val locations = checked.toList()
+                    cityOrder.submitLocations(locations)
+                    updateSelectedLocations(locations, doneButton)
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+                .getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = checked.isNotEmpty()
         }
-        syncSelections()
+    }
+
+    private fun updateSelectedLocations(locations: List<String>, doneButton: Button) {
+        selectedLocations = locations
+        doneButton.isEnabled = locations.isNotEmpty() && locations.all { id ->
+            availableLocations.any { it.formattedId == id }
+        }
+        locationPreviewJob?.cancel()
+        locationPreviewJob = lifecycleScope.launchUI {
+            previewLocations = withIOContext { loadLocationPreview(locations) }
+            updateHostView()
+        }
     }
 
     private fun widgetLocationName(location: Location): String =
