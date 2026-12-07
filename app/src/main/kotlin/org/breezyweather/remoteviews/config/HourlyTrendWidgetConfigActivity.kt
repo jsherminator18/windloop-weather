@@ -17,7 +17,9 @@
 package org.breezyweather.remoteviews.config
 
 import android.view.View
+import android.widget.Button
 import android.widget.RemoteViews
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
 import org.breezyweather.remoteviews.common.WidgetAppearance
@@ -39,6 +41,26 @@ class HourlyTrendWidgetConfigActivity : AbstractWidgetConfigActivity() {
         mCardStyleContainer?.visibility = View.VISIBLE
         mCardAlphaContainer?.visibility = View.VISIBLE
         mTextColorContainer?.visibility = View.VISIBLE
+        val labels = arrayOf(
+            getString(R.string.settings_main_hourly_trends_title),
+            getString(R.string.settings_main_daily_trends_title)
+        )
+        findViewById<Button>(R.id.widget_config_trend_mode).apply {
+            visibility = View.VISIBLE
+            text = labels[if (dailyTrend) 1 else 0]
+            setOnClickListener {
+                MaterialAlertDialogBuilder(this@HourlyTrendWidgetConfigActivity)
+                    .setTitle(R.string.widget_trends)
+                    .setSingleChoiceItems(labels, if (dailyTrend) 1 else 0) { dialog, selected ->
+                        dailyTrend = selected == 1
+                        text = labels[selected]
+                        updateHostView()
+                        dialog.dismiss()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
     }
 
     override val defaultPreviewSize get() = WidgetSize(250f, 72f)
@@ -53,7 +75,8 @@ class HourlyTrendWidgetConfigActivity : AbstractWidgetConfigActivity() {
                 appearance.background,
                 appearance.opacity,
                 appearance.textColor,
-                height = size.heightPx
+                height = size.heightPx,
+                daily = appearance.dailyTrend
             )
         }
     }

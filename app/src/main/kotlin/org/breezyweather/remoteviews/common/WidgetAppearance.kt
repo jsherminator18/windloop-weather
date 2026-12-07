@@ -24,8 +24,9 @@ internal data class WidgetAppearance(
     val background: String = MATERIAL_YOU,
     val opacity: Int = 100,
     val textColor: String = "light",
+    val dailyTrend: Boolean = false,
 ) {
-    private fun encode() = "$background/$opacity/$textColor"
+    private fun encode() = "$background/$opacity/$textColor/$dailyTrend"
 
     fun save(context: Context, provider: ComponentName, widgetId: Int) {
         store(context, provider).edit().putString(widgetId.toString(), encode()).apply()
@@ -45,8 +46,8 @@ internal data class WidgetAppearance(
 
         private fun decode(stored: String?): WidgetAppearance? {
             val parts = stored?.split('/') ?: return null
-            if (parts.size != 3) return null
-            return WidgetAppearance(parts[0], parts[1].toIntOrNull() ?: 100, parts[2])
+            if (parts.size !in 3..4) return null
+            return WidgetAppearance(parts[0], parts[1].toIntOrNull() ?: 100, parts[2], parts.getOrNull(3).toBoolean())
         }
 
         fun remove(context: Context, provider: ComponentName, widgetIds: IntArray) {

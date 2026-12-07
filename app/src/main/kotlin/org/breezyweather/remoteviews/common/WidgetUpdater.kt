@@ -144,7 +144,8 @@ class WidgetUpdater @Inject constructor(
                 if (appearance.background == WidgetAppearance.TRANSPARENT) "auto" else appearance.background,
                 appearance.opacity,
                 appearance.textColor,
-                height = size.heightPx.takeIf { it > 0 }
+                height = size.heightPx.takeIf { it > 0 },
+                daily = appearance.dailyTrend
             )
             WidgetMultiCityProvider::class.java.name -> MultiCityWidgetIMP.getRemoteViews(
                 context,

@@ -61,6 +61,16 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
+                <Button
+                    android:id="@+id/widget_config_trend_mode"
+                    style="?android:attr/borderlessButtonStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/normal_margin"
+                    android:gravity="start|center_vertical"
+                    android:textAllCaps="false"
+                    android:visibility="gone" />
+
                 <RelativeLayout
                     android:id="@+id/activity_widget_config_showCardContainer"
                     android:layout_width="match_parent"

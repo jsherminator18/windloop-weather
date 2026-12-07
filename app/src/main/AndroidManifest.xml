@@ -347,7 +347,7 @@
 
         <receiver
             android:name=".background.receiver.widget.WidgetTrendHourlyProvider"
-            android:label="@string/widget_trend_hourly"
+            android:label="@string/widget_trends"
             android:enabled="@bool/home_screen_widgets_supported"
             android:exported="true">
             <meta-data

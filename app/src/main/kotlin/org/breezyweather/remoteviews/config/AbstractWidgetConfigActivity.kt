@@ -141,12 +141,15 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     protected var previewLocations: List<Location> = emptyList()
         private set
 
+    protected var dailyTrend = false
+
     private var initialAppearance = WidgetAppearance()
     private val currentAppearance: WidgetAppearance
         get() = WidgetAppearance(
             cardStyleValueNow ?: WidgetAppearance.MATERIAL_YOU,
             cardAlpha,
-            textColorValueNow ?: "light"
+            textColorValueNow ?: "light",
+            dailyTrend
         )
 
     private var previewJob: Job? = null
@@ -340,6 +343,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             cardStyleValueNow = appearance.background
             cardAlpha = appearance.opacity
             textColorValueNow = appearance.textColor
+            dailyTrend = appearance.dailyTrend
         }
         initialAppearance = currentAppearance
     }
