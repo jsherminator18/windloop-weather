@@ -251,20 +251,8 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
             drawableView.measuredWidth,
             drawableView.measuredHeight
         )
-        val bitmapHeight = if (daily) {
-            height?.takeIf {
-                it > 0
-            } ?: drawableView.measuredHeight
-        } else {
-            drawableView.measuredHeight
-        }
-        val cache = createBitmap(drawableView.measuredWidth, bitmapHeight)
-        val canvas = Canvas(cache)
-        if (daily) {
-            // Match the launcher slot's aspect ratio so a shallow daily chart fills its width.
-            canvas.scale(1f, bitmapHeight.toFloat() / drawableView.measuredHeight)
-        }
-        drawableView.draw(canvas)
+        val cache = createBitmap(drawableView.measuredWidth, drawableView.measuredHeight)
+        drawableView.draw(Canvas(cache))
         views.setImageViewBitmap(R.id.widget_remote_drawable, cache)
         views.setViewVisibility(R.id.widget_remote_progress, View.GONE)
         color.applyCard(views, R.id.widget_remote_card, cardAlpha)
