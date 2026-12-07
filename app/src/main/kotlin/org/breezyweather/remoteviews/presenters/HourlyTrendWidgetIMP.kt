@@ -30,6 +30,7 @@ import androidx.core.graphics.createBitmap
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.reference.WeatherCode
 import org.breezyweather.R
+import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.extensions.getCalendarMonth
 import org.breezyweather.common.extensions.getHour
@@ -47,6 +48,7 @@ import org.breezyweather.ui.theme.weatherView.WeatherViewController
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.temperature.Temperature
 import java.util.Date
+import kotlin.math.roundToInt
 
 object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
     private data class Reading(
@@ -237,22 +239,36 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
             drawableView.findViewById(R.id.widget_trend_hourly_item_4),
             drawableView.findViewById(R.id.widget_trend_hourly_item_5)
         )
-        val contentWidth = width - drawableView.paddingLeft - drawableView.paddingRight
-        for (item in items) {
-            item.setSize((contentWidth.toFloat() / items.size).coerceAtLeast(1f), height, hourly = true)
+        val compactHeight = height?.takeIf { it > 0 && it < context.dpToPx(90f) }
+        if (compactHeight != null) {
+            val edge = context.dpToPx(4f).roundToInt()
+            drawableView.setPaddingRelative(edge, drawableView.paddingTop, edge, drawableView.paddingBottom)
         }
-        drawableView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        )
-        drawableView.layout(
-            0,
-            0,
-            drawableView.measuredWidth,
-            drawableView.measuredHeight
-        )
-        val cache = createBitmap(drawableView.measuredWidth, drawableView.measuredHeight)
-        drawableView.draw(Canvas(cache))
+
+        fun measureChart(chartWidth: Int) {
+            val contentWidth = chartWidth - drawableView.paddingLeft - drawableView.paddingRight
+            val columnWidth = (contentWidth.toFloat() / items.size).coerceAtLeast(1f)
+            items.forEach { it.setSize(columnWidth, height, hourly = true) }
+            drawableView.forceLayout()
+            drawableView.measure(
+                View.MeasureSpec.makeMeasureSpec(chartWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            )
+        }
+
+        measureChart(width)
+        val measuredHeight = drawableView.measuredHeight
+        val scale = if (compactHeight != null && compactHeight < measuredHeight) {
+            // The launcher already scales short charts uniformly. Widen the columns before that
+            // scale so the chart fills the slot without stretching icons or text.
+            (compactHeight.toFloat() / measuredHeight).also { measureChart((width / it).roundToInt()) }
+        } else {
+            1f
+        }
+        drawableView.layout(0, 0, drawableView.measuredWidth, drawableView.measuredHeight)
+        val bitmapHeight = (drawableView.measuredHeight * scale).roundToInt().coerceAtLeast(1)
+        val cache = createBitmap(width, bitmapHeight)
+        drawableView.draw(Canvas(cache).apply { scale(scale, scale) })
         views.setImageViewBitmap(R.id.widget_remote_drawable, cache)
         views.setViewVisibility(R.id.widget_remote_progress, View.GONE)
         color.applyCard(views, R.id.widget_remote_card, cardAlpha)
