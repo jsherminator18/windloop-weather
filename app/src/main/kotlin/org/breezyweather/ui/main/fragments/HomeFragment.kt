@@ -336,16 +336,9 @@ class HomeFragment : MainModuleFragment() {
         (activity as BreezyActivity).updateLocalNightMode(expectedLightTheme)
     }
 
-    @SuppressLint("ClickableViewAccessibility", "NotifyDataSetChanged")
+    @SuppressLint("ClickableViewAccessibility")
     private fun updateContentViews(location: Location?) {
-        recyclerViewAnimator?.let {
-            it.cancel()
-            recyclerViewAnimator = null
-        }
-
         updateDayNightColors()
-
-        binding.switchLayout.reset()
 
         val hasRadar = CardDisplay.CARD_RADAR in SettingsManager.getInstance(requireContext()).cardDisplayList
         binding.emptyText.visibility = if (location != null && location.weather == null && !hasRadar) {
@@ -363,7 +356,7 @@ class HomeFragment : MainModuleFragment() {
         val itemAnimationEnabled = SettingsManager
             .getInstance(requireContext())
             .isElementsAnimationEnabled
-        adapter!!.update(
+        val updatingInPlace = adapter!!.update(
             (requireActivity() as MainActivity),
             binding.recyclerView,
             weatherView,
@@ -372,7 +365,11 @@ class HomeFragment : MainModuleFragment() {
             listAnimationEnabled,
             itemAnimationEnabled
         )
-        adapter!!.notifyDataSetChanged()
+        if (!updatingInPlace) {
+            recyclerViewAnimator?.end()
+            recyclerViewAnimator = null
+            binding.switchLayout.reset()
+        }
 
         if (adapter!!.itemCount == 0) {
             return
@@ -380,8 +377,7 @@ class HomeFragment : MainModuleFragment() {
 
         scrollListener!!.postReset(binding.recyclerView)
 
-        // TODO: What's the purpose of this?
-        if (!listAnimationEnabled) {
+        if (!updatingInPlace && !listAnimationEnabled) {
             binding.recyclerView.alpha = 0f
             recyclerViewAnimator = MainModuleUtils.getEnterAnimator(
                 binding.recyclerView,
