@@ -239,7 +239,9 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
             drawableView.findViewById(R.id.widget_trend_hourly_item_4),
             drawableView.findViewById(R.id.widget_trend_hourly_item_5)
         )
-        val compactHeight = height?.takeIf { it > 0 && it < context.dpToPx(90f) }
+        val compactHeight = height?.takeIf {
+            it > 0 && it < context.resources.getDimensionPixelSize(R.dimen.widget_grid_2)
+        }
         if (compactHeight != null) {
             val edge = context.dpToPx(4f).roundToInt()
             drawableView.setPaddingRelative(edge, drawableView.paddingTop, edge, drawableView.paddingBottom)
@@ -269,7 +271,11 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
         val bitmapHeight = (drawableView.measuredHeight * scale).roundToInt().coerceAtLeast(1)
         val cache = createBitmap(width, bitmapHeight)
         drawableView.draw(Canvas(cache).apply { scale(scale, scale) })
-        views.setImageViewBitmap(R.id.widget_remote_drawable, cache)
+        val compact = compactHeight != null
+        views.setViewVisibility(R.id.widget_remote_drawable, if (compact) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.widget_remote_compact_drawable, if (compact) View.VISIBLE else View.GONE)
+        val chart = if (compact) R.id.widget_remote_compact_drawable else R.id.widget_remote_drawable
+        views.setImageViewBitmap(chart, cache)
         views.setViewVisibility(R.id.widget_remote_progress, View.GONE)
         color.applyCard(views, R.id.widget_remote_card, cardAlpha)
         setOnClickPendingIntent(context, views, location)
@@ -293,7 +299,7 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
         location: Location,
     ) {
         views.setOnClickPendingIntent(
-            R.id.widget_remote_drawable,
+            R.id.widget_remote,
             getWeatherPendingIntent(context, location, Widgets.TREND_HOURLY_PENDING_INTENT_CODE_WEATHER)
         )
     }
