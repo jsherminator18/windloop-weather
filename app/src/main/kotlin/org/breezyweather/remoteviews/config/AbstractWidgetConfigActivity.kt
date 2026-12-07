@@ -29,6 +29,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.AttributeSet
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewConfiguration
@@ -43,6 +44,7 @@ import android.widget.RelativeLayout
 import android.widget.RemoteViews
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.CallSuper
 import androidx.appcompat.widget.AppCompatSpinner
@@ -57,6 +59,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.doOnApplyWindowInsets
@@ -65,6 +69,7 @@ import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.getTabletListAdaptiveWidth
 import org.breezyweather.common.extensions.hasPermission
 import org.breezyweather.common.extensions.launchUI
+import org.breezyweather.common.extensions.withIOContext
 import org.breezyweather.common.options.appearance.CalendarHelper
 import org.breezyweather.common.snackbar.Snackbar
 import org.breezyweather.common.snackbar.SnackbarManager
@@ -129,6 +134,9 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             cardAlpha,
             textColorValueNow ?: "light"
         )
+
+    private var previewJob: Job? = null
+    private var previewRequested = false
 
     private var mLastBackPressedTime: Long = -1
 
@@ -444,6 +452,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
 
         val doneButton = findViewById<Button>(R.id.activity_widget_config_doneButton)
         doneButton.setOnClickListener {
+            doneButton.isEnabled = false
             val manager = AppWidgetManager.getInstance(this)
             val appearance = currentAppearance
             val provider = widgetProvider
@@ -472,9 +481,22 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
                         manager.getAppWidgetIds(info.provider).forEach { appearance.save(this, info.provider, it) }
                     }
             }
-            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
-            updateWidgetView()
-            finish()
+            lifecycleScope.launchUI {
+                try {
+                    withIOContext { updateWidgetView() }
+                    setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
+                    finish()
+                } catch (error: RuntimeException) {
+                    if (error is CancellationException) throw error
+                    Log.e("WidgetConfig", "Unable to update the home-screen widget", error)
+                    Toast.makeText(
+                        this@AbstractWidgetConfigActivity,
+                        R.string.widget_setup_error,
+                        Toast.LENGTH_LONG
+                    ).show()
+                    doneButton.isEnabled = true
+                }
+            }
         }
         mBottomSheetScrollView = findViewById(R.id.activity_widget_config_custom_scrollView)
         mSubtitleInputLayout = findViewById(R.id.activity_widget_config_subtitle_inputLayout)
@@ -538,32 +560,42 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     private val requestedPreviewSize: WidgetSize
         get() = launcherPreviewSize ?: defaultPreviewSize
 
-    protected val previewWidgetSize: WidgetSize
-        get() {
-            val container = checkNotNull(mWidgetContainer)
-            val density = resources.displayMetrics.density
-            val width = (container.width - container.paddingLeft - container.paddingRight).coerceAtLeast(1) / density
-            val height = (container.height - container.paddingTop - container.paddingBottom).coerceAtLeast(1) / density
-            return WidgetSize(
-                minOf(requestedPreviewSize.widthDp, width),
-                minOf(requestedPreviewSize.heightDp, height)
-            )
-        }
-
     fun updateHostView() {
         val container = mWidgetContainer ?: return
+        if (previewRequested) return
+        previewRequested = true
         container.doOnLayout {
-            val size = previewWidgetSize
-            val view = remoteViews.apply(this, container)
-            container.removeAllViews()
-            container.addView(
-                view,
-                FrameLayout.LayoutParams(
-                    dpToPx(size.widthDp).roundToInt(),
-                    dpToPx(size.heightDp).roundToInt(),
-                    Gravity.CENTER
-                )
-            )
+            // Replacing children while the container is being laid out can leave the preview unmeasured.
+            container.post {
+                previewRequested = false
+                if (isDestroyed || isFinishing) return@post
+                val density = resources.displayMetrics.density
+                val width = (container.width - container.paddingLeft - container.paddingRight) / density
+                val height = (container.height - container.paddingTop - container.paddingBottom) / density
+                if (width <= 0 || height <= 0) return@post
+                val size =
+                    WidgetSize(minOf(requestedPreviewSize.widthDp, width), minOf(requestedPreviewSize.heightDp, height))
+                val render = previewRenderer(size, currentAppearance)
+                previewJob?.cancel()
+                previewJob = lifecycleScope.launchUI {
+                    val view = try {
+                        withIOContext { render() }.apply(applicationContext, container)
+                    } catch (error: RuntimeException) {
+                        if (error is CancellationException) throw error
+                        Log.e("WidgetConfig", "Unable to render the widget preview", error)
+                        layoutInflater.inflate(R.layout.widget_init, container, false)
+                    }
+                    container.removeAllViews()
+                    container.addView(
+                        view,
+                        FrameLayout.LayoutParams(
+                            dpToPx(size.widthDp).roundToInt(),
+                            dpToPx(size.heightDp).roundToInt(),
+                            Gravity.CENTER
+                        )
+                    )
+                }
+            }
         }
     }
 
@@ -577,7 +609,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         }
     }
 
-    abstract val remoteViews: RemoteViews
+    internal abstract fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews
     abstract val configStoreName: String?
     private fun indexValue(values: Array<String>, current: String?): Int {
         for (i in values.indices) {
@@ -688,12 +720,15 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
 
     @SuppressLint("MissingPermission")
     private fun bindWallpaper() {
-        try {
-            WallpaperManager.getInstance(this)?.drawable?.let {
-                mWallpaper?.setImageDrawable(it)
+        lifecycleScope.launchUI {
+            val wallpaper = withIOContext {
+                try {
+                    WallpaperManager.getInstance(applicationContext).drawable
+                } catch (_: RuntimeException) {
+                    null
+                }
             }
-        } catch (ignore: Exception) {
-            // do nothing.
+            if (wallpaper != null) mWallpaper?.setImageDrawable(wallpaper)
         }
     }
 

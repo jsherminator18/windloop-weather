@@ -21,9 +21,30 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
 import org.breezyweather.remoteviews.common.WidgetAppearance
 
 abstract class WeatherWidgetProvider : AppWidgetProvider() {
+    @OptIn(DelicateCoroutinesApi::class)
+    protected fun updateInBackground(update: suspend () -> Unit) {
+        val pendingResult = goAsync()
+        GlobalScope.launch(Dispatchers.IO) {
+            try {
+                update()
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                Log.e(javaClass.simpleName, "Unable to update the home-screen widget", error)
+            } finally {
+                pendingResult?.finish()
+            }
+        }
+    }
+
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,

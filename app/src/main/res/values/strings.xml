@@ -612,6 +612,7 @@
     <string name="map_nowcast">Nowcast</string>
     <string name="map_current">Current</string>
     <!-- Widgets -->
+    <string name="widget_setup_error">Couldn’t update the widget. Try again.</string>
     <string name="widget_clock_day_vertical">Clock + Daily (Vertical style)</string>
     <string name="widget_trend_hourly">Hourly trend</string>
     <string name="widget_multi_city">Multi city</string>

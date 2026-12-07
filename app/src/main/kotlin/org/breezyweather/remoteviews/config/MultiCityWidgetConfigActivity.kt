@@ -23,7 +23,9 @@ import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetLayout
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.presenters.MultiCityWidgetIMP
 import javax.inject.Inject
 
@@ -70,17 +72,19 @@ class MultiCityWidgetConfigActivity : AbstractWidgetConfigActivity() {
 
     override val defaultPreviewSize get() = WidgetLayout.MULTI_CITY.defaultSize
 
-    override val remoteViews: RemoteViews
-        get() {
-            return MultiCityWidgetIMP.getRemoteViews(
+    internal override fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews {
+        val locations = locationList.toList()
+        return {
+            MultiCityWidgetIMP.getRemoteViews(
                 this,
-                locationList,
-                cardStyleValueNow,
-                cardAlpha,
-                textColorValueNow,
-                previewWidgetSize
+                locations,
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor,
+                size
             )
         }
+    }
 
     override val configStoreName: String
         get() {

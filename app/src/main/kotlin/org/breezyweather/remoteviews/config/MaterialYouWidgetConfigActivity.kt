@@ -73,24 +73,21 @@ class MaterialYouWidgetConfigActivity : AbstractWidgetConfigActivity() {
     override val defaultPreviewSize: WidgetSize
         get() = if (isForecast) WidgetSize(290f, 240f) else WidgetSize(152f, 64f)
 
-    override val remoteViews: RemoteViews
-        get() {
-            val appearance = WidgetAppearance(
-                cardStyleValueNow ?: WidgetAppearance.MATERIAL_YOU,
-                cardAlpha,
-                textColorValueNow ?: "light"
-            )
-            return if (isForecast) {
+    internal override fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews {
+        val location = location
+        return if (isForecast) {
+            {
                 buildMaterialYouForecastRemoteViews(
                     this,
                     location,
                     R.layout.widget_material_you_forecast_4x3,
                     appearance
                 )
-            } else {
-                MaterialYouCurrentWidgetIMP.buildCompactRemoteViews(this, location, appearance, previewWidgetSize)
             }
+        } else {
+            { MaterialYouCurrentWidgetIMP.buildCompactRemoteViews(this, location, appearance, size) }
         }
+    }
 
     override fun updateWidgetView() {
         if (isForecast) {

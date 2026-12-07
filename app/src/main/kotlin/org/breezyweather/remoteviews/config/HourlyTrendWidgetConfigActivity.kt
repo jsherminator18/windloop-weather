@@ -23,6 +23,7 @@ import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.presenters.HourlyTrendWidgetIMP
 import javax.inject.Inject
@@ -73,18 +74,20 @@ class HourlyTrendWidgetConfigActivity : AbstractWidgetConfigActivity() {
 
     override val defaultPreviewSize get() = WidgetSize(250f, 72f)
 
-    override val remoteViews: RemoteViews
-        get() {
-            return HourlyTrendWidgetIMP.getRemoteViews(
+    internal override fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews {
+        val location = locationNow
+        return {
+            HourlyTrendWidgetIMP.getRemoteViews(
                 this,
-                locationNow,
-                previewWidgetSize.widthPx,
-                this.cardStyleValueNow,
-                cardAlpha,
-                textColorValueNow,
-                height = previewWidgetSize.heightPx
+                location,
+                size.widthPx,
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor,
+                height = size.heightPx
             )
         }
+    }
 
     override val configStoreName: String
         get() {

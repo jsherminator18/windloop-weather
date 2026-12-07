@@ -23,7 +23,9 @@ import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
+import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetLayout
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.presenters.ClockDayVerticalWidgetIMP
 import org.breezyweather.sources.SourceManager
 import javax.inject.Inject
@@ -83,25 +85,28 @@ class ClockDayVerticalWidgetConfigActivity : AbstractWidgetConfigActivity() {
 
     override val defaultPreviewSize get() = WidgetLayout.CLOCK_VERTICAL.defaultSize
 
-    override val remoteViews: RemoteViews
-        get() {
-            return ClockDayVerticalWidgetIMP.getRemoteViews(
+    internal override fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews {
+        val location = locationNow
+        val hideSubtitle = hideSubtitle
+        val subtitle = subtitleDataValueNow
+        val clockFont = clockFontValueNow
+        return {
+            ClockDayVerticalWidgetIMP.getRemoteViews(
                 this,
-                locationNow,
-                cardStyleValueNow,
-                cardAlpha,
-                textColorValueNow,
-                previewWidgetSize,
+                location,
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor,
+                size,
                 hideSubtitle,
-                subtitleDataValueNow,
-                clockFontValueNow,
-                locationNow?.let { location ->
-                    sourceManager.getPollenIndexSource(
-                        (location.pollenSource ?: "").ifEmpty { location.forecastSource }
-                    )
+                subtitle,
+                clockFont,
+                location?.let {
+                    sourceManager.getPollenIndexSource((it.pollenSource ?: "").ifEmpty { it.forecastSource })
                 }
             )
         }
+    }
 
     override val configStoreName: String
         get() {
