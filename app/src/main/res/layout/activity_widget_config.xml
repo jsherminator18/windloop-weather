@@ -51,53 +51,18 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingHorizontal="@dimen/normal_margin"
-                    android:paddingTop="@dimen/small_margin"
-                    android:visibility="gone">
-
-                    <TextView
-                        style="@style/content_text"
-                        android:text="@string/locations"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <Button
-                    android:id="@+id/widget_config_trend_mode"
-                    style="?android:attr/borderlessButtonStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/normal_margin"
-                    android:gravity="start|center_vertical"
-                    android:textAllCaps="false"
                     android:visibility="gone" />
 
-                <RelativeLayout
-                    android:id="@+id/activity_widget_config_showCardContainer"
+                <include
+                    android:id="@+id/widget_config_trend_mode"
+                    layout="@layout/widget_config_dropdown"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
 
-                    <TextView
-                        android:id="@+id/activity_widget_config_showCardTitle"
-                        android:layout_centerVertical="true"
-                        android:layout_margin="@dimen/normal_margin"
-                        android:text="@string/widget_background"
-                        android:layout_alignParentStart="true"
-                        style="@style/content_text" />
-
-                    <androidx.appcompat.widget.AppCompatSpinner
-                        android:id="@+id/activity_widget_config_showCardSpinner"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:spinnerMode="dropdown"
-                        android:layout_toEndOf="@id/activity_widget_config_showCardTitle"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:layout_marginStart="@dimen/normal_margin"
-                        android:layout_marginEnd="@dimen/normal_margin"
-                        android:theme="@style/spinner_item"
-                        tools:ignore="RtlHardcoded" />
-
-                </RelativeLayout>
+                <include
+                    android:id="@+id/activity_widget_config_showCardContainer"
+                    layout="@layout/widget_config_dropdown" />
 
                 <RelativeLayout
                     android:id="@+id/activity_widget_config_cardAlphaContainer"

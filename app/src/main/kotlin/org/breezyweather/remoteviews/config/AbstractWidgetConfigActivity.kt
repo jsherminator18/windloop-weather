@@ -382,11 +382,18 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
 
         mCardStyleContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_showCardContainer).apply {
             visibility = View.GONE
-        }
-        findViewById<AppCompatSpinner>(R.id.activity_widget_config_showCardSpinner).also {
-            it.onItemSelectedListener = CardStyleSpinnerSelectedListener()
-            it.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, cardStyles)
-            it.setSelection(indexValue(cardStyleValues, cardStyleValueNow), true)
+            bindDropdown(
+                this,
+                getString(R.string.widget_background),
+                cardStyles.toList(),
+                indexValue(cardStyleValues, cardStyleValueNow)
+            ) { index ->
+                if (cardStyleValueNow != cardStyleValues[index]) {
+                    cardStyleValueNow = cardStyleValues[index]
+                    updateAppearanceControls()
+                    updateHostView()
+                }
+            }
         }
 
         mCardAlphaContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_cardAlphaContainer).apply {
@@ -579,54 +586,94 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         return ids.mapNotNull(byId::get).map { widgetUpdater.withWidgetWeather(it) }
     }
 
+    protected fun bindDropdown(
+        row: View,
+        title: String,
+        labels: List<String>,
+        selection: Int,
+        isSelectable: (Int) -> Boolean = { true },
+        onSelected: (Int) -> Unit,
+    ): AppCompatSpinner {
+        val label = row.findViewById<TextView>(R.id.widget_config_dropdown_label)
+        val spinner = row.findViewById<AppCompatSpinner>(R.id.widget_config_dropdown_spinner)
+        spinner.id = View.generateViewId()
+        label.text = title
+        label.labelFor = spinner.id
+        spinner.adapter = object : ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            labels
+        ) {
+            override fun areAllItemsEnabled() = labels.indices.all(isSelectable)
+
+            override fun isEnabled(position: Int) = isSelectable(position)
+        }
+        spinner.setSelection(selection, false)
+        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
+                if (position in labels.indices && isSelectable(position)) onSelected(position)
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) = Unit
+        }
+        return spinner
+    }
+
     private fun bindLocationPicker(provider: ComponentName, doneButton: Button) {
         val picker = findViewById<LinearLayout>(R.id.activity_widget_config_locations)
         picker.visibility = View.VISIBLE
         val multiCity = WidgetLocations.isMultiCity(provider)
-        selectedLocations.forEachIndexed { index, _ ->
-            Button(this, null, android.R.attr.borderlessButtonStyle).also { button ->
-                button.isAllCaps = false
-                button.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                picker.addView(button, LinearLayout.LayoutParams(-1, -2))
-                button.setOnClickListener {
-                    val names = availableLocations.map(::widgetLocationName).toMutableList()
-                    if (multiCity) names.add(getString(R.string.widget_location_none))
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.widget_choose_location)
-                        .setItems(names.toTypedArray()) { _, item ->
-                            val id = availableLocations.getOrNull(item)?.formattedId
-                            WidgetLocations.selectSlot(selectedLocations, index, id)
-                            updateLocationButtons(picker, doneButton, multiCity)
-                            val ids = selectedLocations.filterNotNull()
-                            locationPreviewJob?.cancel()
-                            locationPreviewJob = lifecycleScope.launchUI {
-                                previewLocations = withIOContext { loadLocationPreview(ids) }
-                                updateHostView()
-                            }
-                        }
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show()
-                }
-            }
+        val ids = availableLocations.map(Location::formattedId)
+        val labels = availableLocations.map(::widgetLocationName).toMutableList()
+        val unspecified = labels.size
+        labels.add(getString(if (multiCity) R.string.widget_location_none else R.string.widget_choose_location))
+        val removed = labels.size
+        if (selectedLocations.any { it != null && it !in ids }) {
+            labels.add(getString(R.string.widget_location_removed))
         }
-        updateLocationButtons(picker, doneButton, multiCity)
-    }
 
-    private fun updateLocationButtons(picker: LinearLayout, doneButton: Button, multiCity: Boolean) {
-        val byId = availableLocations.associateBy(Location::formattedId)
-        selectedLocations.forEachIndexed { index, id ->
-            val location = byId[id]
-            val name = when {
-                location != null -> widgetLocationName(location)
-                id != null -> getString(R.string.widget_location_removed)
-                else -> getString(R.string.widget_choose_location)
+        fun selectionFor(id: String?) = if (id == null) unspecified else ids.indexOf(id).takeIf { it >= 0 } ?: removed
+
+        val spinners = mutableListOf<AppCompatSpinner>()
+        fun syncSelections() {
+            selectedLocations.forEachIndexed { index, id ->
+                val spinner = spinners[index]
+                val selection = selectionFor(id)
+                if (spinner.selectedItemPosition != selection) spinner.setSelection(selection, false)
             }
-            val button = picker.getChildAt(index + 1) as Button
-            button.text = if (multiCity) getString(R.string.widget_location_slot, index + 1, name) else name
-            button.isEnabled = availableLocations.isNotEmpty()
+            val chosen = selectedLocations.filterNotNull()
+            doneButton.isEnabled = chosen.isNotEmpty() && chosen.all { it in ids }
         }
-        val ids = selectedLocations.filterNotNull()
-        doneButton.isEnabled = ids.isNotEmpty() && ids.all { it in byId }
+
+        selectedLocations.forEachIndexed { index, id ->
+            val row = layoutInflater.inflate(R.layout.widget_config_dropdown, picker, false)
+            picker.addView(row)
+            val title = if (multiCity) {
+                getString(R.string.widget_location_slot, index + 1)
+            } else {
+                getString(R.string.settings_location)
+            }
+            spinners += bindDropdown(
+                row,
+                title,
+                labels,
+                selectionFor(id),
+                isSelectable = { it in ids.indices || (multiCity && it == unspecified) }
+            ) { position ->
+                val newId = ids.getOrNull(position)
+                if (selectedLocations[index] != newId) {
+                    WidgetLocations.selectSlot(selectedLocations, index, newId)
+                    syncSelections()
+                    val selected = selectedLocations.filterNotNull()
+                    locationPreviewJob?.cancel()
+                    locationPreviewJob = lifecycleScope.launchUI {
+                        previewLocations = withIOContext { loadLocationPreview(selected) }
+                        updateHostView()
+                    }
+                }
+            }.also { it.isEnabled = ids.isNotEmpty() }
+        }
+        syncSelections()
     }
 
     private fun widgetLocationName(location: Location): String =
@@ -872,20 +919,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     }
 
     // on item selected listener.
-    private inner class CardStyleSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
-            if (cardStyleValueNow != cardStyleValues[i]) {
-                cardStyleValueNow = cardStyleValues[i]
-                updateAppearanceControls()
-                updateHostView()
-            }
-        }
-
-        override fun onNothingSelected(adapterView: AdapterView<*>?) {
-            // do nothing.
-        }
-    }
-
     private inner class SubtitleDataSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
         override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
             setBottomSheetState(subtitleDataValues[i] == "custom")
