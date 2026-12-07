@@ -16,57 +16,7 @@
 
 package org.breezyweather.background.receiver.widget
 
-import android.appwidget.AppWidgetManager
-import android.content.Context
-import breezyweather.data.location.LocationRepository
-import breezyweather.data.weather.WeatherRepository
 import dagger.hilt.android.AndroidEntryPoint
-import org.breezyweather.remoteviews.presenters.ClockDayVerticalWidgetIMP
-import org.breezyweather.sources.SourceManager
-import javax.inject.Inject
 
-/**
- * Widget clock day vertical provider.
- */
 @AndroidEntryPoint
-class WidgetClockDayVerticalProvider : WeatherWidgetProvider() {
-
-    @Inject
-    lateinit var locationRepository: LocationRepository
-
-    @Inject
-    lateinit var weatherRepository: WeatherRepository
-
-    @Inject
-    lateinit var sourceManager: SourceManager
-
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray,
-    ) {
-        super.onUpdate(context, appWidgetManager, appWidgetIds)
-        if (appWidgetIds.isEmpty()) return
-        updateInBackground {
-            val location = locationRepository.getFirstLocation(withParameters = false)
-            ClockDayVerticalWidgetIMP.updateWidgetView(
-                context,
-                location?.copy(
-                    weather = weatherRepository.getWeatherByLocationId(
-                        location.formattedId,
-                        withDaily = true,
-                        withHourly = false,
-                        withMinutely = false,
-                        withAlerts = true, // Custom subtitle
-                        withNormals = false
-                    )
-                ),
-                location?.let { locationNow ->
-                    sourceManager.getPollenIndexSource(
-                        (locationNow.pollenSource ?: "").ifEmpty { locationNow.forecastSource }
-                    )
-                }
-            )
-        }
-    }
-}
+class WidgetClockDayVerticalProvider : WeatherWidgetProvider()

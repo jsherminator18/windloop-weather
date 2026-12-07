@@ -251,9 +251,9 @@ class SettingsActivity : BreezyActivity() {
                 UnitSettingsScreen(
                     context = this@SettingsActivity,
                     onNavigateBack = { onBack() },
-                    updateWidgetIfNecessary = { context: Context ->
+                    updateWidgetIfNecessary = { _: Context ->
                         scope.launch {
-                            refreshHelper.updateWidgetIfNecessary(context)
+                            refreshHelper.updateWidgetIfNecessary()
                         }
                     },
                     updateNotificationIfNecessary = { context: Context ->
@@ -270,9 +270,9 @@ class SettingsActivity : BreezyActivity() {
                     cardDisplayList = remember { cardDisplayState }.value.toImmutableList(),
                     dailyTrendDisplayList = remember { dailyTrendDisplayState }.value.toImmutableList(),
                     hourlyTrendDisplayList = remember { hourlyTrendDisplayState }.value.toImmutableList(),
-                    updateWidgetIfNecessary = { context: Context ->
+                    updateWidgetIfNecessary = { _: Context ->
                         scope.launch {
-                            refreshHelper.updateWidgetIfNecessary(context)
+                            refreshHelper.updateWidgetIfNecessary()
                         }
                     }
                 )
@@ -294,9 +294,9 @@ class SettingsActivity : BreezyActivity() {
                     hasNotificationPermission = hasNotificationPermission,
                     notificationEnabled = remember { notificationEnabledState }.value,
                     postNotificationPermissionEnsurer = { postNotificationPermission(it) },
-                    updateWidgetIfNecessary = { context: Context ->
+                    updateWidgetIfNecessary = { _: Context ->
                         scope.launch {
-                            refreshHelper.updateWidgetIfNecessary(context)
+                            refreshHelper.updateWidgetIfNecessary()
                         }
                     },
                     updateNotificationIfNecessary = { context: Context ->
@@ -309,7 +309,8 @@ class SettingsActivity : BreezyActivity() {
                             refreshHelper.broadcastDataIfNecessary(context, sourceId)
                         }
                     },
-                    broadcastSources = sourceManager.getBroadcastSources()
+                    broadcastSources = sourceManager.getBroadcastSources(),
+                    widgetLocations = { refreshHelper.savedWidgetLocations() }
                 )
             }
             composable(SettingsScreenRouter.Location.route) {

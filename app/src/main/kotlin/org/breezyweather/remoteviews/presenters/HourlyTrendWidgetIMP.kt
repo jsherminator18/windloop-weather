@@ -17,12 +17,9 @@
 package org.breezyweather.remoteviews.presenters
 
 import android.annotation.SuppressLint
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.RemoteViews
@@ -32,16 +29,12 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
-import org.breezyweather.background.receiver.widget.WidgetTrendHourlyProvider
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.extensions.getCalendarMonth
 import org.breezyweather.common.extensions.getHour
-import org.breezyweather.common.extensions.getTabletListAdaptiveWidth
-import org.breezyweather.common.utils.helpers.AsyncHelper
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.remoteviews.Widgets
-import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.trend.TrendLinearLayout
 import org.breezyweather.remoteviews.trend.WidgetItemView
 import org.breezyweather.ui.theme.ThemeManager
@@ -54,42 +47,6 @@ import kotlin.math.max
 import kotlin.math.min
 
 object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
-
-    fun updateWidgetView(
-        context: Context,
-        location: Location?,
-    ) {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            innerUpdateWidget(context, location)
-            return
-        }
-        AsyncHelper.runOnIO { innerUpdateWidget(context, location) }
-    }
-
-    @WorkerThread
-    private fun innerUpdateWidget(
-        context: Context,
-        location: Location?,
-    ) {
-        val config = getWidgetConfig(context, context.getString(R.string.sp_widget_hourly_trend_setting), "auto")
-        if (config.cardStyle == WidgetAppearance.TRANSPARENT) config.cardStyle = "auto"
-        WidgetAppearance.updateResizableWidgets(
-            context,
-            ComponentName(context, WidgetTrendHourlyProvider::class.java),
-            config.appearance()
-        ) { appearance, size ->
-            getRemoteViews(
-                context,
-                location,
-                size.widthPx.takeIf { it > 0 }
-                    ?: context.getTabletListAdaptiveWidth(context.resources.displayMetrics.widthPixels),
-                appearance.background,
-                appearance.opacity,
-                appearance.textColor,
-                height = size.heightPx.takeIf { it > 0 }
-            )
-        }
-    }
 
     @WorkerThread
     @SuppressLint("InflateParams", "WrongThread")
@@ -292,12 +249,6 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
         color.applyCard(views, R.id.widget_remote_card, cardAlpha)
         setOnClickPendingIntent(context, views, location)
         return views
-    }
-
-    fun isInUse(context: Context): Boolean {
-        val widgetIds = AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, WidgetTrendHourlyProvider::class.java))
-        return widgetIds != null && widgetIds.isNotEmpty()
     }
 
     private fun buildTemperatureArrayForItem(temps: Array<Float?>, index: Int): Array<Float?> {

@@ -16,48 +16,7 @@
 
 package org.breezyweather.background.receiver.widget
 
-import android.appwidget.AppWidgetManager
-import android.content.Context
-import breezyweather.data.location.LocationRepository
-import breezyweather.data.weather.WeatherRepository
 import dagger.hilt.android.AndroidEntryPoint
-import org.breezyweather.remoteviews.presenters.HourlyTrendWidgetIMP
-import javax.inject.Inject
 
-/**
- * Widget trend hourly provider.
- */
 @AndroidEntryPoint
-class WidgetTrendHourlyProvider : WeatherWidgetProvider() {
-
-    @Inject
-    lateinit var locationRepository: LocationRepository
-
-    @Inject
-    lateinit var weatherRepository: WeatherRepository
-
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray,
-    ) {
-        super.onUpdate(context, appWidgetManager, appWidgetIds)
-        if (appWidgetIds.isEmpty()) return
-        updateInBackground {
-            val location = locationRepository.getFirstLocation(withParameters = false)
-            HourlyTrendWidgetIMP.updateWidgetView(
-                context,
-                location?.copy(
-                    weather = weatherRepository.getWeatherByLocationId(
-                        location.formattedId,
-                        withDaily = true, // isDaylight
-                        withHourly = true,
-                        withMinutely = false,
-                        withAlerts = false,
-                        withNormals = true // Threshold lines
-                    )
-                )
-            )
-        }
-    }
-}
+class WidgetTrendHourlyProvider : WeatherWidgetProvider()

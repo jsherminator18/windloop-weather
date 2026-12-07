@@ -46,6 +46,21 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
+                <LinearLayout
+                    android:id="@+id/activity_widget_config_locations"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="@dimen/normal_margin"
+                    android:paddingTop="@dimen/small_margin"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/content_text"
+                        android:text="@string/locations"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
                 <RelativeLayout
                     android:id="@+id/activity_widget_config_showCardContainer"
                     android:layout_width="match_parent"

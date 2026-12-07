@@ -16,15 +16,12 @@
 
 package org.breezyweather.remoteviews.presenters
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.LayoutRes
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
-import org.breezyweather.background.receiver.widget.WidgetMaterialYouForecastProvider
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.extensions.getHour
 import org.breezyweather.common.options.NotificationTextColor
@@ -40,28 +37,6 @@ import org.breezyweather.remoteviews.presenters.AbstractRemoteViewsPresenter.Wid
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
-
-class MaterialYouForecastWidgetIMP : AbstractRemoteViewsPresenter() {
-
-    companion object {
-
-        fun isEnabled(context: Context): Boolean {
-            return AppWidgetManager.getInstance(context).getAppWidgetIds(
-                ComponentName(context, WidgetMaterialYouForecastProvider::class.java)
-            ).isNotEmpty()
-        }
-
-        fun updateWidgetView(context: Context, location: Location?) {
-            WidgetAppearance.updateResizableWidgets(
-                context,
-                ComponentName(context, WidgetMaterialYouForecastProvider::class.java),
-                WidgetAppearance()
-            ) { appearance, size ->
-                buildMaterialYouForecastRemoteViews(context, location, size, appearance)
-            }
-        }
-    }
-}
 
 @LayoutRes
 internal fun forecastLayout(size: WidgetSize): Int {

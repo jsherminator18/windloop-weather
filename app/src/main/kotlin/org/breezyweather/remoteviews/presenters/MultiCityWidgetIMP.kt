@@ -16,8 +16,6 @@
 
 package org.breezyweather.remoteviews.presenters
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.graphics.Color
 import android.util.TypedValue
@@ -27,13 +25,11 @@ import androidx.annotation.IdRes
 import androidx.annotation.IntRange
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
-import org.breezyweather.background.receiver.widget.WidgetMultiCityProvider
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.remoteviews.Widgets
-import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetLayout
 import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.ui.theme.resource.ResourceHelper
@@ -41,27 +37,6 @@ import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
 
 object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
-
-    fun updateWidgetView(
-        context: Context,
-        locationList: List<Location>,
-    ) {
-        val config = getWidgetConfig(context, context.getString(R.string.sp_widget_multi_city))
-        WidgetAppearance.updateResizableWidgets(
-            context,
-            ComponentName(context, WidgetMultiCityProvider::class.java),
-            config.appearance()
-        ) { appearance, size ->
-            getRemoteViews(
-                context,
-                locationList,
-                appearance.background,
-                appearance.opacity,
-                appearance.textColor,
-                size
-            )
-        }
-    }
 
     fun getRemoteViews(
         context: Context,
@@ -178,12 +153,6 @@ object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
             color.applyCard(views, R.id.widget_multi_city_horizontal_card, cardAlpha)
         }
         return views
-    }
-
-    fun isInUse(context: Context): Boolean {
-        val widgetIds = AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, WidgetMultiCityProvider::class.java))
-        return widgetIds != null && widgetIds.isNotEmpty()
     }
 
     private fun setOnClickPendingIntent(

@@ -18,44 +18,17 @@ package org.breezyweather.remoteviews.config
 
 import android.view.View
 import android.widget.RemoteViews
-import breezyweather.data.location.LocationRepository
-import breezyweather.data.weather.WeatherRepository
-import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
 import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.presenters.HourlyTrendWidgetIMP
-import javax.inject.Inject
 
 /**
  * Hourly trend widget config activity.
  */
 @AndroidEntryPoint
 class HourlyTrendWidgetConfigActivity : AbstractWidgetConfigActivity() {
-    var locationNow: Location? = null
-        private set
-
-    @Inject
-    lateinit var locationRepository: LocationRepository
-
-    @Inject
-    lateinit var weatherRepository: WeatherRepository
-
-    override suspend fun initLocations() {
-        val location = locationRepository.getFirstLocation(withParameters = false)
-        locationNow = location?.copy(
-            weather = weatherRepository.getWeatherByLocationId(
-                location.formattedId,
-                withDaily = true, // isDaylight
-                withHourly = true,
-                withMinutely = false,
-                withAlerts = false,
-                withNormals = true // Threshold lines
-            )
-        )
-    }
-
     override fun initData() {
         super.initData()
         cardStyleValueNow = "auto"
@@ -68,14 +41,10 @@ class HourlyTrendWidgetConfigActivity : AbstractWidgetConfigActivity() {
         mTextColorContainer?.visibility = View.VISIBLE
     }
 
-    override fun updateWidgetView() {
-        HourlyTrendWidgetIMP.updateWidgetView(this, locationNow)
-    }
-
     override val defaultPreviewSize get() = WidgetSize(250f, 72f)
 
     internal override fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews {
-        val location = locationNow
+        val location = previewLocations.firstOrNull()
         return {
             HourlyTrendWidgetIMP.getRemoteViews(
                 this,

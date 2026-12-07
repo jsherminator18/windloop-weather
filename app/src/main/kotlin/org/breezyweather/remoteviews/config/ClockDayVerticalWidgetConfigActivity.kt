@@ -18,9 +18,6 @@ package org.breezyweather.remoteviews.config
 
 import android.view.View
 import android.widget.RemoteViews
-import breezyweather.data.location.LocationRepository
-import breezyweather.data.weather.WeatherRepository
-import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
 import org.breezyweather.remoteviews.common.WidgetAppearance
@@ -35,31 +32,8 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class ClockDayVerticalWidgetConfigActivity : AbstractWidgetConfigActivity() {
-    var locationNow: Location? = null
-        private set
-
-    @Inject
-    lateinit var locationRepository: LocationRepository
-
-    @Inject
-    lateinit var weatherRepository: WeatherRepository
-
     @Inject
     lateinit var sourceManager: SourceManager
-
-    override suspend fun initLocations() {
-        val location = locationRepository.getFirstLocation(withParameters = false)
-        locationNow = location?.copy(
-            weather = weatherRepository.getWeatherByLocationId(
-                location.formattedId,
-                withDaily = true,
-                withHourly = false,
-                withMinutely = false,
-                withAlerts = true, // Custom subtitle
-                withNormals = false
-            )
-        )
-    }
 
     override fun initView() {
         super.initView()
@@ -71,22 +45,10 @@ class ClockDayVerticalWidgetConfigActivity : AbstractWidgetConfigActivity() {
         mClockFontContainer?.visibility = View.VISIBLE
     }
 
-    override fun updateWidgetView() {
-        ClockDayVerticalWidgetIMP.updateWidgetView(
-            this,
-            locationNow,
-            locationNow?.let { location ->
-                sourceManager.getPollenIndexSource(
-                    (location.pollenSource ?: "").ifEmpty { location.forecastSource }
-                )
-            }
-        )
-    }
-
     override val defaultPreviewSize get() = WidgetLayout.CLOCK_VERTICAL.defaultSize
 
     internal override fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews {
-        val location = locationNow
+        val location = previewLocations.firstOrNull()
         val hideSubtitle = hideSubtitle
         val subtitle = subtitleDataValueNow
         val clockFont = clockFontValueNow

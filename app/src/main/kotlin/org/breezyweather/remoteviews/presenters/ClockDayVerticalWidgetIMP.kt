@@ -16,8 +16,6 @@
 
 package org.breezyweather.remoteviews.presenters
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.graphics.Color
 import android.os.Build
@@ -27,7 +25,6 @@ import android.widget.RemoteViews
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Weather
 import org.breezyweather.R
-import org.breezyweather.background.receiver.widget.WidgetClockDayVerticalProvider
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.extensions.getFormattedMediumDayAndMonthInAdditionalCalendar
@@ -46,7 +43,6 @@ import org.breezyweather.domain.weather.model.getName
 import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.domain.weather.model.getTrendTemperature
 import org.breezyweather.remoteviews.Widgets
-import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetLayout
 import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.ui.theme.resource.ResourceHelper
@@ -57,32 +53,6 @@ import org.breezyweather.unit.temperature.TemperatureUnit
 import java.util.Date
 
 object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
-
-    fun updateWidgetView(
-        context: Context,
-        location: Location?,
-        pollenIndexSource: PollenIndexSource?,
-    ) {
-        val config = getWidgetConfig(context, context.getString(R.string.sp_widget_clock_day_vertical_setting))
-        WidgetAppearance.updateResizableWidgets(
-            context,
-            ComponentName(context, WidgetClockDayVerticalProvider::class.java),
-            config.appearance()
-        ) { appearance, size ->
-            getRemoteViews(
-                context,
-                location,
-                appearance.background,
-                appearance.opacity,
-                appearance.textColor,
-                size,
-                config.hideSubtitle,
-                config.subtitleData,
-                config.clockFont,
-                pollenIndexSource
-            )
-        }
-    }
 
     fun getRemoteViews(
         context: Context,
@@ -450,12 +420,6 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
             }
         }
         return views
-    }
-
-    fun isInUse(context: Context): Boolean {
-        val widgetIds = AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, WidgetClockDayVerticalProvider::class.java))
-        return widgetIds != null && widgetIds.isNotEmpty()
     }
 
     private fun getTitleText(

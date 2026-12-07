@@ -25,6 +25,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.drawable.BitmapDrawable
+import android.net.Uri
 import android.os.Build
 import android.provider.AlarmClock
 import android.provider.CalendarContract
@@ -58,6 +59,7 @@ import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.domain.weather.model.getSummary
 import org.breezyweather.domain.weather.model.pollensWithConcentration
 import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.ui.main.MainActivity
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.formatting.format
@@ -249,7 +251,11 @@ abstract class AbstractRemoteViewsPresenter {
             return PendingIntent.getActivity(
                 context,
                 requestCode,
-                IntentHelper.buildMainActivityIntent(location),
+                IntentHelper.buildMainActivityIntent(location).setClass(context, MainActivity::class.java).apply {
+                    location?.let {
+                        data = Uri.Builder().scheme("windloop").authority("widget").appendPath(it.formattedId).build()
+                    }
+                },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
         }

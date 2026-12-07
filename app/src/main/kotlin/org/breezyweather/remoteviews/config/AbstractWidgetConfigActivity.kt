@@ -53,6 +53,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
+import breezyweather.domain.location.model.Location
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -74,12 +75,16 @@ import org.breezyweather.common.options.appearance.CalendarHelper
 import org.breezyweather.common.snackbar.Snackbar
 import org.breezyweather.common.snackbar.SnackbarManager
 import org.breezyweather.common.utils.helpers.SnackbarHelper
+import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.ConfigStore
 import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetLocations
 import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.common.WidgetSizeUtils
+import org.breezyweather.remoteviews.common.WidgetUpdater
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.ratio.Ratio.Companion.percent
+import javax.inject.Inject
 import kotlin.math.roundToInt
 
 /**
@@ -125,6 +130,15 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         get() = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
 
     protected var widgetProvider: ComponentName? = null
+        private set
+
+    @Inject
+    lateinit var widgetUpdater: WidgetUpdater
+
+    private var availableLocations: List<Location> = emptyList()
+    private var selectedLocations: MutableList<String?> = mutableListOf()
+    private var locationPreviewJob: Job? = null
+    protected var previewLocations: List<Location> = emptyList()
         private set
 
     private var initialAppearance = WidgetAppearance()
@@ -211,7 +225,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         setContentView(R.layout.activity_widget_config)
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
         lifecycleScope.launchUI {
-            initLocations()
+            initializeLocationSelection()
             initData()
             readConfig()
             initView()
@@ -270,8 +284,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         // do nothing.
     }
-
-    abstract suspend fun initLocations()
 
     @CallSuper
     open fun initData() {
@@ -451,6 +463,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         }
 
         val doneButton = findViewById<Button>(R.id.activity_widget_config_doneButton)
+        widgetProvider?.let { bindLocationPicker(it, doneButton) }
         doneButton.setOnClickListener {
             doneButton.isEnabled = false
             val manager = AppWidgetManager.getInstance(this)
@@ -474,6 +487,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             }
             if (provider != null) {
                 appearance.save(this, provider, appWidgetId)
+                WidgetLocations.save(this, provider, appWidgetId, selectedLocations.filterNotNull())
             } else if (appearance != initialAppearance) {
                 manager.installedProviders
                     .filter { it.configure?.className == javaClass.name }
@@ -483,7 +497,9 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             }
             lifecycleScope.launchUI {
                 try {
-                    withIOContext { updateWidgetView() }
+                    withIOContext {
+                        widgetUpdater.update(if (provider == null) null else intArrayOf(appWidgetId))
+                    }
                     setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
                     finish()
                 } catch (error: RuntimeException) {
@@ -539,6 +555,79 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         }
     }
 
+    private suspend fun initializeLocationSelection() {
+        availableLocations = withIOContext { widgetUpdater.savedLocations() }
+        val provider = widgetProvider
+        val multiCity = provider?.let(WidgetLocations::isMultiCity) ?: (this is MultiCityWidgetConfigActivity)
+        val limit = if (multiCity) 3 else 1
+        val saved = provider?.let { WidgetLocations.read(this, it, appWidgetId) }
+        val initial = saved ?: WidgetLocations.defaultSelection(
+            availableLocations,
+            multiCity,
+            WidgetLocations.lastViewed(this)
+        )
+        selectedLocations = MutableList(limit) { initial.getOrNull(it) }
+        previewLocations = withIOContext { loadLocationPreview(initial) }
+    }
+
+    private suspend fun loadLocationPreview(ids: List<String>): List<Location> {
+        val byId = availableLocations.associateBy(Location::formattedId)
+        return ids.mapNotNull(byId::get).map { widgetUpdater.withWidgetWeather(it) }
+    }
+
+    private fun bindLocationPicker(provider: ComponentName, doneButton: Button) {
+        val picker = findViewById<LinearLayout>(R.id.activity_widget_config_locations)
+        picker.visibility = View.VISIBLE
+        val multiCity = WidgetLocations.isMultiCity(provider)
+        selectedLocations.forEachIndexed { index, _ ->
+            Button(this, null, android.R.attr.borderlessButtonStyle).also { button ->
+                button.isAllCaps = false
+                button.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                picker.addView(button, LinearLayout.LayoutParams(-1, -2))
+                button.setOnClickListener {
+                    val names = availableLocations.map(::widgetLocationName).toMutableList()
+                    if (multiCity) names.add(getString(R.string.widget_location_none))
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.widget_choose_location)
+                        .setItems(names.toTypedArray()) { _, item ->
+                            val id = availableLocations.getOrNull(item)?.formattedId
+                            WidgetLocations.selectSlot(selectedLocations, index, id)
+                            updateLocationButtons(picker, doneButton, multiCity)
+                            val ids = selectedLocations.filterNotNull()
+                            locationPreviewJob?.cancel()
+                            locationPreviewJob = lifecycleScope.launchUI {
+                                previewLocations = withIOContext { loadLocationPreview(ids) }
+                                updateHostView()
+                            }
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                }
+            }
+        }
+        updateLocationButtons(picker, doneButton, multiCity)
+    }
+
+    private fun updateLocationButtons(picker: LinearLayout, doneButton: Button, multiCity: Boolean) {
+        val byId = availableLocations.associateBy(Location::formattedId)
+        selectedLocations.forEachIndexed { index, id ->
+            val location = byId[id]
+            val name = when {
+                location != null -> widgetLocationName(location)
+                id != null -> getString(R.string.widget_location_removed)
+                else -> getString(R.string.widget_choose_location)
+            }
+            val button = picker.getChildAt(index + 1) as Button
+            button.text = if (multiCity) getString(R.string.widget_location_slot, index + 1, name) else name
+            button.isEnabled = availableLocations.isNotEmpty()
+        }
+        val ids = selectedLocations.filterNotNull()
+        doneButton.isEnabled = ids.isNotEmpty() && ids.all { it in byId }
+    }
+
+    private fun widgetLocationName(location: Location): String =
+        if (location.isCurrentPosition) getString(R.string.location_current) else location.getPlace(this)
+
     private fun updateAppearanceControls() {
         mCardAlphaContainer?.visibility =
             if (cardStyleValueNow == WidgetAppearance.MATERIAL_YOU ||
@@ -551,8 +640,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         mTextColorContainer?.visibility =
             if (cardStyleValueNow == WidgetAppearance.TRANSPARENT) View.VISIBLE else View.GONE
     }
-
-    abstract fun updateWidgetView()
 
     protected abstract val defaultPreviewSize: WidgetSize
 

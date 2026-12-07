@@ -84,11 +84,7 @@ import org.breezyweather.domain.location.model.withWeatherSources
 import org.breezyweather.domain.settings.CurrentLocationStore
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.settings.SourceConfigStore
-import org.breezyweather.remoteviews.presenters.ClockDayVerticalWidgetIMP
-import org.breezyweather.remoteviews.presenters.HourlyTrendWidgetIMP
-import org.breezyweather.remoteviews.presenters.MaterialYouCurrentWidgetIMP
-import org.breezyweather.remoteviews.presenters.MaterialYouForecastWidgetIMP
-import org.breezyweather.remoteviews.presenters.MultiCityWidgetIMP
+import org.breezyweather.remoteviews.common.WidgetUpdater
 import org.breezyweather.remoteviews.presenters.notification.WidgetNotificationIMP
 import org.breezyweather.sources.openmeteo.OpenMeteoService
 import org.breezyweather.ui.main.utils.RefreshErrorType
@@ -109,6 +105,7 @@ class RefreshHelper @Inject constructor(
     private val locationRepository: LocationRepository,
     private val weatherRepository: WeatherRepository,
     private val currentLocationStore: CurrentLocationStore,
+    private val widgetUpdater: WidgetUpdater,
 ) {
 
     /**
@@ -1111,48 +1108,13 @@ class RefreshHelper @Inject constructor(
         }
     }
 
-    fun updateWidgetIfNecessary(context: Context, locationList: List<Location>) {
-        if (ClockDayVerticalWidgetIMP.isInUse(context)) {
-            ClockDayVerticalWidgetIMP.updateWidgetView(
-                context,
-                locationList[0],
-                sourceManager.getPollenIndexSource(
-                    (locationList[0].pollenSource ?: "").ifEmpty { locationList[0].forecastSource }
-                )
-            )
-        }
-        if (HourlyTrendWidgetIMP.isInUse(context)) {
-            HourlyTrendWidgetIMP.updateWidgetView(context, locationList[0])
-        }
-        if (MaterialYouForecastWidgetIMP.isEnabled(context)) {
-            MaterialYouForecastWidgetIMP.updateWidgetView(context, locationList[0])
-        }
-        if (MaterialYouCurrentWidgetIMP.isEnabled(context)) {
-            MaterialYouCurrentWidgetIMP.updateWidgetView(context, locationList[0])
-        }
-        if (MultiCityWidgetIMP.isInUse(context)) {
-            MultiCityWidgetIMP.updateWidgetView(context, locationList)
-        }
+    suspend fun updateWidgetIfNecessary(locationList: List<Location>? = null) {
+        widgetUpdater.update(locations = locationList)
     }
 
-    suspend fun updateWidgetIfNecessary(context: Context) {
-        val locationList = locationRepository.getXLocations(3, withParameters = false).toMutableList()
-        if (locationList.isNotEmpty()) {
-            for (i in locationList.indices) {
-                locationList[i] = locationList[i].copy(
-                    weather = weatherRepository.getWeatherByLocationId(
-                        locationList[i].formattedId,
-                        withDaily = true,
-                        withHourly = i == 0, // Not needed in multi city
-                        withMinutely = false,
-                        withAlerts = i == 0, // Not needed in multi city
-                        withNormals = false
-                    )
-                )
-            }
-            updateWidgetIfNecessary(context, locationList)
-        }
-    }
+    suspend fun savedWidgetLocations(): List<Location> = widgetUpdater.savedLocations()
+
+    fun widgetLocationIds(locations: List<Location>): Set<String> = widgetUpdater.selectedLocationIds(locations)
 
     fun updateNotificationIfNecessary(context: Context, locationList: List<Location>) {
         if (WidgetNotificationIMP.isEnabled(context)) {

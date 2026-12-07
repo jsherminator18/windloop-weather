@@ -16,8 +16,6 @@
 
 package org.breezyweather.remoteviews.presenters
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.util.TypedValue
@@ -25,7 +23,6 @@ import android.view.View
 import android.widget.RemoteViews
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
-import org.breezyweather.background.receiver.widget.WidgetMaterialYouCompactCurrentProvider
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.options.NotificationTextColor
 import org.breezyweather.domain.location.model.isDaylight
@@ -42,20 +39,6 @@ import org.breezyweather.unit.temperature.Temperature
 class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
 
     companion object {
-
-        fun isEnabled(context: Context): Boolean = AppWidgetManager.getInstance(context).getAppWidgetIds(
-            ComponentName(context, WidgetMaterialYouCompactCurrentProvider::class.java)
-        ).isNotEmpty()
-
-        fun updateWidgetView(context: Context, location: Location?) {
-            WidgetAppearance.updateResizableWidgets(
-                context,
-                ComponentName(context, WidgetMaterialYouCompactCurrentProvider::class.java),
-                WidgetAppearance()
-            ) { appearance, size ->
-                buildCompactRemoteViews(context, location, appearance, size)
-            }
-        }
 
         internal fun buildCompactRemoteViews(
             context: Context,

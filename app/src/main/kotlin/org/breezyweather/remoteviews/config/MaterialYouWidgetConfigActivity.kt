@@ -18,44 +18,18 @@ package org.breezyweather.remoteviews.config
 
 import android.view.View
 import android.widget.RemoteViews
-import breezyweather.data.location.LocationRepository
-import breezyweather.data.weather.WeatherRepository
-import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.background.receiver.widget.WidgetMaterialYouForecastProvider
 import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.presenters.MaterialYouCurrentWidgetIMP
-import org.breezyweather.remoteviews.presenters.MaterialYouForecastWidgetIMP
 import org.breezyweather.remoteviews.presenters.buildMaterialYouForecastRemoteViews
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class MaterialYouWidgetConfigActivity : AbstractWidgetConfigActivity() {
-    @Inject
-    lateinit var locationRepository: LocationRepository
-
-    @Inject
-    lateinit var weatherRepository: WeatherRepository
-
-    private var location: Location? = null
-    private var isForecast = false
+    private val isForecast: Boolean
+        get() = widgetProvider?.className == WidgetMaterialYouForecastProvider::class.java.name
     override val configStoreName: String? = null
-
-    override suspend fun initLocations() {
-        isForecast = widgetProvider?.className == WidgetMaterialYouForecastProvider::class.java.name
-        val firstLocation = locationRepository.getFirstLocation(withParameters = false)
-        location = firstLocation?.copy(
-            weather = weatherRepository.getWeatherByLocationId(
-                firstLocation.formattedId,
-                withDaily = true,
-                withHourly = isForecast,
-                withMinutely = false,
-                withAlerts = false,
-                withNormals = false
-            )
-        )
-    }
 
     override fun initData() {
         super.initData()
@@ -73,19 +47,11 @@ class MaterialYouWidgetConfigActivity : AbstractWidgetConfigActivity() {
         get() = if (isForecast) WidgetSize(290f, 240f) else WidgetSize(152f, 64f)
 
     internal override fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews {
-        val location = location
+        val location = previewLocations.firstOrNull()
         return if (isForecast) {
             { buildMaterialYouForecastRemoteViews(this, location, size, appearance) }
         } else {
             { MaterialYouCurrentWidgetIMP.buildCompactRemoteViews(this, location, appearance, size) }
-        }
-    }
-
-    override fun updateWidgetView() {
-        if (isForecast) {
-            MaterialYouForecastWidgetIMP.updateWidgetView(this, location)
-        } else {
-            MaterialYouCurrentWidgetIMP.updateWidgetView(this, location)
         }
     }
 }

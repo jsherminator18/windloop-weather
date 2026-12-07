@@ -28,10 +28,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetLocations
+import org.breezyweather.remoteviews.common.WidgetUpdater
+import javax.inject.Inject
 
 abstract class WeatherWidgetProvider : AppWidgetProvider() {
+    @Inject
+    lateinit var widgetUpdater: WidgetUpdater
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        if (appWidgetIds.isNotEmpty()) updateInBackground { widgetUpdater.update(appWidgetIds) }
+    }
+
     @OptIn(DelicateCoroutinesApi::class)
-    protected fun updateInBackground(update: suspend () -> Unit) {
+    private fun updateInBackground(update: suspend () -> Unit) {
         val pendingResult = goAsync()
         GlobalScope.launch(Dispatchers.IO) {
             try {
@@ -56,11 +66,13 @@ abstract class WeatherWidgetProvider : AppWidgetProvider() {
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         WidgetAppearance.remove(context, ComponentName(context, javaClass), appWidgetIds)
+        WidgetLocations.remove(context, ComponentName(context, javaClass), appWidgetIds)
         super.onDeleted(context, appWidgetIds)
     }
 
     override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {
         WidgetAppearance.restore(context, ComponentName(context, javaClass), oldWidgetIds, newWidgetIds)
+        WidgetLocations.restore(context, ComponentName(context, javaClass), oldWidgetIds, newWidgetIds)
         super.onRestored(context, oldWidgetIds, newWidgetIds)
     }
 }

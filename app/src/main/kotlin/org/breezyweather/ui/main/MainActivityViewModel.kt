@@ -50,6 +50,7 @@ import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.location.model.isCloseTo
 import org.breezyweather.domain.settings.CurrentLocationStore
 import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.remoteviews.common.WidgetLocations
 import org.breezyweather.sources.RefreshHelper
 import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.main.utils.RefreshErrorType
@@ -136,7 +137,9 @@ class MainActivityViewModel @Inject constructor(
 
             current?.let {
                 _currentLocation.value = DayNightLocation(location = it)
+                WidgetLocations.rememberViewed(getApplication(), it)
             }
+            WidgetLocations.preserveExisting(getApplication(), validList)
             _validLocationList.value = validList
             postUpdate(validList)
 
@@ -289,9 +292,11 @@ class MainActivityViewModel @Inject constructor(
      * swapped, or removed locations. If you just want a refresh, leave null.
      */
     private fun postUpdate(locationList: List<Location>, updatedLocationIds: Array<String>? = null) {
+        viewModelScope.launchIO {
+            refreshHelper.updateWidgetIfNecessary(locationList)
+        }
         if (locationList.isNotEmpty()) {
             viewModelScope.launchIO {
-                refreshHelper.updateWidgetIfNecessary(getApplication(), locationList)
                 refreshHelper.updateNotificationIfNecessary(getApplication(), locationList)
                 refreshHelper.updateWallpaperIfNecessary(locationList)
 
@@ -316,6 +321,7 @@ class MainActivityViewModel @Inject constructor(
             DayNightLocation(location = it)
         }
         savedStateHandle[KEY_FORMATTED_ID] = location?.formattedId
+        location?.let { WidgetLocations.rememberViewed(getApplication(), it) }
 
         checkToUpdateCurrentLocation()
     }
@@ -697,6 +703,7 @@ class MainActivityViewModel @Inject constructor(
         updateInnerData(emptyList())
         viewModelScope.launchIO {
             locationRepository.deleteAll()
+            refreshHelper.updateWidgetIfNecessary(emptyList())
         }
     }
 
