@@ -298,7 +298,11 @@ class MainAdapter(
                 }
             }
         }
-        super.onBindViewHolder(holder, position, payloads)
+        if (payloads.any { it === WeatherChanged }) {
+            holder.bindRefreshedContent { onBindViewHolder(holder, position) }
+        } else {
+            super.onBindViewHolder(holder, position, payloads)
+        }
     }
 
     override fun onViewRecycled(holder: AbstractMainViewHolder) {
@@ -330,11 +334,11 @@ class MainAdapter(
         if (holder.bindingAdapter !== this || position !in mViewTypeList.indices) return
         val viewType = getItemViewType(position)
         val flinging = host.scrollState == RecyclerView.SCROLL_STATE_SETTLING
-        if (flinging) holder.cancelEnterAnimation()
         if (holder.checkEnterScreen(
                 host,
                 mPendingAnimatorList,
-                mListAnimationEnabled && !flinging && viewType !in enteredViewTypes
+                mListAnimationEnabled && viewType !in enteredViewTypes,
+                flinging
             )
         ) {
             enteredViewTypes.add(viewType)

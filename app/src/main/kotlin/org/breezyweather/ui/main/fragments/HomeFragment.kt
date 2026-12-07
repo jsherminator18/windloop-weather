@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
@@ -248,6 +249,13 @@ class HomeFragment : MainModuleFragment() {
             attachDragHandling(binding.recyclerView)
         }
 
+        binding.recyclerView.itemAnimator = object : DefaultItemAnimator() {
+            override fun animateAdd(holder: RecyclerView.ViewHolder): Boolean {
+                // The tile's own entrance controls its alpha.
+                dispatchAddFinished(holder)
+                return false
+            }
+        }
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = MainLayoutManager(requireContext(), GRID_SPAN_COUNT).apply {
             spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {

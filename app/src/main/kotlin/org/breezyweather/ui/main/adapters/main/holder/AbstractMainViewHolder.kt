@@ -18,6 +18,7 @@ package org.breezyweather.ui.main.adapters.main.holder
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
 import android.content.Context
 import android.view.View
 import androidx.annotation.CallSuper
@@ -36,6 +37,7 @@ abstract class AbstractMainViewHolder(
     protected lateinit var context: Context
     protected var provider: ResourceProvider? = null
     protected var itemAnimationEnabled = false
+    private var keepRunningEntranceOnBind = false
     private var mInScreen = false
     private var mItemAnimator: Animator? = null
     private var mDelayController: AsyncHelper.Controller? = null
@@ -48,12 +50,23 @@ abstract class AbstractMainViewHolder(
         listAnimationEnabled: Boolean,
         itemAnimationEnabled: Boolean,
     ) {
-        cancelEnterAnimation()
         this.context = context
         this.provider = provider
         this.itemAnimationEnabled = itemAnimationEnabled
-        mInScreen = false
-        itemView.alpha = if (listAnimationEnabled) 0f else 1f
+        if (!keepRunningEntranceOnBind || mItemAnimator == null) {
+            cancelEnterAnimation()
+            mInScreen = false
+            itemView.alpha = if (listAnimationEnabled) 0f else 1f
+        }
+    }
+
+    internal fun bindRefreshedContent(bind: () -> Unit) {
+        keepRunningEntranceOnBind = true
+        try {
+            bind()
+        } finally {
+            keepRunningEntranceOnBind = false
+        }
     }
 
     val top
@@ -63,6 +76,7 @@ abstract class AbstractMainViewHolder(
         host: RecyclerView,
         pendingAnimatorList: MutableList<Animator>,
         listAnimationEnabled: Boolean,
+        flinging: Boolean,
     ): Boolean {
         if (!itemView.isLaidOut || top >= host.height || itemView.bottom <= 0) {
             return false
@@ -70,7 +84,7 @@ abstract class AbstractMainViewHolder(
         if (!mInScreen) {
             mInScreen = true
             if (listAnimationEnabled) {
-                executeEnterAnimator(pendingAnimatorList)
+                executeEnterAnimator(pendingAnimatorList, flinging)
             } else {
                 onEnterScreen()
             }
@@ -79,9 +93,13 @@ abstract class AbstractMainViewHolder(
         return false
     }
 
-    private fun executeEnterAnimator(pendingAnimatorList: MutableList<Animator>) {
+    private fun executeEnterAnimator(pendingAnimatorList: MutableList<Animator>, flinging: Boolean) {
         itemView.alpha = 0f
-        val animator = getEnterAnimator(pendingAnimatorList)
+        val animator = if (flinging) {
+            ObjectAnimator.ofFloat(itemView, View.ALPHA, 0f, 1f).setDuration(160)
+        } else {
+            getEnterAnimator(pendingAnimatorList)
+        }
         mItemAnimator = animator
         animator.addListener(object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) {
@@ -112,8 +130,8 @@ abstract class AbstractMainViewHolder(
 
     @CallSuper
     open fun onEnterScreen() {
-        // Ensure visibility
-        itemView.alpha = 1f
+        // Tile contents can start animating while the surrounding card is still fading in.
+        if (mItemAnimator == null) itemView.alpha = 1f
     }
 
     internal fun cancelEnterAnimation() {
