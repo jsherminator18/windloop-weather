@@ -16,30 +16,10 @@
 
 package org.breezyweather.sources.librewxr
 
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import okhttp3.ResponseBody
 import org.breezyweather.sources.librewxr.json.LibreWxrWeatherMapsResult
 import retrofit2.http.GET
-import retrofit2.http.Streaming
-import retrofit2.http.Url
 
 interface LibreWxrApi {
     @GET("public/weather-maps.json")
     suspend fun getWeatherMaps(): LibreWxrWeatherMapsResult
-
-    @GET("health")
-    suspend fun getHealth(): LibreWxrHealth
-
-    @Streaming
-    @GET
-    suspend fun getColorTable(@Url url: String): ResponseBody
-}
-
-@Serializable
-data class LibreWxrHealth(
-    @SerialName("color_schemes") val colorSchemes: Palette? = null,
-) {
-    @Serializable
-    data class Palette(val version: String? = null)
 }

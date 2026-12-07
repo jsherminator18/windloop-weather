@@ -6,8 +6,6 @@ Radar and basemap credits are listed under **More → Data sources** at the bott
 
 Use the homepage card settings to reorder or hide the card. The native map defaults to NEXRAD colors when LibreWXR offers that palette and stays oriented north. Changes to **Radar colors** apply to both the expanded map and the home card. The expanded map’s source menu also offers Windy, Blitzortung, and WunderMap as in-app web maps.
 
-Tap **Radar legend** in the expanded map’s top bar to see the active LibreWXR palette’s reflectivity scale in dBZ. Windloop shows the scale when the published table matches the server’s active palette version. [LibreWXR color table](https://github.com/JoshuaKimsey/LibreWXR/blob/main/src/librewxr/colors/color_table.csv)
-
 See the [beta guide](radar-preview.md) for installation and [data attribution](radar-preview.md#data-and-attribution). For upstream radar development, see [Breezy Weather pull request #2928](https://github.com/breezy-weather/breezy-weather/pull/2928).
 
 ## Other radar and weather maps

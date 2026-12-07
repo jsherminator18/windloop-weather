@@ -18,7 +18,6 @@ package org.breezyweather.ui.radar.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -106,7 +105,6 @@ internal fun RadarMap(
     isLightTheme: Boolean,
     modifier: Modifier = Modifier,
     opacity: Float = 0.8f,
-    mapControls: @Composable BoxScope.() -> Unit = {},
 ) {
     val style = radarBaseStyle(isLightTheme)
     val center = Position(latitude = location?.latitude ?: 0.0, longitude = location?.longitude ?: 0.0)
@@ -238,7 +236,6 @@ internal fun RadarMap(
                             CircularProgressIndicator()
                         }
                     }
-                    mapControls()
                 }
             }
         )

@@ -176,7 +176,6 @@ internal fun RadarScreen(
                     onSelectType = { preferredType = it },
                     selectedPalette = selectedPalette,
                     onSelectPalette = settings::setRadarPalette,
-                    loadLegend = radarViewModel::loadLegend,
                     dialogSettingsOpenState = dialogSettingsOpenState.value,
                     closeSettings = {
                         dialogSettingsOpenState.value = false

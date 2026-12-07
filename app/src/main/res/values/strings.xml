@@ -556,9 +556,6 @@
     <string name="action_play_radar">Play radar</string>
     <string name="action_pause_radar">Pause radar</string>
     <string name="radar_color_scheme">Radar colors</string>
-    <string name="radar_legend">Radar legend</string>
-    <string name="radar_legend_intensity_description">Colors show how strong the radar signal is. The same colors can appear in rain, snow, or hail.</string>
-    <string name="radar_legend_unavailable">A verified color scale is unavailable for this palette.</string>
     <string name="action_change_radar_source">Change radar source</string>
     <string name="message_radar_unavailable">Radar data is unavailable.</string>
     <!-- Radar screen -->

@@ -78,36 +78,6 @@ class LibreWxrService @Inject constructor(
         }
     }
 
-    private val legendMutex = Mutex()
-    private var cachedColorTable: Pair<String, LibreWxrColorTable>? = null
-
-    internal suspend fun getLegend(scheme: RadarColorScheme): LibreWxrLegend? = withContext(Dispatchers.IO) {
-        legendMutex.withLock {
-            val endpoint = instance ?: return@withLock null
-            runCatching {
-                val api = client.baseUrl(endpoint).build().create(LibreWxrApi::class.java)
-                val version = api.getHealth().colorSchemes?.version ?: return@runCatching null
-                val table = cachedColorTable?.takeIf { it.first == version }?.second ?: run {
-                    val ref = if (version == "00affff8694d") "5f38739af1a641c67bb6fdd1cae4bd0cb1bd3e5b" else "main"
-                    val bytes = api.getColorTable(
-                        "https://raw.githubusercontent.com/JoshuaKimsey/LibreWXR/$ref/src/librewxr/colors/color_table.csv"
-                    ).use { response ->
-                        val source = response.source()
-                        if (source.request(256L * 1024 + 1)) return@runCatching null
-                        source.readByteArray()
-                    }
-                    val verified = LibreWxrColorTable.verified(bytes, version) ?: return@runCatching null
-                    cachedColorTable = version to verified
-                    verified
-                }
-                table.legend(scheme)
-            }.getOrElse {
-                if (it is CancellationException) throw it
-                null
-            }
-        }
-    }
-
     private suspend fun fetchRadarInfo(context: Context, endpoint: String): RadarWrapper? {
         return runCatching {
             val weatherMaps = client.baseUrl(endpoint).build().create(LibreWxrApi::class.java).getWeatherMaps()
