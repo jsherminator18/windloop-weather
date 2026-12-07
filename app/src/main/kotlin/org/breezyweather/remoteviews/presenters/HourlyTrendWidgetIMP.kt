@@ -66,6 +66,7 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
         location: Location?,
         color: WidgetColor,
         daily: Boolean,
+        showDailyLows: Boolean,
     ): View? {
         val weather = location?.weather ?: return null
         val provider = ResourcesProviderFactory.newInstance
@@ -85,7 +86,7 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
                         day.getWeek(location, context)
                     },
                     day.day?.temperature?.temperature,
-                    day.night?.temperature?.temperature,
+                    if (showDailyLows) day.night?.temperature?.temperature else null,
                     day.day?.weatherCode ?: day.night?.weatherCode,
                     day.day?.weatherCode != null
                 )
@@ -159,7 +160,7 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
                 }
                 widgetItemView.trendItemView.setData(
                     buildTemperatureArrayForItem(highValues, i),
-                    if (daily) buildTemperatureArrayForItem(lowValues, i) else null,
+                    if (showDailyLows) buildTemperatureArrayForItem(lowValues, i) else null,
                     reading.high?.formatMeasure(
                         context,
                         temperatureUnit,
@@ -229,7 +230,16 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
             textColor!!,
             location?.isDaylight ?: true
         )
-        val drawableView = getDrawableView(context, location, color, daily) ?: return views
+        val compactHeight = height?.takeIf {
+            it > 0 && it < context.resources.getDimensionPixelSize(R.dimen.widget_grid_2)
+        }
+        val drawableView = getDrawableView(
+            context,
+            location,
+            color,
+            daily,
+            showDailyLows = daily && compactHeight == null
+        ) ?: return views
         if (location == null) return views
 
         val items: Array<WidgetItemView> = arrayOf(
@@ -239,9 +249,6 @@ object HourlyTrendWidgetIMP : AbstractRemoteViewsPresenter() {
             drawableView.findViewById(R.id.widget_trend_hourly_item_4),
             drawableView.findViewById(R.id.widget_trend_hourly_item_5)
         )
-        val compactHeight = height?.takeIf {
-            it > 0 && it < context.resources.getDimensionPixelSize(R.dimen.widget_grid_2)
-        }
         if (compactHeight != null) {
             val edge = context.dpToPx(4f).roundToInt()
             drawableView.setPaddingRelative(edge, drawableView.paddingTop, edge, drawableView.paddingBottom)
