@@ -411,17 +411,10 @@
     <string name="widget_custom_subtitle_keyword_ch_description">Cari rütubətlilik</string>
     <string name="widget_subtitle_data_feels_like">Hiss olunan tempratur</string>
     <string name="widget_label_show_widget_card">Fon rəngi</string>
-    <string name="widget_day_week">Gündəlik + Həftəlik</string>
-    <string name="widget_clock_day_horizontal">Saat + Gündəlik (Üfüqi stil)</string>
-    <string name="widget_clock_day_details">Saat + Günlük (Təfərrüatlar)</string>
     <string name="widget_clock_day_vertical">Saat+ Gündəlik (Şaquli stil)</string>
-    <string name="widget_clock_day_week">Saat + Gündəlik + Həftəlik</string>
-    <string name="widget_text">Mətn</string>
-    <string name="widget_trend_daily">Gündəlik trend</string>
     <string name="widget_trend_hourly">Saatlıq trend</string>
     <string name="widget_multi_city">Çoxlu şəhər</string>
     <string name="widget_material_you_forecast">Proqnoz</string>
-    <string name="widget_material_you_current">Cari</string>
     <string name="location_current">Cari məkan</string>
     <string name="location_message_failed_to_locate">Cari məkan tapılmadı</string>
     <string name="location_current_not_found_yet">Cari məkan hələki hələ ki, tapılmayıb…</string>
@@ -616,8 +609,6 @@
     <string name="message_source_non_free_network_content">Tətbiqin yalnız azad şəbəkədə yerləşdirilmiş mənbələri dəstəkləyən Freenet versiyasından istifadə edirsiniz. Bu mənbədən istifadə etməyə davam etmək üçün Standart versiyaya qayıdın. Əks halda, fərqli bir mənbə seçin.</string>
     <string name="message_tap_again_to_exit">Çıxmaq üçün yenidən toxunun</string>
     <string name="message_please_wait_refresh">Yenilənmənin bitməsini gözləyin</string>
-    <string name="widget_day">Gündəlik</string>
-    <string name="widget_week">Həftəlik</string>
     <string name="widget_refreshing">Yenilənir</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">Stilə bax</string>

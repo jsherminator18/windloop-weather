@@ -109,15 +109,7 @@
     <string name="action_preview">عرض</string>
     <string name="action_about">حول</string>
     <!-- widget -->
-    <string name="widget_day">يومي</string>
-    <string name="widget_week">أسبوعي</string>
-    <string name="widget_day_week">يومي + أسبوعي</string>
-    <string name="widget_clock_day_horizontal">ساعة + يومي (نمط أفقي)</string>
-    <string name="widget_clock_day_details">ساعة + يومي (تفاصيل)</string>
     <string name="widget_clock_day_vertical">ساعة + يومي (نمط عمودي)</string>
-    <string name="widget_clock_day_week">ساعة + يومي + أسبوعي</string>
-    <string name="widget_text">النص</string>
-    <string name="widget_trend_daily">الاتجاه اليومي</string>
     <string name="widget_trend_hourly">اتجاه لكل ساعة</string>
     <string name="widget_refreshing">جاري التحديث</string>
     <string name="widget_ellipsis">…</string>
@@ -166,7 +158,6 @@
     <string name="widget_custom_subtitle_keyword_ct_description">درجة الحرارة الحالية (°C°/F)</string>
     <string name="action_undo">تراجع</string>
     <string name="message_network_unavailable">الشبكة غير متوفرة</string>
-    <string name="widget_material_you_current">الحالي</string>
     <string name="widget_multi_city">مدن متعددة</string>
     <string name="widget_custom_subtitle_explanation">يمكنك إدخال أي شيء، ولكن يُرجى الانتباه إلى طول النص. إذا كنت تريد اقتباس بيانات الطقس، فيُرجى استخدام $ للإشارة إلى الكلمة الرئيسية المقابلة.\n\nعلى سبيل المثال، سيتم عرض \"Current weather is: $cw$.\" هكذا: \"Current weather is: Clear sky.\".</string>
     <string name="widget_custom_subtitle_keyword_w_description">الأسبوع</string>

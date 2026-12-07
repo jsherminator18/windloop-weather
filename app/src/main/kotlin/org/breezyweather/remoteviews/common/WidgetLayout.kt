@@ -19,14 +19,8 @@ package org.breezyweather.remoteviews.common
 import kotlin.math.roundToInt
 
 internal enum class WidgetLayout(private val defaultWidth: Float, private val defaultHeight: Float) {
-    DAY(180f, 72f),
-    WEEK(250f, 72f),
-    DAY_WEEK(250f, 135f),
     CLOCK_VERTICAL(180f, 145f),
-    CLOCK_HORIZONTAL(250f, 72f),
-    CLOCK_DETAILS(250f, 145f),
-    CLOCK_WEEK(250f, 160f),
-    TEXT(110f, 92f),
+    CLOCK_COMPACT(250f, 72f),
     MULTI_CITY(250f, 80f),
     ;
 
@@ -39,39 +33,17 @@ internal enum class WidgetLayout(private val defaultWidth: Float, private val de
         val textWidth = width / scale
         val textHeight = height / scale
         val viewStyle = when (this) {
-            DAY -> when {
-                textHeight < 62f || textWidth < 76f -> "nano"
-                textWidth < 138f -> "mini"
-                textWidth < 180f -> "tile"
-                else -> "rectangle"
-            }
-            WEEK -> if (textWidth < 245f) "3_days" else "5_days"
-            DAY_WEEK -> if (textWidth < 230f) "tile" else "rectangle"
-            CLOCK_VERTICAL -> when {
-                textWidth < 155f || textHeight < 111f -> "mini"
-                else -> "rectangle"
-            }
+            CLOCK_VERTICAL -> if (textWidth < 155f || textHeight < 111f) "mini" else "rectangle"
             else -> null
         }
 
         // Fit around the existing layout baselines. Compact layouts have smaller baselines already.
-        val widthRatio = when (this) {
-            DAY, CLOCK_VERTICAL -> if (viewStyle == "mini" || viewStyle == "nano") 1f else textWidth / defaultWidth
-            else -> textWidth / defaultWidth
-        }
-        val heightRatio = when (this) {
-            TEXT, DAY_WEEK, CLOCK_DETAILS, CLOCK_WEEK, CLOCK_HORIZONTAL -> textHeight / defaultHeight
-            else -> 1f
-        }
+        val widthRatio = if (viewStyle == "mini") 1f else textWidth / defaultWidth
+        val heightRatio = if (this == CLOCK_COMPACT) textHeight / defaultHeight else 1f
         return Fit(
             viewStyle = viewStyle,
             textSize = (minOf(widthRatio, heightRatio) * 100f).roundToInt().coerceIn(75, 100),
-            compactHeight = height < when (this) {
-                TEXT -> 90f
-                CLOCK_HORIZONTAL -> 60f
-                else -> 100f
-            } * scale,
-            forecastColumns = if (textWidth < 245f) 3 else 5
+            compactHeight = this == CLOCK_VERTICAL && textHeight < 100f
         )
     }
 
@@ -79,6 +51,5 @@ internal enum class WidgetLayout(private val defaultWidth: Float, private val de
         val viewStyle: String?,
         val textSize: Int,
         val compactHeight: Boolean,
-        val forecastColumns: Int,
     )
 }

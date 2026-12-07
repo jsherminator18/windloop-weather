@@ -60,14 +60,7 @@
     <string name="action_settings">Instellingen</string>
     <string name="action_about">Over</string>
     <!-- widget -->
-    <string name="widget_day">Dag</string>
-    <string name="widget_week">Wekelijks</string>
-    <string name="widget_day_week">Dag + Week</string>
-    <string name="widget_clock_day_horizontal">Klok + Dag (Horizontaal)</string>
-    <string name="widget_clock_day_details">Klok + Dag (Details)</string>
     <string name="widget_clock_day_vertical">Klok + Dag (Verticaal)</string>
-    <string name="widget_clock_day_week">Klok + Dag + Week</string>
-    <string name="widget_text">Tekst</string>
     <string name="widget_refreshing">Vernieuwen</string>
     <string name="widget_ellipsis">…</string>
     <!-- settings -->
@@ -127,7 +120,6 @@
     <string name="common_weather_text_drizzle_light">Lichte motregen</string>
     <string name="common_weather_text_rain_snow_mixed_showers_light">Lichte regen- en sneeuwbuien</string>
     <string name="settings_location_access_precise_title">GPS-gebruik van apparaat</string>
-    <string name="widget_trend_daily">Trend per dag</string>
     <string name="widget_multi_city">Meerdere steden</string>
     <string name="widget_week_style_3_days">3 dagen</string>
     <string name="settings_location_access_switch_title">Locatietoegang</string>
@@ -290,7 +282,6 @@
     <string name="location_swipe_to_delete">Veeg naar links om dit item te verwijderen</string>
     <string name="widget_trend_hourly">Trend per uur</string>
     <string name="widget_material_you_forecast">Verwachting</string>
-    <string name="widget_material_you_current">Actueel</string>
     <string name="widget_label_text_size">Tekstgrootte</string>
     <string name="widget_subtitle_data_custom">Aangepast</string>
     <string name="widget_custom_subtitle_explanation">Je kunt alles invoeren, maar let wel op de lengte van de tekst. Als je weergegevens wilt citeren, gebruik dan $ om naar het overeenkomstige sleutelwoord te verwijzen. \n \nBijvoorbeeld, “Het huidige weer is: $cw$.” zal worden weergegeven als “Het huidige weer is: Onbewolkt.”.</string>

@@ -98,7 +98,7 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
     ): RemoteViews {
         val fit = WidgetLayout.CLOCK_VERTICAL.fit(size, context.resources.configuration.fontScale)
         if (fit.compactHeight) {
-            return ClockDayHorizontalWidgetIMP.getRemoteViews(
+            return CompactClockDayLayout.getRemoteViews(
                 context,
                 location,
                 cardStyle,
@@ -699,7 +699,7 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
         if (subtitleData == "lunar") {
             views.setOnClickPendingIntent(
                 R.id.widget_clock_day_time,
-                getCalendarPendingIntent(context, Widgets.DAY_PENDING_INTENT_CODE_CALENDAR)
+                getCalendarPendingIntent(context, Widgets.CLOCK_DAY_VERTICAL_PENDING_INTENT_CODE_CALENDAR)
             )
         }
 

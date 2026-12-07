@@ -188,15 +188,7 @@
     <string name="action_preview">Pré-visualizar</string>
     <string name="action_about">Sobre</string>
     <!-- widget -->
-    <string name="widget_day">Diário</string>
-    <string name="widget_week">Semanal</string>
-    <string name="widget_day_week">Diário + Semanal</string>
-    <string name="widget_clock_day_horizontal">Relógio + Diário (Estilo horizontal)</string>
-    <string name="widget_clock_day_details">Relógio + Diário (Detalhes)</string>
     <string name="widget_clock_day_vertical">Relógio + Diário (Estilo vertical)</string>
-    <string name="widget_clock_day_week">Relógio + Diário + Semanal</string>
-    <string name="widget_text">Texto</string>
-    <string name="widget_trend_daily">Tendência diária</string>
     <string name="widget_trend_hourly">Tendência horária</string>
     <string name="widget_multi_city">Várias cidades</string>
     <string name="widget_material_you_forecast">Previsão</string>
@@ -268,7 +260,6 @@
     <string name="weather_api_unauthorized_title">Acesso à API não autorizado</string>
     <string name="weather_api_unauthorized_content">Em algumas fontes de dados meteorológicos, é necessário fornecer sua própria chave de API. Se você já forneceu uma, por favor, verifique novamente a chave de API que você forneceu.</string>
     <string name="notification_channel_alerts">Alertas</string>
-    <string name="widget_material_you_current">Atual</string>
     <string name="weather_api_limit_reached_content">Para contornar o limite, adicione sua própria chave de API.</string>
     <string name="weather_api_key_required_missing_title">Chave de API necessária ausente</string>
     <string name="weather_api_key_required_missing_content">Para usar esta fonte, você precisa fornecer uma chave de API.</string>

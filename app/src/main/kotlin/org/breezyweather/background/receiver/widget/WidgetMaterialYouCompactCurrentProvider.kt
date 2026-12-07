@@ -25,14 +25,13 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
-import org.breezyweather.remoteviews.presenters.ClockDayWeekWidgetIMP
+import org.breezyweather.remoteviews.presenters.MaterialYouCurrentWidgetIMP
 import javax.inject.Inject
 
-/**
- * Widget clock day week provider.
- */
 @AndroidEntryPoint
-class WidgetClockDayWeekProvider : WeatherWidgetProvider() {
+class WidgetMaterialYouCompactCurrentProvider : MaterialYouCurrentWidgetProvider()
+
+abstract class MaterialYouCurrentWidgetProvider : WeatherWidgetProvider() {
 
     @Inject
     lateinit var locationRepository: LocationRepository
@@ -47,15 +46,15 @@ class WidgetClockDayWeekProvider : WeatherWidgetProvider() {
         appWidgetIds: IntArray,
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        if (ClockDayWeekWidgetIMP.isInUse(context)) {
+        if (MaterialYouCurrentWidgetIMP.isEnabled(context)) {
             GlobalScope.launch(Dispatchers.IO) {
                 val location = locationRepository.getFirstLocation(withParameters = false)
-                ClockDayWeekWidgetIMP.updateWidgetView(
+                MaterialYouCurrentWidgetIMP.updateWidgetView(
                     context,
                     location?.copy(
                         weather = weatherRepository.getWeatherByLocationId(
                             location.formattedId,
-                            withDaily = true,
+                            withDaily = true, // Daylight and the compact widget’s high and low
                             withHourly = false,
                             withMinutely = false,
                             withAlerts = false,

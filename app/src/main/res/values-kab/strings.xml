@@ -32,8 +32,6 @@
     <string name="action_done">Immed</string>
     <string name="action_continue">Kemmel</string>
     <string name="action_close">Mdel</string>
-    <string name="widget_week">S dduṛt</string>
-    <string name="widget_day_week">Yal ass + yal smana</string>
     <string name="widget_custom_subtitle_keyword_ctd_description">Taẓɣelt tamirant (°)</string>
     <string name="widget_custom_subtitle_keyword_w_description">Ddurt</string>
     <string name="widget_week_style_5_days">5 wussan</string>
@@ -55,7 +53,6 @@
     <string name="weather_source_accu_preference_hours_12">12 n yisragen</string>
     <string name="weather_source_accu_preference_hours_24">24 n yesragen</string>
     <string name="location_current">Adig amiran</string>
-    <string name="widget_text">Aḍris</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_subtitle_data_wind">Aḍu</string>
     <string name="widget_custom_subtitle_keyword_l_description">Adig</string>
@@ -162,7 +159,6 @@
     <string name="action_enable">Sermed</string>
     <string name="action_allow">Sireg</string>
     <string name="label_description">Aglam</string>
-    <string name="widget_day">Yal ass</string>
     <string name="widget_label_text_color">Ini n uḍris</string>
     <string name="widget_label_text_size">Tiddi n uḍris</string>
     <string name="settings_global">Iɣewwaren imuta</string>

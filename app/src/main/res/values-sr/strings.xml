@@ -60,12 +60,7 @@
     <string name="action_settings">Подешавања</string>
     <string name="action_about">О нама</string>
     <!-- widget -->
-    <string name="widget_day">Дневно</string>
-    <string name="widget_week">Недељно</string>
-    <string name="widget_day_week">Дневно + Недељно</string>
-    <string name="widget_clock_day_horizontal">Сат + Дневно (Хоризонтални стил)</string>
     <string name="widget_clock_day_vertical">Сат + Дневно (Вертикални стил)</string>
-    <string name="widget_clock_day_week">Сат + Дневно + Недељно</string>
     <string name="widget_refreshing">Освежавање</string>
     <string name="widget_ellipsis">…</string>
     <!-- settings -->
@@ -82,7 +77,6 @@
     <string name="widget_style_mini">Mини</string>
     <string name="widget_style_nano">Нaнo</string>
     <string name="widget_style_pixel">Pixel</string>
-    <string name="widget_trend_daily">Дневни тренд</string>
     <string name="widget_custom_subtitle_keyword_dd_description">Дневни опис</string>
     <string name="widget_clock_font_sans_serif_black">Sans Serif Black</string>
     <string name="common_weather_text_partly_cloudy">Делимично облачно</string>
@@ -255,8 +249,6 @@
     <string name="pollen_level_5">Веома високо</string>
     <string name="ephemeris_moon_phase_new_moon">Млад месец</string>
     <string name="message_network_unavailable">Мрежа није доступна</string>
-    <string name="widget_material_you_current">Тренутно</string>
-    <string name="widget_clock_day_details">Сат + Дневно (Детаљи)</string>
     <string name="temperature_average_short">Просек</string>
     <string name="temperature_normal_short">Нормала</string>
     <string name="precipitation_rain">Киша</string>
@@ -329,7 +321,6 @@
     <string name="cloud_cover">Облачност</string>
     <string name="widget_subtitle_data_wind">Ветар</string>
     <string name="precipitation_intensity_heavy">Јако</string>
-    <string name="widget_text">Текст</string>
     <string name="alerts_to_follow">Предстојећа упозорења, додирните овде да бисте их видели.</string>
     <string name="temperature_degree_day">Степен дана</string>
     <string name="precipitation_none">Без падавина</string>

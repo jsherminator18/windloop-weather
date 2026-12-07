@@ -23,7 +23,6 @@ import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
-import org.breezyweather.background.receiver.widget.WidgetMaterialYouCompactCurrentProvider
 import org.breezyweather.background.receiver.widget.WidgetMaterialYouForecastProvider
 import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetSize
@@ -41,14 +40,11 @@ class MaterialYouWidgetConfigActivity : AbstractWidgetConfigActivity() {
     lateinit var weatherRepository: WeatherRepository
 
     private var location: Location? = null
-    private var isCompact = false
     private var isForecast = false
     override val configStoreName: String? = null
 
     override suspend fun initLocations() {
-        val provider = widgetProvider?.className
-        isCompact = provider == WidgetMaterialYouCompactCurrentProvider::class.java.name
-        isForecast = provider == WidgetMaterialYouForecastProvider::class.java.name
+        isForecast = widgetProvider?.className == WidgetMaterialYouForecastProvider::class.java.name
         val firstLocation = locationRepository.getFirstLocation(withParameters = false)
         location = firstLocation?.copy(
             weather = weatherRepository.getWeatherByLocationId(
@@ -75,11 +71,7 @@ class MaterialYouWidgetConfigActivity : AbstractWidgetConfigActivity() {
     }
 
     override val defaultPreviewSize: WidgetSize
-        get() = when {
-            isCompact -> WidgetSize(152f, 64f)
-            isForecast -> WidgetSize(290f, 240f)
-            else -> WidgetSize(182f, 182f)
-        }
+        get() = if (isForecast) WidgetSize(290f, 240f) else WidgetSize(152f, 64f)
 
     override val remoteViews: RemoteViews
         get() {
@@ -88,20 +80,15 @@ class MaterialYouWidgetConfigActivity : AbstractWidgetConfigActivity() {
                 cardAlpha,
                 textColorValueNow ?: "light"
             )
-            return when {
-                isCompact -> MaterialYouCurrentWidgetIMP.buildCompactRemoteViews(this, location, appearance)
-                isForecast -> buildMaterialYouForecastRemoteViews(
+            return if (isForecast) {
+                buildMaterialYouForecastRemoteViews(
                     this,
                     location,
                     R.layout.widget_material_you_forecast_4x3,
                     appearance
                 )
-                else -> MaterialYouCurrentWidgetIMP.buildSquareRemoteViews(
-                    this,
-                    location,
-                    appearance,
-                    previewWidgetSize
-                )
+            } else {
+                MaterialYouCurrentWidgetIMP.buildCompactRemoteViews(this, location, appearance, previewWidgetSize)
             }
         }
 

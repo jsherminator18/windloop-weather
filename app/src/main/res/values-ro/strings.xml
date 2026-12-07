@@ -159,15 +159,7 @@
     <string name="action_preview">Previzualizare</string>
     <string name="action_about">Despre</string>
     <!-- widget -->
-    <string name="widget_day">Zilnic</string>
-    <string name="widget_week">Săptămânal</string>
-    <string name="widget_day_week">Zilnic + Săptămânal</string>
-    <string name="widget_clock_day_horizontal">Ceas + Zilnic (Orizontal)</string>
-    <string name="widget_clock_day_details">Ceas + Zilnic (Detalii)</string>
     <string name="widget_clock_day_vertical">Ceas + Zilnic (Vertical)</string>
-    <string name="widget_clock_day_week">Ceas + Zilnic + Săptămânal</string>
-    <string name="widget_text">Text</string>
-    <string name="widget_trend_daily">Tendință zilnică</string>
     <string name="widget_trend_hourly">Tendință orară</string>
     <string name="widget_multi_city">Locații multiple</string>
     <string name="widget_refreshing">Actualizare</string>
@@ -259,7 +251,6 @@
     <string name="openmeteo_weather_text_thunderstorm_slight_or_moderate">Furtună ușoară spre moderată</string>
     <string name="openmeteo_weather_text_thunderstorm_with_slight_hail">Furtună cu grindină ușoară</string>
     <string name="widget_style_mini">Mini</string>
-    <string name="widget_material_you_current">Actual</string>
     <string name="common_weather_text_clear_sky">Senin</string>
     <string name="precipitation_none">Fără precipitații</string>
     <string name="precipitation_between_time">Precipitații de la %1$s până la %2$s</string>

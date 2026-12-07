@@ -21,10 +21,8 @@
     <string name="widget_label_hide_subtitle">Sakrij podnaslov</string>
     <string name="settings_modules_week_icon_mode_title">Ikona za prikazivanje u tjednim prikazima</string>
     <string name="settings_background_updates_worker_info_title">Informacije procesa</string>
-    <string name="widget_day_week">Dnevno + Tjedno</string>
     <string name="action_add_current_location">Dodajte trenutnu lokaciju</string>
     <string name="settings_modules_notification_widget_title">Widget za obavijesti</string>
-    <string name="widget_clock_day_horizontal">Sat + Dnevno (Vodoravni stil)</string>
     <string name="locations">Lokacije</string>
     <string name="settings_modules_notification_style_title">Stil</string>
     <string name="settings_background_updates_refresh_title">Stopa osvježavanja</string>
@@ -69,7 +67,6 @@
     <string name="settings_background_updates_refresh_never">Nikada</string>
     <string name="widget_custom_subtitle_keyword_xmr_description">Izlazak Mjeseca danas, sutra, …, 4 dana kasnije</string>
     <string name="settings_icon_packs_title">Paketi ikona</string>
-    <string name="widget_day">Dnevno</string>
     <string name="settings_icon_packs_check_details">Provjerite detalje</string>
     <string name="uv_alert_level">Upozorenje</string>
     <string name="settings_main_gravity_sensor_switch">Senzor gravitacije</string>
@@ -128,7 +125,6 @@
     <string name="widget_custom_subtitle_keyword_ws_description">Tjedan (kratko)</string>
     <string name="settings_weather_source_portal">Portal</string>
     <string name="wind_strength_7">Žestok vjetar</string>
-    <string name="widget_text">Tekst</string>
     <string name="air_quality_level_3_description">U zraku je visoka razina onečišćenja i nije zdrav za osjetljive skupine. Smanjite vrijeme provedeno na otvorenom ako osjetite simptome kao što su otežano disanje i iritacija grla.</string>
     <string name="precipitation_probability">Vjerojatnost padavina</string>
     <string name="weather_message_invalid_location">Neispravna lokacija. Izbrišite ju i ponovo ju dodajte</string>
@@ -213,7 +209,6 @@
     <string name="pollen_ambrosia">Ambrozija</string>
     <string name="ephemeris">Sunce i mjesec</string>
     <string name="settings_main_summary">Redoslijed blokova, prikazane stavke, animacije</string>
-    <string name="widget_week">Tjedno</string>
     <string name="widget_custom_subtitle_keyword_xnp_description">Noćne padavine danas, sutra, …, za 4 dana (%)</string>
     <string name="air_quality_level_3">Loše</string>
     <string name="settings_main_section_options">Opcije</string>
@@ -253,7 +248,6 @@
     <string name="wind_direction_SW_short">JZ</string>
     <string name="precipitation_duration">Trajanje padavina</string>
     <string name="settings_notifications_forecast_tomorrow_title">Obavijest za prognozu za sljedeći dan</string>
-    <string name="widget_trend_daily">Trend po danima</string>
     <string name="settings_main_section_displayed_data">Prikazani podatci</string>
     <string name="setting_weather_source_accu_hours">Sati</string>
     <string name="temperature_degree_day_heating">Temperatura za grijanje</string>
@@ -311,7 +305,6 @@
     <string name="weather_api_limit_reached_content">Kako biste zaobišli ograničenje, dodajte svoj API ključ.</string>
     <string name="widget_custom_subtitle_keyword_cuv_description">Trenutni UV</string>
     <string name="settings_changes_apply_after_restart">Promijene će se primijeniti nakon ponovnog pokretanja</string>
-    <string name="widget_material_you_current">Aktualno</string>
     <string name="widget_custom_subtitle_keyword_cv_description">Trenutačna vidljivost</string>
     <string name="settings_location_access_background_summaryOn">Aktivirano. Aplikacija će moći osvježiti vremenske podatke za vašu trenutačnu lokaciju u pozadini.</string>
     <string name="alerts">Upozorenja</string>
@@ -319,7 +312,6 @@
     <string name="widget_custom_subtitle_keyword_cwd_description">Trenutačni vjetar</string>
     <string name="settings_units_summary">Temperatura, oborine, udaljenost, brzina, tlak</string>
     <string name="widget_style_tile">Pločica</string>
-    <string name="widget_clock_day_details">Sat + Dnevno (Detalji)</string>
     <string name="wind_direction_NW_short">SZ</string>
     <string name="settings_icon_packs_get_more">Preuzmi više</string>
     <string name="temperature_degree_day">Temperatura za grijanje ili hlađenje</string>
@@ -385,7 +377,6 @@
     <string name="widget_clock_font_sans_serif_light">Sans Serif Light</string>
     <string name="settings_notifications_forecast_time_tomorrow_title">Vrijeme obavještenja za prognozu za sljedeći dan</string>
     <string name="air_quality_level_5_description">Osjetljive skupine odmah će osjetiti zdravstvene učinke, pa trebaju izbjegavati aktivnosti na otvorenom. Zdrave osobe vjerojatno će otežano disati i osjetiti iritaciju grla. Preporučujemo da ostanete u zatvorenom prostoru i odgodite aktivnosti na otvorenom.</string>
-    <string name="widget_clock_day_week">Sat + Dnevno + Tjedno</string>
     <string name="common_weather_text_rain_showers_light">Blagi pljuskovi</string>
     <string name="about_app">Informacije o aplikaciji</string>
     <string name="common_weather_text_drizzle_moderate">Umjerena kišica</string>

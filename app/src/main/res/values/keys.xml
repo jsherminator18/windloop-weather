@@ -1,15 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Preferences -->
-    <string name="sp_widget_day_setting" translatable="false">widget_day_setting</string>
-    <string name="sp_widget_week_setting" translatable="false">widget_week_setting</string>
-    <string name="sp_widget_day_week_setting" translatable="false">widget_day_week_setting</string>
-    <string name="sp_widget_clock_day_horizontal_setting" translatable="false">widget_clock_day_horizontal_setting</string>
-    <string name="sp_widget_clock_day_details_setting" translatable="false">widget_clock_day_details_setting</string>
     <string name="sp_widget_clock_day_vertical_setting" translatable="false">widget_clock_day_vertical_setting</string>
-    <string name="sp_widget_clock_day_week_setting" translatable="false">widget_clock_day_week_setting</string>
-    <string name="sp_widget_text_setting" translatable="false">widget_text_setting</string>
-    <string name="sp_widget_daily_trend_setting" translatable="false">widget_daily_trend_setting</string>
     <string name="sp_widget_hourly_trend_setting" translatable="false">widget_hourly_trend_setting</string>
     <string name="sp_widget_multi_city" translatable="false">widget_multi_city</string>
     <string name="key_view_type" translatable="false">view_type</string>

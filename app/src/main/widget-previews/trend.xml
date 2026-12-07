@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The launcher cannot inflate the custom chart renderer used for live trend bitmaps. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center"
@@ -24,8 +23,7 @@
             <TextView
                 style="@style/widget_subtitle_text"
                 android:singleLine="true"
-                android:text="9 AM"
-                tools:tag="trend_label" />
+                android:text="9 AM" />
 
             <ImageView
                 android:layout_width="@dimen/widget_mini_weather_icon_size"
@@ -44,8 +42,7 @@
             <TextView
                 style="@style/widget_subtitle_text"
                 android:singleLine="true"
-                android:text="10 AM"
-                tools:tag="trend_label" />
+                android:text="10 AM" />
 
             <ImageView
                 android:layout_width="@dimen/widget_mini_weather_icon_size"
@@ -64,8 +61,7 @@
             <TextView
                 style="@style/widget_subtitle_text"
                 android:singleLine="true"
-                android:text="11 AM"
-                tools:tag="trend_label" />
+                android:text="11 AM" />
 
             <ImageView
                 android:layout_width="@dimen/widget_mini_weather_icon_size"
@@ -84,8 +80,7 @@
             <TextView
                 style="@style/widget_subtitle_text"
                 android:singleLine="true"
-                android:text="12 PM"
-                tools:tag="trend_label" />
+                android:text="12 PM" />
 
             <ImageView
                 android:layout_width="@dimen/widget_mini_weather_icon_size"
@@ -104,8 +99,7 @@
             <TextView
                 style="@style/widget_subtitle_text"
                 android:singleLine="true"
-                android:text="1 PM"
-                tools:tag="trend_label" />
+                android:text="1 PM" />
 
             <ImageView
                 android:layout_width="@dimen/widget_mini_weather_icon_size"

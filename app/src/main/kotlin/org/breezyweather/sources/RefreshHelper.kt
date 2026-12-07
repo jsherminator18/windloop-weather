@@ -84,19 +84,11 @@ import org.breezyweather.domain.location.model.withWeatherSources
 import org.breezyweather.domain.settings.CurrentLocationStore
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.settings.SourceConfigStore
-import org.breezyweather.remoteviews.presenters.ClockDayDetailsWidgetIMP
-import org.breezyweather.remoteviews.presenters.ClockDayHorizontalWidgetIMP
 import org.breezyweather.remoteviews.presenters.ClockDayVerticalWidgetIMP
-import org.breezyweather.remoteviews.presenters.ClockDayWeekWidgetIMP
-import org.breezyweather.remoteviews.presenters.DailyTrendWidgetIMP
-import org.breezyweather.remoteviews.presenters.DayWeekWidgetIMP
-import org.breezyweather.remoteviews.presenters.DayWidgetIMP
 import org.breezyweather.remoteviews.presenters.HourlyTrendWidgetIMP
 import org.breezyweather.remoteviews.presenters.MaterialYouCurrentWidgetIMP
 import org.breezyweather.remoteviews.presenters.MaterialYouForecastWidgetIMP
 import org.breezyweather.remoteviews.presenters.MultiCityWidgetIMP
-import org.breezyweather.remoteviews.presenters.TextWidgetIMP
-import org.breezyweather.remoteviews.presenters.WeekWidgetIMP
 import org.breezyweather.remoteviews.presenters.notification.WidgetNotificationIMP
 import org.breezyweather.sources.openmeteo.OpenMeteoService
 import org.breezyweather.ui.main.utils.RefreshErrorType
@@ -1120,30 +1112,6 @@ class RefreshHelper @Inject constructor(
     }
 
     fun updateWidgetIfNecessary(context: Context, locationList: List<Location>) {
-        if (DayWidgetIMP.isInUse(context)) {
-            DayWidgetIMP.updateWidgetView(
-                context,
-                locationList[0],
-                sourceManager.getPollenIndexSource(
-                    (locationList[0].pollenSource ?: "").ifEmpty { locationList[0].forecastSource }
-                )
-            )
-        }
-        if (WeekWidgetIMP.isInUse(context)) {
-            WeekWidgetIMP.updateWidgetView(context, locationList[0])
-        }
-        if (DayWeekWidgetIMP.isInUse(context)) {
-            DayWeekWidgetIMP.updateWidgetView(
-                context,
-                locationList[0],
-                sourceManager.getPollenIndexSource(
-                    (locationList[0].pollenSource ?: "").ifEmpty { locationList[0].forecastSource }
-                )
-            )
-        }
-        if (ClockDayHorizontalWidgetIMP.isInUse(context)) {
-            ClockDayHorizontalWidgetIMP.updateWidgetView(context, locationList[0])
-        }
         if (ClockDayVerticalWidgetIMP.isInUse(context)) {
             ClockDayVerticalWidgetIMP.updateWidgetView(
                 context,
@@ -1152,24 +1120,6 @@ class RefreshHelper @Inject constructor(
                     (locationList[0].pollenSource ?: "").ifEmpty { locationList[0].forecastSource }
                 )
             )
-        }
-        if (ClockDayWeekWidgetIMP.isInUse(context)) {
-            ClockDayWeekWidgetIMP.updateWidgetView(context, locationList[0])
-        }
-        if (ClockDayDetailsWidgetIMP.isInUse(context)) {
-            ClockDayDetailsWidgetIMP.updateWidgetView(context, locationList[0])
-        }
-        if (TextWidgetIMP.isInUse(context)) {
-            TextWidgetIMP.updateWidgetView(
-                context,
-                locationList[0],
-                sourceManager.getPollenIndexSource(
-                    (locationList[0].pollenSource ?: "").ifEmpty { locationList[0].forecastSource }
-                )
-            )
-        }
-        if (DailyTrendWidgetIMP.isInUse(context)) {
-            DailyTrendWidgetIMP.updateWidgetView(context, locationList[0])
         }
         if (HourlyTrendWidgetIMP.isInUse(context)) {
             HourlyTrendWidgetIMP.updateWidgetView(context, locationList[0])

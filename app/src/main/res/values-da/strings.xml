@@ -176,7 +176,6 @@
     <string name="dialog_time_picker_select_time">Vælg tidspunkt</string>
     <string name="dialog_time_picker_toggle_text_input_voice">Skift til tekstindtastning</string>
     <string name="dialog_time_picker_toggle_touch_input_voice">Skift til berøringsindtastning</string>
-    <string name="widget_text">Tekst</string>
     <string name="widget_subtitle_data_time">Genopfriskningstid</string>
     <string name="widget_custom_subtitle_keyword_enter_description">Ny linje</string>
     <string name="widget_custom_subtitle_keyword_ch_description">Aktuelle luftfugtighed</string>
@@ -334,7 +333,6 @@
     <string name="location_message_list_cannot_be_empty">Placeringsliste må ikke være tom</string>
     <string name="action_back">Tilbage</string>
     <string name="widget_clock_day_vertical">Ur + Daglig (Lodret stil)</string>
-    <string name="widget_trend_daily">Daglig tendens</string>
     <string name="widget_label_subtitle_data">Undertiteldata</string>
     <string name="settings_weather_source_open_meteo_weather_models_best_match_description">Kombinerer de bedste vejrmodeller til denne placering</string>
     <string name="settings_enabled">Aktiveret</string>
@@ -353,7 +351,6 @@
     <string name="pollen_tilia">Lindtræ</string>
     <string name="location_message_reverse_geocoding_failed">Vejrkildes forefinding af matchende lokation fejlede</string>
     <string name="location_message_permission_background_missing">Baggrundsadgang til placering mangler</string>
-    <string name="widget_day">Daglig</string>
     <string name="widget_custom_subtitle_keyword_cw_description">Aktuelle vejr</string>
     <string name="widget_custom_subtitle_keyword_ut_description">Opdateringstid</string>
     <string name="widget_style_symmetry">Symmetrisk</string>
@@ -415,7 +412,6 @@
     <string name="weather_source_accu_preference_days_15">15 dage</string>
     <string name="weather_api_key_required_missing_title">Påkrævet API-nøgle mangler</string>
     <string name="settings_weather_source_portal">Portal</string>
-    <string name="widget_day_week">Daglig + Ugentlig</string>
     <string name="widget_subtitle_data_feels_like">Føles som temperatur</string>
     <string name="widget_subtitle_data_custom">Brugerdefineret</string>
     <string name="settings_background_updates_battery_optimization">Slå batterioptimering fra</string>
@@ -442,7 +438,6 @@
     <string name="location_message_permission_missing">Adgang til placering mangler</string>
     <string name="action_help">Hjælp</string>
     <string name="action_close">Luk</string>
-    <string name="widget_clock_day_details">Ur + Daglig (Detaljer)</string>
     <string name="widget_custom_subtitle_keyword_cv_description">Aktuelle sigtbarhed</string>
     <string name="widget_label_clock_font">Ur-skrifttype</string>
     <string name="widget_custom_subtitle_keyword_l_description">Placering</string>
@@ -486,10 +481,6 @@
     <string name="dialog_permissions_notification_content">Tryk her, for at aktivere notifikationer om vejrvarsler, eller beslut det senere, i Indstillinger.</string>
     <string name="dialog_permissions_location_title">Tilgå placeringsoplysninger</string>
     <string name="message_source_not_installed_error_title">Kilde ikke længere tilgængelig</string>
-    <string name="widget_week">Ugentlig</string>
-    <string name="widget_clock_day_week">Ur + Daglig + Ugentlig</string>
-    <string name="widget_clock_day_horizontal">Ur + Daglig (Vandret stil)</string>
-    <string name="widget_material_you_current">Aktuelt</string>
     <string name="action_refresh">Genopfrisk</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_hide_subtitle">Skjul undertitel</string>

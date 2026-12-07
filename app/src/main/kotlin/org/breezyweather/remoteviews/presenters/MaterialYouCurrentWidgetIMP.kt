@@ -26,7 +26,6 @@ import android.widget.RemoteViews
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.background.receiver.widget.WidgetMaterialYouCompactCurrentProvider
-import org.breezyweather.background.receiver.widget.WidgetMaterialYouCurrentProvider
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.options.NotificationTextColor
 import org.breezyweather.domain.location.model.isDaylight
@@ -35,31 +34,20 @@ import org.breezyweather.domain.weather.model.isToday
 import org.breezyweather.remoteviews.Widgets
 import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetSize
-import org.breezyweather.remoteviews.common.WidgetSizeUtils
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.temperature.Temperature
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
 
     companion object {
 
-        fun isEnabled(context: Context): Boolean {
-            return AppWidgetManager.getInstance(context).getAppWidgetIds(
-                ComponentName(context, WidgetMaterialYouCurrentProvider::class.java)
-            ).isNotEmpty() || appWidgetIdsForCompactCurrent(context).isNotEmpty()
-        }
-
-        private fun appWidgetIdsForCompactCurrent(context: Context): IntArray =
-            AppWidgetManager.getInstance(context).getAppWidgetIds(
-                ComponentName(context, WidgetMaterialYouCompactCurrentProvider::class.java)
-            )
+        fun isEnabled(context: Context): Boolean = AppWidgetManager.getInstance(context).getAppWidgetIds(
+            ComponentName(context, WidgetMaterialYouCompactCurrentProvider::class.java)
+        ).isNotEmpty()
 
         fun updateWidgetView(context: Context, location: Location?) {
-            val appWidgetManager = AppWidgetManager.getInstance(context)
             WidgetAppearance.updateResizableWidgets(
                 context,
                 ComponentName(context, WidgetMaterialYouCompactCurrentProvider::class.java),
@@ -67,51 +55,6 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
             ) { appearance, size ->
                 buildCompactRemoteViews(context, location, appearance, size)
             }
-
-            val defaultDimension = context.resources.getDimensionPixelSize(
-                R.dimen.widget_material_you_default_size
-            ).toDouble()
-            val component = ComponentName(context, WidgetMaterialYouCurrentProvider::class.java)
-            appWidgetManager.getAppWidgetIds(component).forEach { widgetId ->
-                val appearance = WidgetAppearance.read(context, component, widgetId) ?: WidgetAppearance()
-                val views = WidgetSizeUtils.initializeRemoteViews(appWidgetManager, widgetId) { widgetSize ->
-                    val remoteViews = buildSquareRemoteViews(context, location, appearance, widgetSize)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val size = min(min(widgetSize.widthPx, widgetSize.heightPx).toDouble(), defaultDimension)
-                            .toFloat()
-                        remoteViews.setViewLayoutWidth(
-                            R.id.widget_material_you_current,
-                            size,
-                            TypedValue.COMPLEX_UNIT_PX
-                        )
-                        remoteViews.setViewLayoutHeight(
-                            R.id.widget_material_you_current,
-                            size,
-                            TypedValue.COMPLEX_UNIT_PX
-                        )
-                    }
-                    remoteViews
-                }
-                appWidgetManager.updateAppWidget(widgetId, views)
-            }
-        }
-
-        internal fun buildSquareRemoteViews(
-            context: Context,
-            location: Location?,
-            appearance: WidgetAppearance,
-            widgetSize: WidgetSize,
-        ): RemoteViews {
-            val views = RemoteViews(context.packageName, R.layout.widget_material_you_current)
-            val color = WidgetColor(context, appearance.background, appearance.textColor, location?.isDaylight ?: true)
-            val background = if (color.showCard) {
-                R.drawable.widget_m3_current_background
-            } else {
-                android.R.color.transparent
-            }
-            views.setInt(R.id.widget_material_you_current, "setBackgroundResource", background)
-            color.applyTextColor(views, R.id.widget_material_you_current_currentTemperature)
-            return buildRemoteViews(context, views, location, widgetSize)
         }
 
         internal fun buildCompactRemoteViews(
@@ -201,105 +144,6 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
                     Widgets.MATERIAL_YOU_COMPACT_CURRENT_PENDING_INTENT_CODE_WEATHER
                 )
             )
-            return views
-        }
-
-        private fun buildRemoteViews(
-            context: Context,
-            views: RemoteViews,
-            location: Location?,
-            widgetSize: WidgetSize,
-        ): RemoteViews {
-            val weather = location?.weather ?: return views
-
-            val provider = ResourcesProviderFactory.newInstance
-            val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
-
-            // current.
-            weather.current?.weatherCode?.let {
-                views.setViewVisibility(R.id.widget_material_you_current_currentIcon, View.VISIBLE)
-                views.setImageViewUri(
-                    R.id.widget_material_you_current_currentIcon,
-                    ResourceHelper.getWidgetNotificationIconUri(
-                        provider,
-                        it,
-                        location.isDaylight,
-                        false,
-                        NotificationTextColor.LIGHT
-                    )
-                )
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val defaultDimension = context.resources.getDimensionPixelSize(
-                        R.dimen.widget_material_you_default_size
-                    ).toDouble()
-                    var ratio = min(
-                        defaultDimension,
-                        min(widgetSize.heightPx, widgetSize.widthPx).toDouble()
-                    ).div(defaultDimension)
-                    val iconDimension = context.resources.getDimensionPixelSize(
-                        R.dimen.widget_material_you_current_default_icon_size
-                    )
-                    val ratioIcon = ((iconDimension * ratio).roundToInt()).toFloat()
-                    views.setViewLayoutWidth(
-                        R.id.widget_material_you_current_currentIcon,
-                        ratioIcon,
-                        TypedValue.COMPLEX_UNIT_PX
-                    )
-                    views.setViewLayoutHeight(
-                        R.id.widget_material_you_current_currentIcon,
-                        ratioIcon,
-                        TypedValue.COMPLEX_UNIT_PX
-                    )
-                    if (ratio < 1.0) {
-                        ratio *= 0.7
-                    }
-                    val iconMarginDimension = context.resources.getDimensionPixelSize(
-                        R.dimen.widget_material_you_current_default_icon_margin
-                    ).toDouble()
-                    val ratioIconMargin = (iconMarginDimension * ratio).toInt().toFloat()
-                    views.setViewLayoutMargin(
-                        R.id.widget_material_you_current_currentIcon,
-                        RemoteViews.MARGIN_BOTTOM,
-                        ratioIconMargin,
-                        TypedValue.COMPLEX_UNIT_PX
-                    )
-                    views.setViewLayoutMargin(
-                        R.id.widget_material_you_current_currentIcon,
-                        RemoteViews.MARGIN_START,
-                        ratioIconMargin,
-                        TypedValue.COMPLEX_UNIT_PX
-                    )
-                }
-            } ?: views.setViewVisibility(R.id.widget_material_you_current_currentIcon, View.INVISIBLE)
-
-            val temperatureText = weather.current?.temperature?.temperature?.formatMeasure(
-                context,
-                temperatureUnit,
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW
-            )
-            views.setTextViewText(
-                R.id.widget_material_you_current_currentTemperature,
-                temperatureText
-            )
-
-            views.setTextViewTextSize(
-                R.id.widget_material_you_current_currentTemperature,
-                TypedValue.COMPLEX_UNIT_DIP,
-                if ((temperatureText?.length ?: 0) > 1) 62.0f else 70.0f
-            )
-
-            // pending intent.
-            views.setOnClickPendingIntent(
-                R.id.widget_material_you_current,
-                getWeatherPendingIntent(
-                    context,
-                    location,
-                    Widgets.MATERIAL_YOU_CURRENT_PENDING_INTENT_CODE_WEATHER
-                )
-            )
-
             return views
         }
     }

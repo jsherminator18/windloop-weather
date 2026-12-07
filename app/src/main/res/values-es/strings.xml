@@ -153,15 +153,7 @@
     <string name="action_preview">Vista previa</string>
     <string name="action_about">Acerca de</string>
     <!-- widget -->
-    <string name="widget_day">Diario</string>
-    <string name="widget_week">Semanal</string>
-    <string name="widget_day_week">Diario + Semanal</string>
-    <string name="widget_clock_day_horizontal">Reloj + Diario (estilo horizontal)</string>
-    <string name="widget_clock_day_details">Reloj + Diario (detallado)</string>
     <string name="widget_clock_day_vertical">Reloj + Diario (estilo vertical)</string>
-    <string name="widget_clock_day_week">Reloj + Diario + Semanal</string>
-    <string name="widget_text">Texto</string>
-    <string name="widget_trend_daily">Tendencia diaria</string>
     <string name="widget_trend_hourly">Tendencia por horas</string>
     <string name="widget_multi_city">Más ciudades</string>
     <string name="widget_refreshing">esperando</string>
@@ -333,7 +325,6 @@
     <string name="action_share">Compartir</string>
     <string name="dialog_permissions_location_title">Acceder a la información de la ubicación</string>
     <string name="message_network_unavailable">Red no disponible</string>
-    <string name="widget_material_you_current">Actual</string>
     <string name="settings_location">Ubicación</string>
     <string name="settings_location_summary">Configuración del servicio de ubicación</string>
     <string name="temperature_degree_day_heating">Grados día de calefacción</string>

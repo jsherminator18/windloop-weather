@@ -190,15 +190,7 @@
     <string name="action_preview">Náhled</string>
     <string name="action_about">O aplikaci</string>
     <!-- widget -->
-    <string name="widget_day">Denní</string>
-    <string name="widget_week">Týdenní</string>
-    <string name="widget_day_week">Denní + týdenní</string>
-    <string name="widget_clock_day_horizontal">Hodiny + denní (horizontální)</string>
-    <string name="widget_clock_day_details">Hodiny + denní (podrobnosti)</string>
     <string name="widget_clock_day_vertical">Hodiny + denní (vertikální)</string>
-    <string name="widget_clock_day_week">Hodiny + denní + týdenní</string>
-    <string name="widget_text">Text</string>
-    <string name="widget_trend_daily">Denní graf</string>
     <string name="widget_trend_hourly">Hodinový graf</string>
     <string name="widget_multi_city">Více měst</string>
     <string name="widget_material_you_forecast">předpověď</string>
@@ -391,7 +383,6 @@
     <string name="air_quality_level_1_description">Kvalita ovzduší je vhodná pro většinu jedinců; užívejte si své normální venkovní aktivity.</string>
     <string name="weather_api_limit_reached_content">Pro obejití limitu zadejte svůj vlastní klíč API.</string>
     <string name="weather_api_unauthorized_title">Neautorizovaný přístup k API</string>
-    <string name="widget_material_you_current">Aktuální</string>
     <string name="air_quality_index">Index kvality ovzduší</string>
     <string name="air_quality_pm25">PM2.5</string>
     <string name="air_quality_pm10">PM10</string>

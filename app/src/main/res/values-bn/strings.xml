@@ -221,7 +221,6 @@
     <string name="location_reverse_geocoding">ঠিকানা অনুসন্ধান</string>
     <string name="location_message_updated">অঞ্চল আপডেট করা হয়েছে</string>
     <string name="location_delete_location_dialog_title">অঞ্চল মুছে ফেলবেন?</string>
-    <string name="widget_material_you_current">বর্তমান</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_custom_subtitle_keyword_cps_description">বর্তমান বায়ুচাপ</string>
     <string name="location_message_deleted">অঞ্চল মুছে গেছে</string>

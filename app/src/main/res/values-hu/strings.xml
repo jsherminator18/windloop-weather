@@ -146,15 +146,7 @@
     <string name="action_preview">Előnézet</string>
     <string name="action_about">Névjegy</string>
     <!-- widget -->
-    <string name="widget_day">Napi</string>
-    <string name="widget_week">Heti</string>
-    <string name="widget_day_week">Napi + Heti</string>
-    <string name="widget_clock_day_horizontal">Óra + Napi (Vízszintes stílus)</string>
-    <string name="widget_clock_day_details">Óra + Napi (Részletes)</string>
     <string name="widget_clock_day_vertical">Óra + Napi (Függőleges stílus)</string>
-    <string name="widget_clock_day_week">Óra + Napi + Heti</string>
-    <string name="widget_text">Szöveg</string>
-    <string name="widget_trend_daily">Napi trend</string>
     <string name="widget_trend_hourly">Óránkénti trend</string>
     <string name="widget_refreshing">Frissítés folyamatban</string>
     <string name="widget_ellipsis">…</string>
@@ -271,7 +263,6 @@
     <string name="action_location_list">Helylista</string>
     <string name="action_add_current_location">Jelenlegi hely hozzáadása</string>
     <string name="message_parsing_error_title">Nem sikerült elemezni az időjárásadatokat</string>
-    <string name="widget_material_you_current">Jelenlegi</string>
     <string name="widget_style_nano">Nano</string>
     <string name="widget_style_vertical">Függőleges</string>
     <string name="settings_location_access_switch_title">Hozzáférés a tartózkodási helyhez</string>

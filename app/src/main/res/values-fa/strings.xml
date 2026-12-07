@@ -139,12 +139,6 @@
     <string name="dialog_permissions_notification_title">آگاه بمانید</string>
     <string name="dialog_permissions_location_background_title">دسترسی به مکان در پس زمینه</string>
     <string name="message_source_not_installed_error_title">منبع دیگر در دسترس نیست</string>
-    <string name="widget_day">روزانه</string>
-    <string name="widget_clock_day_details">ساعت + روزانه (جزئیات)</string>
-    <string name="widget_week">هفته ها</string>
-    <string name="widget_day_week">روزانه + هفته ها</string>
-    <string name="widget_clock_day_horizontal">ساعت + روزانه (افقی)</string>
-    <string name="widget_text">نویسه</string>
     <string name="widget_multi_city">چند شهره</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_show_widget_card_alpha">شفافیت</string>
@@ -200,7 +194,6 @@
     <string name="action_learn_more">بیشتر بیاموزید</string>
     <string name="message_network_unavailable">شبکه در دسترس نیست</string>
     <string name="widget_clock_day_vertical">ساعت + روزانه (عمودی)</string>
-    <string name="widget_clock_day_week">ساعت + روزانه + هفته ها</string>
     <string name="widget_refreshing">تازه سازی</string>
     <string name="widget_label_hide_subtitle">پنهان کردن زیرنویس</string>
     <string name="widget_label_subtitle_data">داده زیرنویس</string>
@@ -209,7 +202,6 @@
     <string name="location_service_native">API بومی</string>
     <string name="message_server_timeout">زمان درخواست به پایان رسید</string>
     <string name="message_tap_again_to_exit">لمس دوباره برای خروج</string>
-    <string name="widget_trend_daily">روند روزانه</string>
     <string name="widget_material_you_forecast">پیش بینی</string>
     <string name="widget_trend_hourly">روند بر اساس ساعت</string>
     <string name="widget_label_view_style">سبک نمایش</string>
@@ -273,7 +265,6 @@
     <string name="widget_style_mini">کوچک</string>
     <string name="action_show_errors">برای دیدن ریزگان لمس کنید</string>
     <string name="message_parsing_error_title">تجزیه و تحلیل داده های آب و هوایی انجام نشد</string>
-    <string name="widget_material_you_current">اینگاه</string>
     <string name="widget_label_align_end">راست چین</string>
     <string name="widget_custom_subtitle_keyword_ch_description">رطوبت فعلی</string>
     <string name="widget_custom_subtitle_keyword_cps_description">فشار فعلی</string>

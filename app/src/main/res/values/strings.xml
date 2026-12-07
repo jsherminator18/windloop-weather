@@ -612,19 +612,10 @@
     <string name="map_nowcast">Nowcast</string>
     <string name="map_current">Current</string>
     <!-- Widgets -->
-    <string name="widget_day">Daily</string>
-    <string name="widget_week">Weekly</string>
-    <string name="widget_day_week">Daily + Weekly</string>
-    <string name="widget_clock_day_horizontal">Clock + Daily (Horizontal style)</string>
-    <string name="widget_clock_day_details">Clock + Daily (Details)</string>
     <string name="widget_clock_day_vertical">Clock + Daily (Vertical style)</string>
-    <string name="widget_clock_day_week">Clock + Daily + Weekly</string>
-    <string name="widget_text">Text</string>
-    <string name="widget_trend_daily">Daily trend</string>
     <string name="widget_trend_hourly">Hourly trend</string>
     <string name="widget_multi_city">Multi city</string>
     <string name="widget_material_you_forecast">Forecast</string>
-    <string name="widget_material_you_current">Current weather</string>
     <string name="widget_material_you_compact_current">Current weather (2 × 1)</string>
     <string name="widget_temperature_high">High %s</string>
     <string name="widget_temperature_low">Low %s</string>

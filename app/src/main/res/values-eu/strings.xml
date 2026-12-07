@@ -126,13 +126,11 @@
     <string name="message_server_timeout">Eskaera iraungita</string>
     <string name="message_source_not_installed_error_title">Iturria ez dago erabilgarri</string>
     <string name="message_tap_again_to_exit">Irteteko ukitu berriro</string>
-    <string name="widget_trend_daily">Eguneko joera</string>
     <string name="widget_trend_hourly">Orduko joera</string>
     <string name="widget_multi_city">Hiri aunitz</string>
     <string name="widget_material_you_forecast">Iragarpena</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_show_widget_card">Atzeko kolorea</string>
-    <string name="widget_text">Testua</string>
     <string name="widget_label_hide_subtitle">Azpititulua ezkutatu</string>
     <string name="widget_label_text_color">Testuaren kolorea</string>
     <string name="widget_label_text_size">Testuaren tamaina</string>
@@ -208,13 +206,7 @@
     <string name="location_swipe_to_delete">Ezkerrera irristatu dezakezu elementu hau ezabatzeko</string>
     <string name="location_message_permission_missing">Kokapenera sartzeko baimenik ez</string>
     <string name="location_message_permission_background_missing">Bigarren planoan kokapenera sartzeko baimenik ez</string>
-    <string name="widget_day">Egunerokoa</string>
-    <string name="widget_week">Asterokoa</string>
-    <string name="widget_day_week">Egunerokoa + Asterokoa</string>
-    <string name="widget_clock_day_details">Erlojua + Egunerokoa (Xehetasunak)</string>
-    <string name="widget_clock_day_horizontal">Erlojua + Egunerokoa (Estilo horizontala)</string>
     <string name="widget_clock_day_vertical">Erlojua + Egunerokoa (Estilo bertikala)</string>
-    <string name="widget_clock_day_week">Erlojua + Egunerokoa + Asterokoa</string>
     <string name="widget_refreshing">Eguneratzen</string>
     <string name="widget_subtitle_data_time">Eguneratze denbora</string>
     <string name="widget_custom_subtitle_keyword_at_description">Sentsazio termiko tenperatura (°C/°F)</string>
@@ -365,7 +357,6 @@
     <string name="common_weather_text_rain_light">Euri arina</string>
     <string name="common_weather_text_rain_moderate">Euri ertaina</string>
     <string name="common_weather_text_rain_heavy">Euri-jasa</string>
-    <string name="widget_material_you_current">Egungokoa</string>
     <string name="widget_label_view_style">Ikusteko modua</string>
     <string name="air_quality_level_6_description">Airearekiko edozein esposiziok, minutu batzuetan bada ere, ondorio larriak eragin ditzake guztion osasunean. Ez egin aire zabaleko jarduerarik.</string>
     <string name="common_weather_text_drizzle_light">Lanbro arina</string>

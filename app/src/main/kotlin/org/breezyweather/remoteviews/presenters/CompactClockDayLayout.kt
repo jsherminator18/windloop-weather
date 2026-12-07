@@ -16,64 +16,30 @@
 
 package org.breezyweather.remoteviews.presenters
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.graphics.Color
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import breezyweather.domain.location.model.Location
-import breezyweather.domain.weather.model.Weather
 import org.breezyweather.R
-import org.breezyweather.background.receiver.widget.WidgetClockDayDetailsProvider
-import org.breezyweather.common.extensions.currentLocale
+import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.formatMeasure
-import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.getFormattedMediumDayAndMonthInAdditionalCalendar
 import org.breezyweather.common.extensions.getShortWeekdayDayMonth
 import org.breezyweather.common.options.appearance.CalendarHelper
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
-import org.breezyweather.domain.weather.model.getIndex
-import org.breezyweather.domain.weather.model.getName
-import org.breezyweather.domain.weather.model.getShortDescription
-import org.breezyweather.domain.weather.model.getTrendTemperature
 import org.breezyweather.remoteviews.Widgets
-import org.breezyweather.remoteviews.common.WidgetAppearance
 import org.breezyweather.remoteviews.common.WidgetLayout
 import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
-import org.breezyweather.unit.formatting.format
 import java.util.Date
 
-object ClockDayDetailsWidgetIMP : AbstractRemoteViewsPresenter() {
-
-    fun updateWidgetView(
-        context: Context,
-        location: Location?,
-    ) {
-        val config = getWidgetConfig(context, context.getString(R.string.sp_widget_clock_day_details_setting))
-        WidgetAppearance.updateResizableWidgets(
-            context,
-            ComponentName(context, WidgetClockDayDetailsProvider::class.java),
-            config.appearance()
-        ) { appearance, size ->
-            getRemoteViews(
-                context,
-                location,
-                appearance.background,
-                appearance.opacity,
-                appearance.textColor,
-                size,
-                config.clockFont,
-                config.hideAlternateCalendar
-            )
-        }
-    }
+internal object CompactClockDayLayout : AbstractRemoteViewsPresenter() {
 
     fun getRemoteViews(
         context: Context,
@@ -85,24 +51,12 @@ object ClockDayDetailsWidgetIMP : AbstractRemoteViewsPresenter() {
         clockFont: String?,
         hideAlternateCalendar: Boolean,
     ): RemoteViews {
-        val fit = WidgetLayout.CLOCK_DETAILS.fit(size, context.resources.configuration.fontScale)
-        if (fit.compactHeight) {
-            return ClockDayHorizontalWidgetIMP.getRemoteViews(
-                context,
-                location,
-                cardStyle,
-                cardAlpha,
-                textColor,
-                size,
-                clockFont,
-                hideAlternateCalendar
-            )
-        }
+        val fit = WidgetLayout.CLOCK_COMPACT.fit(size, context.resources.configuration.fontScale)
         val textSize = fit.textSize
         val color = WidgetColor(context, cardStyle!!, textColor!!, location?.isDaylight ?: true)
         val views = RemoteViews(
             context.packageName,
-            if (!color.showCard) R.layout.widget_clock_day_details else R.layout.widget_clock_day_details_card
+            if (!color.showCard) R.layout.widget_clock_day_compact else R.layout.widget_clock_day_compact_card
         )
         val weather = location?.weather ?: return views
         val provider = ResourcesProviderFactory.newInstance
@@ -184,37 +138,6 @@ object ClockDayDetailsWidgetIMP : AbstractRemoteViewsPresenter() {
             )
         }
         views.setTextViewText(R.id.widget_clock_day_subtitle, builder.toString())
-        weather.today?.getTrendTemperature(context, temperatureUnit)?.let {
-            views.setTextViewText(
-                R.id.widget_clock_day_todayTemp,
-                context.getString(R.string.daily_today_short) + " " + it
-            )
-        } ?: run {
-            views.setTextViewText(R.id.widget_clock_day_todayTemp, null)
-        }
-        weather.current?.temperature?.feelsLikeTemperature?.let {
-            views.setTextViewText(
-                R.id.widget_clock_day_feelsLikeTemp,
-                context.getString(
-                    R.string.temperature_feels_like_with_unit,
-                    it.formatMeasure(
-                        context,
-                        temperatureUnit,
-                        valueWidth = UnitWidth.NARROW,
-                        unitWidth = UnitWidth.NARROW
-                    )
-                )
-            )
-        } ?: run {
-            views.setTextViewText(R.id.widget_clock_day_feelsLikeTemp, null)
-        }
-        views.setTextViewText(R.id.widget_clock_day_aqiHumidity, getAQIHumidityTempText(context, weather))
-        weather.current?.wind?.let { wind ->
-            views.setTextViewText(
-                R.id.widget_clock_day_wind,
-                wind.getShortDescription(context)
-            )
-        }
         if (color.textColor != Color.TRANSPARENT) {
             views.apply {
                 color.applyTextColor(this, R.id.widget_clock_day_clock_light)
@@ -226,16 +149,13 @@ object ClockDayDetailsWidgetIMP : AbstractRemoteViewsPresenter() {
                 color.applyTextColor(this, R.id.widget_clock_day_title)
                 color.applyTextColor(this, R.id.widget_clock_day_alternate_calendar)
                 color.applyTextColor(this, R.id.widget_clock_day_subtitle)
-                color.applyTextColor(this, R.id.widget_clock_day_todayTemp)
-                color.applyTextColor(this, R.id.widget_clock_day_feelsLikeTemp)
-                color.applyTextColor(this, R.id.widget_clock_day_aqiHumidity)
-                color.applyTextColor(this, R.id.widget_clock_day_wind)
             }
         }
         run {
-            val clockSize = context.resources.getDimensionPixelSize(R.dimen.widget_current_weather_icon_size).toFloat()
-                .times(textSize)
-                .div(100f)
+            val scaledClockSize = context.dpToPx(48f) * textSize / 100f
+            val clockSize = size?.heightDp?.takeIf { it > 0 }?.let { availableHeight ->
+                minOf(scaledClockSize, context.dpToPx((availableHeight - 7f).coerceAtLeast(20f)))
+            } ?: scaledClockSize
             val clockAASize = context.resources.getDimensionPixelSize(R.dimen.widget_aa_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
@@ -252,10 +172,6 @@ object ClockDayDetailsWidgetIMP : AbstractRemoteViewsPresenter() {
                 setTextViewTextSize(R.id.widget_clock_day_title, TypedValue.COMPLEX_UNIT_PX, contentSize)
                 setTextViewTextSize(R.id.widget_clock_day_alternate_calendar, TypedValue.COMPLEX_UNIT_PX, contentSize)
                 setTextViewTextSize(R.id.widget_clock_day_subtitle, TypedValue.COMPLEX_UNIT_PX, contentSize)
-                setTextViewTextSize(R.id.widget_clock_day_todayTemp, TypedValue.COMPLEX_UNIT_PX, contentSize)
-                setTextViewTextSize(R.id.widget_clock_day_feelsLikeTemp, TypedValue.COMPLEX_UNIT_PX, contentSize)
-                setTextViewTextSize(R.id.widget_clock_day_aqiHumidity, TypedValue.COMPLEX_UNIT_PX, contentSize)
-                setTextViewTextSize(R.id.widget_clock_day_wind, TypedValue.COMPLEX_UNIT_PX, contentSize)
             }
         }
         if (color.showCard) {
@@ -284,61 +200,39 @@ object ClockDayDetailsWidgetIMP : AbstractRemoteViewsPresenter() {
                 }
             }
         }
+        views.setViewVisibility(
+            R.id.widget_clock_day_extra,
+            if (fit.compactHeight) View.GONE else View.VISIBLE
+        )
         setOnClickPendingIntent(context, views, location)
         return views
-    }
-
-    fun isInUse(context: Context): Boolean {
-        val widgetIds = AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, WidgetClockDayDetailsProvider::class.java))
-        return widgetIds != null && widgetIds.isNotEmpty()
-    }
-
-    private fun getAQIHumidityTempText(context: Context, weather: Weather): String? {
-        return if (weather.current?.airQuality?.getIndex() != null &&
-            weather.current!!.airQuality!!.getName(context) != null
-        ) {
-            context.getString(R.string.air_quality) +
-                context.getString(R.string.colon_separator) +
-                context.getString(
-                    R.string.parenthesis,
-                    weather.current!!.airQuality!!.getIndex()!!.format(decimals = 0, locale = context.currentLocale),
-                    weather.current!!.airQuality!!.getName(context)
-                )
-        } else {
-            weather.current?.relativeHumidity?.let {
-                context.getString(R.string.humidity) +
-                    context.getString(R.string.colon_separator) +
-                    it.formatPercent(context, UnitWidth.NARROW)
-            }
-        }
     }
 
     private fun setOnClickPendingIntent(context: Context, views: RemoteViews, location: Location) {
         // weather.
         views.setOnClickPendingIntent(
             R.id.widget_clock_day_weather,
-            getWeatherPendingIntent(context, location, Widgets.CLOCK_DAY_DETAILS_PENDING_INTENT_CODE_WEATHER)
+            getWeatherPendingIntent(context, location, Widgets.CLOCK_DAY_COMPACT_PENDING_INTENT_CODE_WEATHER)
         )
 
         // clock.
         views.setOnClickPendingIntent(
             R.id.widget_clock_day_clock_light,
-            getAlarmPendingIntent(context, Widgets.CLOCK_DAY_DETAILS_PENDING_INTENT_CODE_CLOCK_LIGHT)
+            getAlarmPendingIntent(context, Widgets.CLOCK_DAY_COMPACT_PENDING_INTENT_CODE_CLOCK_LIGHT)
         )
         views.setOnClickPendingIntent(
             R.id.widget_clock_day_clock_normal,
-            getAlarmPendingIntent(context, Widgets.CLOCK_DAY_DETAILS_PENDING_INTENT_CODE_CLOCK_NORMAL)
+            getAlarmPendingIntent(context, Widgets.CLOCK_DAY_COMPACT_PENDING_INTENT_CODE_CLOCK_NORMAL)
         )
         views.setOnClickPendingIntent(
             R.id.widget_clock_day_clock_black,
-            getAlarmPendingIntent(context, Widgets.CLOCK_DAY_DETAILS_PENDING_INTENT_CODE_CLOCK_BLACK)
+            getAlarmPendingIntent(context, Widgets.CLOCK_DAY_COMPACT_PENDING_INTENT_CODE_CLOCK_BLACK)
         )
 
         // title.
         views.setOnClickPendingIntent(
             R.id.widget_clock_day_title,
-            getCalendarPendingIntent(context, Widgets.CLOCK_DAY_DETAILS_PENDING_INTENT_CODE_CALENDAR)
+            getCalendarPendingIntent(context, Widgets.CLOCK_DAY_COMPACT_PENDING_INTENT_CODE_CALENDAR)
         )
     }
 }

@@ -105,10 +105,7 @@
     <string name="dialog_permissions_location_background_title">Piekļūt atrašanās vietai fonā</string>
     <string name="message_parsing_error_title">Neizdevās apstrādāt laikapstākļu datus</string>
     <string name="message_source_not_installed_error_title">Avots vairs nav pieejams</string>
-    <string name="widget_clock_day_horizontal">Pulkstenis + ikdiena (guleniski)</string>
-    <string name="widget_clock_day_details">Pulkstenis + ikdiena (informācija)</string>
     <string name="widget_clock_day_vertical">Pulkstenis + ikdiena (stateniski)</string>
-    <string name="widget_clock_day_week">Pulkstenis + ikdienu + iknedēļu</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">Skatīt stilu</string>
     <string name="widget_label_show_widget_card">Fona krāsa</string>
@@ -202,8 +199,6 @@
     <string name="settings_units_precipitation">Nokrišņu mērvienība</string>
     <string name="settings_main_cards_fade_in_switch">Bloki izgaist pēc</string>
     <string name="message_tap_again_to_exit">Jāpiesit vēlreiz, lai izietu</string>
-    <string name="widget_day">Dienu</string>
-    <string name="widget_text">Teksts</string>
     <string name="widget_subtitle_data_wind">Vējš</string>
     <string name="widget_custom_subtitle_explanation">Var ievadīt jebko, bet lūgums pievērst uzmanību teksta garumam. Ja ir vēlme citēt laikapstākļu datus, lūgums izmantot $, lai atsauktos uz atbilstošo atslēgvārdu.
 \n
@@ -321,12 +316,8 @@
     <string name="dialog_permissions_location_background_content">Lai ļautu laikapstākļu atsvaidzināšanu fonā veikt pēdējai pašreizējai atrašanās vietai, kas zināma Android, ir jāiestata atrašanās vietas atļauja uz “Atļaut visu laiku”. Ja tas netiek darīts, laikapstākļi tiks atsvaidzināti vadoties pēc pēdējām priekšplānā iegūtajām koordinātām, kuras var būt novecojušas.</string>
     <string name="message_network_unavailable">Tīkls nav pieejams</string>
     <string name="message_parsing_error_content">Jāpārliecinās, ka lietotne ir atjaunināta uz jaunāko versiju. Serveris var īslaicīgi nebūt pieejams, tādā gadījumā lūgums vēlāk mēģināt vēlreiz. Ja sarežģījums joprojām pastāv, lūgums izgūt avārijas žurnālu no atkļūdošanas iestatījumiem un ziņot par nepilnību GitHub.</string>
-    <string name="widget_day_week">Ikdienu + iknedēļu</string>
-    <string name="widget_week">Iknedēļas</string>
-    <string name="widget_trend_daily">Dienu prognoze</string>
     <string name="widget_material_you_forecast">Prognoze</string>
     <string name="widget_multi_city">Vairākas pilsētas</string>
-    <string name="widget_material_you_current">pašreizējais</string>
     <string name="widget_refreshing">Atsvaidzina</string>
     <string name="widget_label_clock_font">Pulksteņa fonts</string>
     <string name="widget_label_align_end">Pielīdzināt labajai malai</string>
