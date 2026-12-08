@@ -33,8 +33,6 @@ class MultiCityWidgetConfigActivity : AbstractWidgetConfigActivity() {
     override fun initView() {
         super.initView()
         mCardStyleContainer?.visibility = View.VISIBLE
-        mCardAlphaContainer?.visibility = View.VISIBLE
-        mTextColorContainer?.visibility = View.VISIBLE
     }
 
     override val defaultPreviewSize get() = WidgetLayout.MULTI_CITY.defaultSize

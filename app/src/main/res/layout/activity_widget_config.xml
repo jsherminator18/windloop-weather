@@ -64,31 +64,47 @@
                     android:id="@+id/activity_widget_config_showCardContainer"
                     layout="@layout/widget_config_dropdown" />
 
-                <RelativeLayout
-                    android:id="@+id/activity_widget_config_cardAlphaContainer"
+                <FrameLayout
+                    android:id="@+id/activity_widget_config_background_options"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="wrap_content"
+                    android:visibility="gone">
 
-                    <TextView
-                        android:id="@+id/activity_widget_config_cardAlphaTitle"
-                        android:layout_centerVertical="true"
-                        android:layout_margin="@dimen/normal_margin"
-                        android:text="@string/widget_label_show_widget_card_alpha"
-                        android:layout_alignParentStart="true"
-                        style="@style/content_text" />
-
-                    <com.google.android.material.slider.Slider
-                        android:id="@+id/activity_widget_config_cardAlphaSlider"
+                    <LinearLayout
+                        android:id="@+id/activity_widget_config_cardAlphaContainer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_toEndOf="@id/activity_widget_config_cardAlphaTitle"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:layout_marginStart="@dimen/normal_margin"
-                        android:layout_marginEnd="@dimen/normal_margin"
-                        tools:ignore="RtlHardcoded" />
+                        android:layout_gravity="center_vertical"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/normal_margin">
 
-                </RelativeLayout>
+                        <TextView
+                            android:id="@+id/activity_widget_config_cardAlphaTitle"
+                            style="@style/content_text"
+                            android:layout_width="0dp"
+                            android:layout_marginEnd="@dimen/normal_margin"
+                            android:layout_marginVertical="@dimen/small_margin"
+                            android:layout_weight="2"
+                            android:labelFor="@id/activity_widget_config_cardAlphaSlider"
+                            android:text="@string/widget_label_show_widget_card_alpha" />
+
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/activity_widget_config_cardAlphaSlider"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="3" />
+
+                    </LinearLayout>
+
+                    <include
+                        android:id="@+id/activity_widget_config_blackTextContainer"
+                        layout="@layout/widget_config_dropdown"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical" />
+
+                </FrameLayout>
 
                 <RelativeLayout
                     android:id="@+id/activity_widget_config_hideSubtitleContainer"
@@ -115,10 +131,6 @@
 
                 <include
                     android:id="@+id/activity_widget_config_subtitleDataContainer"
-                    layout="@layout/widget_config_dropdown" />
-
-                <include
-                    android:id="@+id/activity_widget_config_blackTextContainer"
                     layout="@layout/widget_config_dropdown" />
 
                 <include

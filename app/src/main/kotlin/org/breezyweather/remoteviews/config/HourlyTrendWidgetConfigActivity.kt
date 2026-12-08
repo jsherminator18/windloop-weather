@@ -37,8 +37,6 @@ class HourlyTrendWidgetConfigActivity : AbstractWidgetConfigActivity() {
     override fun initView() {
         super.initView()
         mCardStyleContainer?.visibility = View.VISIBLE
-        mCardAlphaContainer?.visibility = View.VISIBLE
-        mTextColorContainer?.visibility = View.VISIBLE
         val labels = listOf(
             getString(R.string.settings_main_hourly_trends_title),
             getString(R.string.settings_main_daily_trends_title)
