@@ -51,10 +51,11 @@ val windloopUpdateChannel = windloopChannel.takeIf {
     !Config.isBreezy && windloopVersionCode != null && appRepositoryUrl != null &&
         appUpdateTagPrefix.isNotEmpty() && appReleaseAsset.endsWith(".apk")
 }.orEmpty()
-val windloopVersion = "6.2.5"
+val windloopVersion = "6.2.6"
 val firstBetaCodeByVersion = mapOf(
     "6.2.4" to 60207,
-    "6.2.5" to 60217
+    "6.2.5" to 60217,
+    "6.2.6" to 60249
 )
 val windloopVersionName = if (!windloopStable && windloopVersionCode != null) {
     val firstBetaCode = requireNotNull(firstBetaCodeByVersion[windloopVersion]) {
@@ -423,7 +424,7 @@ configure<ApplicationExtension> {
         }
         getByName("basic") {
             kotlin.directories += "src/src_nonfreenet"
-            if (windloopUpdateChannel == "beta") {
+            if (windloopUpdateChannel.isNotEmpty()) {
                 manifest.srcFile("src/windloop_beta_updater/AndroidManifest.xml")
             }
             res.directories += "src/res_nonfreenet"
