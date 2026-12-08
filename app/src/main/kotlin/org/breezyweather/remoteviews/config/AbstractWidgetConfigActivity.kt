@@ -96,11 +96,11 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     protected var mWidgetContainer: FrameLayout? = null
     protected var mScrollView: NestedScrollView? = null
     protected var mCardStyleContainer: View? = null
-    private var mCardAlphaContainer: View? = null
+    protected var mCardAlphaContainer: RelativeLayout? = null
     protected var mHideSubtitleContainer: RelativeLayout? = null
     protected var mHideSubtitleTitle: TextView? = null
     protected var mSubtitleDataContainer: View? = null
-    private var mTextColorContainer: View? = null
+    protected var mTextColorContainer: View? = null
     protected var mClockFontContainer: View? = null
     protected var mHideAlternateCalendarContainer: RelativeLayout? = null
     protected var mAlignEndContainer: RelativeLayout? = null
@@ -396,8 +396,8 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             }
         }
 
-        mCardAlphaContainer = findViewById<View>(R.id.activity_widget_config_cardAlphaContainer).apply {
-            visibility = View.INVISIBLE
+        mCardAlphaContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_cardAlphaContainer).apply {
+            visibility = View.GONE
         }
         findViewById<Slider>(R.id.activity_widget_config_cardAlphaSlider).apply {
             valueFrom = 0f
@@ -448,7 +448,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         }
 
         mTextColorContainer = findViewById<View>(R.id.activity_widget_config_blackTextContainer).apply {
-            visibility = View.INVISIBLE
+            visibility = View.GONE
             bindDropdown(
                 this,
                 getString(R.string.widget_label_text_color),
@@ -730,19 +730,16 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         if (location.isCurrentPosition) getString(R.string.location_current) else location.getPlace(this)
 
     private fun updateAppearanceControls() {
-        findViewById<View>(R.id.activity_widget_config_background_options).visibility =
-            mCardStyleContainer?.visibility ?: View.GONE
-        // Keep both controls measured so switching the background never shifts the other rows.
         mCardAlphaContainer?.visibility =
             if (cardStyleValueNow == WidgetAppearance.MATERIAL_YOU ||
                 cardStyleValueNow == WidgetAppearance.TRANSPARENT
             ) {
-                View.INVISIBLE
+                View.GONE
             } else {
                 View.VISIBLE
             }
         mTextColorContainer?.visibility =
-            if (cardStyleValueNow == WidgetAppearance.TRANSPARENT) View.VISIBLE else View.INVISIBLE
+            if (cardStyleValueNow == WidgetAppearance.TRANSPARENT) View.VISIBLE else View.GONE
     }
 
     protected abstract val defaultPreviewSize: WidgetSize

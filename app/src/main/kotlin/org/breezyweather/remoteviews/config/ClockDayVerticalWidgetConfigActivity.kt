@@ -38,8 +38,10 @@ class ClockDayVerticalWidgetConfigActivity : AbstractWidgetConfigActivity() {
     override fun initView() {
         super.initView()
         mCardStyleContainer?.visibility = View.VISIBLE
+        mCardAlphaContainer?.visibility = View.VISIBLE
         mHideSubtitleContainer?.visibility = View.VISIBLE
         mSubtitleDataContainer?.visibility = View.VISIBLE
+        mTextColorContainer?.visibility = View.VISIBLE
         mClockFontContainer?.visibility = View.VISIBLE
     }
 
