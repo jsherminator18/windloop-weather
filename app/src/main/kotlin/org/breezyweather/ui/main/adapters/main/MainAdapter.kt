@@ -56,6 +56,7 @@ import org.breezyweather.ui.main.adapters.main.holder.SunViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.UvViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.VisibilityViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.WindViewHolder
+import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import org.breezyweather.ui.theme.weatherView.WeatherView
 import java.util.Calendar
@@ -84,6 +85,7 @@ class MainAdapter(
     private var forecastContentVersion = Any()
     private var selectedDailyTab: String? = null
     private var selectedHourlyTab: String? = null
+    private var refreshingOnAppOpen = false
     private val radarRefreshCount = mutableIntStateOf(0)
     private val listScrolling = mutableStateOf(false)
 
@@ -108,6 +110,9 @@ class MainAdapter(
         val updatingInPlace = location != null && mLocation?.formattedId == location.formattedId &&
             mViewTypeList.isNotEmpty()
         val previousViewTypes = if (updatingInPlace) mViewTypeList.toList() else emptyList()
+        val previousLocation = mLocation
+        val presentationChanged = mProvider !== provider ||
+            mListAnimationEnabled != listAnimationEnabled || mItemAnimationEnabled != itemAnimationEnabled
         mActivity = activity
         mHost = host
         mWeatherView = weatherView
@@ -191,6 +196,16 @@ class MainAdapter(
         }
         if (updatingInPlace) {
             enteredViewTypes.retainAll(mViewTypeList.toSet())
+            val oldWeather = previousLocation?.weather
+            val newWeather = location?.weather
+            if (oldWeather != null && oldWeather.base.refreshTime != newWeather?.base?.refreshTime) {
+                enteredViewTypes.addAll(mViewTypeList - previousViewTypes.toSet())
+            }
+            val samePlace = previousLocation?.latitude == location?.latitude &&
+                previousLocation?.longitude == location?.longitude && previousLocation?.timeZone == location?.timeZone
+            val sameTheme = ThemeManager.isLightTheme(activity, previousLocation) ==
+                ThemeManager.isLightTheme(activity, location)
+            val sameChartContext = samePlace && sameTheme && oldWeather?.normals == newWeather?.normals
             DiffUtil.calculateDiff(object : DiffUtil.Callback() {
                 override fun getOldListSize(): Int = previousViewTypes.size
 
@@ -199,7 +214,23 @@ class MainAdapter(
                 override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
                     previousViewTypes[oldItemPosition] == mViewTypeList[newItemPosition]
 
-                override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean = false
+                override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                    if (presentationChanged || previousLocation === location) return false
+                    return when (mViewTypeList[newItemPosition]) {
+                        ViewType.RADAR -> samePlace && sameTheme
+                        ViewType.DAILY ->
+                            sameChartContext &&
+                                oldWeather?.dailyForecast == newWeather?.dailyForecast &&
+                                oldWeather?.todayIndex == newWeather?.todayIndex &&
+                                oldWeather?.hourlyForecast == newWeather?.hourlyForecast &&
+                                oldWeather?.current?.dailyForecast == newWeather?.current?.dailyForecast
+                        ViewType.HOURLY ->
+                            sameChartContext &&
+                                oldWeather?.nextHourlyForecast == newWeather?.nextHourlyForecast &&
+                                oldWeather?.current?.hourlyForecast == newWeather?.current?.hourlyForecast
+                        else -> false
+                    }
+                }
 
                 // Rebind the existing holder without RecyclerView's change crossfade.
                 override fun getChangePayload(oldItemPosition: Int, newItemPosition: Int): Any = WeatherChanged
@@ -208,6 +239,13 @@ class MainAdapter(
             notifyDataSetChanged()
         }
         return updatingInPlace
+    }
+
+    fun setRefreshingOnAppOpen(refreshing: Boolean) {
+        if (refreshingOnAppOpen == refreshing) return
+        refreshingOnAppOpen = refreshing
+        val headerPosition = mViewTypeList.indexOf(ViewType.HEADER)
+        if (headerPosition >= 0) notifyItemChanged(headerPosition, RefreshStatusChanged)
     }
 
     fun refreshRadar() {
@@ -259,6 +297,7 @@ class MainAdapter(
                     mItemAnimationEnabled && shouldAnimate
                 )
             }
+            if (holder is HeaderViewHolder) holder.setRefreshing(refreshingOnAppOpen)
             postEnterScreenCheck(holder)
         }
     }
@@ -274,6 +313,8 @@ class MainAdapter(
 
     private object WeatherChanged
 
+    private object RefreshStatusChanged
+
     private object ChartThresholdsChanged
 
     fun refreshChartThresholds() {
@@ -286,6 +327,10 @@ class MainAdapter(
     }
 
     override fun onBindViewHolder(holder: AbstractMainViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (holder is HeaderViewHolder && payloads.isNotEmpty() && payloads.all { it === RefreshStatusChanged }) {
+            holder.setRefreshing(refreshingOnAppOpen)
+            return
+        }
         if (payloads.isNotEmpty() && payloads.all { it === ChartThresholdsChanged }) {
             when (holder) {
                 is DailyViewHolder -> {

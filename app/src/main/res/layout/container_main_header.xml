@@ -18,18 +18,44 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
+        <FrameLayout
+            android:id="@+id/refreshStatusIcon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="6dp"
+            android:layout_marginBottom="@dimen/small_margin"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <ImageView
+                android:id="@+id/refreshClockIcon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_time" />
+
+            <ProgressBar
+                android:id="@+id/refreshWeatherProgress"
+                style="?android:attr/progressBarStyleSmall"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/widget_refreshing"
+                android:indeterminateTint="?attr/colorControlNormal"
+                android:visibility="invisible" />
+        </FrameLayout>
+
         <org.breezyweather.ui.main.widgets.TextRelativeClock
             android:id="@+id/refreshTimeText"
             android:textSize="@dimen/content_text_size"
             android:textColor="?attr/colorSurfaceInverse"
             android:maxLines="1"
             android:ellipsize="end"
-            android:drawablePadding="6dp"
             android:gravity="center_vertical"
-            android:drawableStart="@drawable/ic_time"
             android:backgroundTint="?attr/colorSurfaceInverse"
             android:layout_marginBottom="@dimen/small_margin"
             android:layout_gravity="start"
+            android:minHeight="24dp"
             android:layout_width="0dp"
             android:layout_weight="1"
             style="@style/large_title_text"

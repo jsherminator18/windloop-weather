@@ -142,7 +142,9 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                 )
             }
         }
-        trendRecyclerView.layoutManager = TrendLayoutManager(context)
+        val scrollState = if (bindingRefreshedContent) trendRecyclerView.layoutManager?.onSaveInstanceState() else null
+        val layoutManager = TrendLayoutManager(context)
+        trendRecyclerView.layoutManager = layoutManager
         trendRecyclerView.setLineColor(
             context.getThemeColor(com.google.android.material.R.attr.colorOutline)
         )
@@ -158,8 +160,10 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         )
         trendRecyclerView.adapter = trendAdapter
         refreshChartThresholds()
-        weather.todayIndex?.let { todayIndex ->
-            trendRecyclerView.scrollToPosition(todayIndex)
+        if (scrollState != null) {
+            layoutManager.onRestoreInstanceState(scrollState)
+        } else {
+            weather.todayIndex?.let(trendRecyclerView::scrollToPosition)
         }
         scrollBar.resetColor(activity)
     }

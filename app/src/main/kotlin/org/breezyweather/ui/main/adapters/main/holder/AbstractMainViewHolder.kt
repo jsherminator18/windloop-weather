@@ -37,7 +37,8 @@ abstract class AbstractMainViewHolder(
     protected lateinit var context: Context
     protected var provider: ResourceProvider? = null
     protected var itemAnimationEnabled = false
-    private var keepRunningEntranceOnBind = false
+    protected var bindingRefreshedContent = false
+        private set
     private var mInScreen = false
     private var mItemAnimator: Animator? = null
     private var mDelayController: AsyncHelper.Controller? = null
@@ -53,7 +54,7 @@ abstract class AbstractMainViewHolder(
         this.context = context
         this.provider = provider
         this.itemAnimationEnabled = itemAnimationEnabled
-        if (!keepRunningEntranceOnBind || mItemAnimator == null) {
+        if (!bindingRefreshedContent || mItemAnimator == null) {
             cancelEnterAnimation()
             mInScreen = false
             itemView.alpha = if (listAnimationEnabled) 0f else 1f
@@ -61,11 +62,11 @@ abstract class AbstractMainViewHolder(
     }
 
     internal fun bindRefreshedContent(bind: () -> Unit) {
-        keepRunningEntranceOnBind = true
+        bindingRefreshedContent = true
         try {
             bind()
         } finally {
-            keepRunningEntranceOnBind = false
+            bindingRefreshedContent = false
         }
     }
 

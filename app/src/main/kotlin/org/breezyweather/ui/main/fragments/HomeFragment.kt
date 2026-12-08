@@ -36,6 +36,8 @@ import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
@@ -138,6 +140,7 @@ class HomeFragment : MainModuleFragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         adapter = null
+        lastCurrentLocation = null
         binding.recyclerView.clearOnScrollListeners()
         scrollListener = null
     }
@@ -304,6 +307,15 @@ class HomeFragment : MainModuleFragment() {
             }
         }
 
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.refreshingOnAppOpen.collectLatest { refreshing ->
+                    if (refreshing) delay(400)
+                    adapter?.setRefreshingOnAppOpen(refreshing)
+                }
+            }
+        }
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.indicator.collect {
@@ -377,13 +389,12 @@ class HomeFragment : MainModuleFragment() {
             recyclerViewAnimator?.end()
             recyclerViewAnimator = null
             binding.switchLayout.reset()
+            scrollListener!!.postReset(binding.recyclerView)
         }
 
         if (adapter!!.itemCount == 0) {
             return
         }
-
-        scrollListener!!.postReset(binding.recyclerView)
 
         if (!updatingInPlace && !listAnimationEnabled) {
             binding.recyclerView.alpha = 0f

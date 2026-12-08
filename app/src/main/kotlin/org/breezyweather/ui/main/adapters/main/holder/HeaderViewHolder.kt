@@ -47,6 +47,9 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_header, parent, false)
 ) {
     private val timezoneText: TextView = itemView.findViewById(R.id.container_main_header_timezone)
+    private val refreshStatusIcon: View = itemView.findViewById(R.id.refreshStatusIcon)
+    private val refreshClockIcon: View = itemView.findViewById(R.id.refreshClockIcon)
+    private val refreshWeatherProgress: View = itemView.findViewById(R.id.refreshWeatherProgress)
     private val refreshTimeText: TextRelativeClock = itemView.findViewById(R.id.refreshTimeText)
     private val mTemperatureContainer: RelativeLayout = itemView.findViewById(R.id.container_main_header_temperature)
     private val mTemperature: NumberAnimTextView = itemView.findViewById(R.id.container_main_header_temperature_value)
@@ -76,12 +79,16 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
 
         val weatherBase = location.weather?.base
         weatherBase?.refreshTime?.takeIf { forecastDay == null }?.let {
+            refreshStatusIcon.visibility = View.VISIBLE
             refreshTimeText.visibility = View.VISIBLE
             refreshTimeText.maxLines = if (weatherBase.refreshIncomplete) 2 else 1
             refreshTimeText.setDate(it, weatherBase.refreshIncomplete)
         } ?: run {
+            refreshStatusIcon.visibility = View.GONE
             refreshTimeText.visibility = View.GONE
         }
+
+        setRefreshing(false)
 
         val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
         val day = forecastDay
@@ -156,6 +163,11 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
         } ?: run {
             mTemperatureRange.visibility = View.GONE
         }
+    }
+
+    internal fun setRefreshing(refreshing: Boolean) {
+        refreshClockIcon.visibility = if (refreshing) View.INVISIBLE else View.VISIBLE
+        refreshWeatherProgress.visibility = if (refreshing) View.VISIBLE else View.INVISIBLE
     }
 
     override fun getEnterAnimator(pendingAnimatorList: List<Animator>): Animator {

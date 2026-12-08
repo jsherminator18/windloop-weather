@@ -39,6 +39,7 @@ import breezyweather.domain.weather.wrappers.WeatherWrapper
 import com.google.maps.android.SphericalUtil
 import com.google.maps.android.model.LatLng
 import io.reactivex.rxjava3.core.Observable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -767,6 +768,8 @@ class RefreshHelper @Inject constructor(
                                                         }
                                                         null
                                                     }
+                                            } catch (e: CancellationException) {
+                                                throw e
                                             } catch (e: Throwable) {
                                                 e.printStackTrace()
                                                 featuresToUpdate.forEach {
@@ -1070,6 +1073,8 @@ class RefreshHelper @Inject constructor(
                 normalsUpdateTime
             ).any { it >= refreshTime }
             return WeatherResult(weather, errors, hasFreshData)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             e.printStackTrace()
             return WeatherResult(
