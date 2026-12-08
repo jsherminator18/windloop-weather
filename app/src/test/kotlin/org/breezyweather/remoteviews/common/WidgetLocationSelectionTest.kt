@@ -22,14 +22,13 @@ class WidgetLocationSelectionTest {
     }
 
     @Test
-    fun `multi city selection keeps order and rejects a fourth city`() {
-        val cities = linkedSetOf("home", "work")
-        WidgetLocations.setCitySelected(cities, "family", selected = true) shouldBe true
-        WidgetLocations.setCitySelected(cities, "travel", selected = true) shouldBe false
-        cities.toList() shouldBe listOf("home", "work", "family")
-
-        WidgetLocations.setCitySelected(cities, "home", selected = false) shouldBe true
-        WidgetLocations.setCitySelected(cities, "home", selected = true) shouldBe true
-        cities.toList() shouldBe listOf("work", "family", "home")
+    fun `selecting a city already in another slot swaps the two positions`() {
+        val slots = mutableListOf<String?>("home", "work", null)
+        WidgetLocations.selectSlot(slots, 0, "work")
+        slots shouldBe listOf("work", "home", null)
+        WidgetLocations.selectSlot(slots, 2, "home")
+        slots shouldBe listOf("work", null, "home")
+        WidgetLocations.selectSlot(slots, 0, null)
+        slots.filterNotNull() shouldBe listOf("home")
     }
 }

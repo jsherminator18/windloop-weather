@@ -47,14 +47,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.CallSuper
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatSpinner
 import androidx.core.view.doOnLayout
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -682,44 +680,37 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         names: List<String>,
         doneButton: Button,
     ) {
-        val namesById = ids.zip(names).toMap()
-        val controls = layoutInflater.inflate(R.layout.widget_config_multi_city, picker, false)
-        picker.addView(controls)
-        val button = controls.findViewById<Button>(R.id.widget_choose_cities)
-        button.isEnabled = ids.isNotEmpty()
-        val cityOrder = WidgetCityOrderAdapter(
-            controls.findViewById<RecyclerView>(R.id.widget_city_order),
-            labelFor = { id -> namesById[id] ?: getString(R.string.widget_location_removed) },
-            onOrderChanged = { updateSelectedLocations(it, doneButton) }
-        )
-        cityOrder.submitLocations(selectedLocations)
-        doneButton.isEnabled = selectedLocations.isNotEmpty() && selectedLocations.all { it in namesById }
-        button.setOnClickListener {
-            val checked = selectedLocations.filterTo(linkedSetOf()) { it in namesById }
-            val checkedItems = BooleanArray(ids.size) { ids[it] in checked }
-            val title = getString(R.string.widget_choose_up_to_locations, WidgetLocations.MAX_MULTI_CITY_LOCATIONS)
-            MaterialAlertDialogBuilder(this)
-                .setTitle(title)
-                .setMultiChoiceItems(names.toTypedArray(), checkedItems) {
-                        dialog,
-                        position,
-                        selected,
-                    ->
-                    val pickerDialog = dialog as AlertDialog
-                    if (!WidgetLocations.setCitySelected(checked, ids[position], selected)) {
-                        checkedItems[position] = false
-                        pickerDialog.listView.setItemChecked(position, false)
+        val slots = MutableList(WidgetLocations.MAX_MULTI_CITY_LOCATIONS) { selectedLocations.getOrNull(it) }
+        val unspecified = names.size
+        val removed = unspecified + 1
+        val labels = names.toMutableList()
+        labels.add(getString(R.string.widget_location_none))
+        if (slots.any { it != null && it !in ids }) labels.add(getString(R.string.widget_location_removed))
+        val spinners = mutableListOf<AppCompatSpinner>()
+
+        fun selectionFor(id: String?) = if (id == null) unspecified else ids.indexOf(id).takeIf { it >= 0 } ?: removed
+
+        doneButton.isEnabled = selectedLocations.isNotEmpty() && selectedLocations.all { it in ids }
+        slots.forEachIndexed { index, id ->
+            val row = layoutInflater.inflate(R.layout.widget_config_dropdown, picker, false)
+            picker.addView(row)
+            spinners += bindDropdown(
+                row,
+                getString(R.string.widget_location_slot, index + 1),
+                labels,
+                selectionFor(id),
+                isSelectable = { it in ids.indices || it == unspecified }
+            ) { position ->
+                val chosenId = ids.getOrNull(position)
+                if (slots[index] != chosenId) {
+                    WidgetLocations.selectSlot(slots, index, chosenId)
+                    spinners.forEachIndexed { slotIndex, spinner ->
+                        val selection = selectionFor(slots[slotIndex])
+                        if (spinner.selectedItemPosition != selection) spinner.setSelection(selection, false)
                     }
-                    pickerDialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = checked.isNotEmpty()
+                    updateSelectedLocations(slots.filterNotNull(), doneButton)
                 }
-                .setPositiveButton(R.string.action_done) { _, _ ->
-                    val locations = checked.toList()
-                    cityOrder.submitLocations(locations)
-                    updateSelectedLocations(locations, doneButton)
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-                .getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = checked.isNotEmpty()
+            }.apply { isEnabled = ids.isNotEmpty() }
         }
     }
 

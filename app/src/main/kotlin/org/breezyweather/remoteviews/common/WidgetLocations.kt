@@ -93,15 +93,12 @@ object WidgetLocations {
         return listOfNotNull(location?.formattedId)
     }
 
-    internal fun setCitySelected(cities: MutableSet<String>, id: String, selected: Boolean): Boolean {
-        if (!selected) {
-            cities.remove(id)
-            return true
+    internal fun selectSlot(slots: MutableList<String?>, index: Int, locationId: String?) {
+        if (locationId != null) {
+            val previousIndex = slots.indexOf(locationId)
+            if (previousIndex >= 0 && previousIndex != index) slots[previousIndex] = slots[index]
         }
-        if (id in cities) return true
-        if (cities.size >= MAX_MULTI_CITY_LOCATIONS) return false
-        cities.add(id)
-        return true
+        slots[index] = locationId
     }
 
     fun preserveExisting(context: Context, locations: List<Location>) {

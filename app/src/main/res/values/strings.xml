@@ -611,10 +611,8 @@
     <!-- Widgets -->
     <string name="widget_choose_location">Choose a location</string>
     <string name="widget_location_removed">Location removed</string>
-    <string name="widget_choose_cities">Choose locations</string>
-    <string name="widget_move_city_up">Move location up</string>
-    <string name="widget_move_city_down">Move location down</string>
-    <string name="widget_choose_up_to_locations">Choose up to %d locations</string>
+    <string name="widget_location_none">No location</string>
+    <string name="widget_location_slot">Location %d</string>
     <string name="widget_setup_error">Couldn’t update the widget. Try again.</string>
     <string name="widget_clock_day_vertical">Clock + Daily (Vertical style)</string>
     <string name="widget_trend_hourly">Hourly trend</string>
