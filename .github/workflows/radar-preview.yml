@@ -18,6 +18,7 @@ jobs:
       channel: ${{ steps.channel.outputs.channel }}
       app_label: ${{ steps.package.outputs.app_label }}
       version_name: ${{ steps.package.outputs.version_name }}
+      cache_hit_percent: ${{ steps.package.outputs.cache_hit_percent }}
     steps:
       - name: Check out the source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,7 +93,23 @@ jobs:
             format('{0}/{1}/issues', github.server_url, github.repository) || '' }}
           WINDLOOP_KEYSTORE_BASE64: ${{ github.event_name == 'push' && github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_BASE64 || '' }}
           WINDLOOP_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_PASSWORD || '' }}
-        run: bash scripts/package-radar-preview.sh
+        shell: bash
+        run: |
+          build_log=$(mktemp)
+          bash scripts/package-radar-preview.sh | tee "$build_log"
+          awk '
+            /^[0-9]+ actionable tasks?:/ {
+              total = $1
+              hits = 0
+              for (i = 3; i + 2 <= NF; i++)
+                if ($(i + 1) == "from" && $(i + 2) == "cache")
+                  hits = $i
+            }
+            END {
+              if (total > 0)
+                printf "cache_hit_percent=%d\n", 100 * hits / total
+            }
+          ' "$build_log" >> "$GITHUB_OUTPUT"
 
       - name: Upload universal APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -141,6 +158,89 @@ jobs:
               except (URLError, ConnectionError, TimeoutError) as error:
                   print(f"::warning::{provider} live check could not connect ({type(error).__name__}).")
           PY
+
+  refresh-gradle-cache:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'jsherminator18/windloop-weather'
+    needs: build
+    runs-on: ubuntu-26.04
+    continue-on-error: true
+    permissions:
+      actions: write
+      contents: read
+    concurrency:
+      group: windloop-check-shared-gradle-cache
+      cancel-in-progress: false
+    steps:
+      - name: Read the shared cache and decide whether to inspect beta
+        id: cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HIT_PERCENT: ${{ needs.build.outputs.cache_hit_percent }}
+        shell: bash
+        run: |
+          cache_keys=$(gh api --method GET --paginate "repos/$GITHUB_REPOSITORY/actions/caches" \
+            -f ref=refs/heads/main -f 'key=gradle-home-v1|Linux-X64|build[' \
+            -f sort=created_at -f direction=desc -f per_page=100 \
+            --jq '.actions_caches[].key | select(contains("]-warm-"))')
+          latest_key=${cache_keys%%$'\n'*}
+          if [[ -z "$latest_key" ]]; then
+            echo "The shared Gradle cache is missing."
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$HIT_PERCENT" =~ ^[0-9]+$ ]] && (( HIT_PERCENT < 25 )); then
+            echo "Gradle reused $HIT_PERCENT% of tasks. Checking beta build inputs."
+            echo "warm_source=${latest_key##*-}" >> "$GITHUB_OUTPUT"
+          else
+            echo "Keeping the shared Gradle cache (task reuse: ${HIT_PERCENT:-unknown}%)."
+          fi
+
+      - name: Check out beta build inputs
+        if: steps.cache.outputs.warm_source != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/beta
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Check for changed Gradle or Android build inputs
+        id: inputs
+        if: steps.cache.outputs.warm_source != ''
+        env:
+          WARM_SOURCE: ${{ steps.cache.outputs.warm_source }}
+        shell: bash
+        run: |
+          if [[ ! "$WARM_SOURCE" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::warning::Could not identify which beta commit warmed the cache."
+            exit 0
+          fi
+          if ! git cat-file -e "$WARM_SOURCE^{commit}" 2>/dev/null; then
+            echo "The cache source is no longer in beta's history."
+          elif git diff --quiet "$WARM_SOURCE" HEAD -- \
+            ':(glob)**/*.gradle' ':(glob)**/*.gradle.kts' \
+            ':(glob)**/gradle.properties' ':(glob)**/gradle.lockfile' \
+            gradle gradlew gradlew.bat buildSrc build-logic .github/.java-version scripts/codex-android.sh; then
+            echo "Beta's Gradle and Android build inputs are unchanged."
+            exit 0
+          elif [[ $? != 1 ]]; then
+            echo "::warning::Could not compare beta build inputs."
+            exit 1
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Start cache warming on main
+        if: steps.cache.outputs.missing == 'true' || steps.inputs.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          active=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow radar-preview.yml \
+            --branch main --event workflow_dispatch --limit 20 --json status,displayTitle \
+            --jq 'any(.[]; .status != "completed" and .displayTitle == "Warm Windloop Gradle cache")')
+          if [[ "$active" == true ]]; then
+            echo "A cache warm-up is already active on main."
+            exit 0
+          fi
+          gh workflow run radar-preview.yml --repo "$GITHUB_REPOSITORY" --ref main -f warm_gradle_cache=true
 
   publish:
     if: github.event_name == 'push' && github.ref_type == 'tag'
