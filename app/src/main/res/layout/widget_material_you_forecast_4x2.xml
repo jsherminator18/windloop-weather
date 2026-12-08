@@ -130,7 +130,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:baselineAligned="false"
-            android:gravity="center_vertical"
+            android:gravity="top"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -142,9 +142,10 @@
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hour_1"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:gravity="center_horizontal"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="@string/widget_ellipsis"
@@ -162,10 +163,11 @@
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hourlyTemperature_1"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:fontFamily="sans-serif-medium"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:gravity="center_horizontal"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="@string/widget_ellipsis"
@@ -184,9 +186,10 @@
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hour_2"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:gravity="center_horizontal"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="@string/widget_ellipsis"
@@ -204,10 +207,11 @@
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hourlyTemperature_2"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:fontFamily="sans-serif-medium"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:gravity="center_horizontal"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="@string/widget_ellipsis"
@@ -226,9 +230,10 @@
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hour_3"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:gravity="center_horizontal"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="@string/widget_ellipsis"
@@ -246,10 +251,11 @@
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hourlyTemperature_3"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:fontFamily="sans-serif-medium"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:gravity="center_horizontal"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="@string/widget_ellipsis"
@@ -268,9 +274,10 @@
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hour_4"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:gravity="center_horizontal"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="@string/widget_ellipsis"
@@ -288,10 +295,11 @@
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hourlyTemperature_4"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:fontFamily="sans-serif-medium"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:gravity="center_horizontal"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="@string/widget_ellipsis"
@@ -310,9 +318,10 @@
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hour_5"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:gravity="center_horizontal"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="@string/widget_ellipsis"
@@ -330,10 +339,11 @@
 
                 <TextView
                     android:id="@+id/widget_material_you_forecast_hourlyTemperature_5"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:fontFamily="sans-serif-medium"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:gravity="center_horizontal"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="@string/widget_ellipsis"
