@@ -97,13 +97,13 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     protected var mWallpaper: ImageView? = null
     protected var mWidgetContainer: FrameLayout? = null
     protected var mScrollView: NestedScrollView? = null
-    protected var mCardStyleContainer: RelativeLayout? = null
+    protected var mCardStyleContainer: View? = null
     protected var mCardAlphaContainer: RelativeLayout? = null
     protected var mHideSubtitleContainer: RelativeLayout? = null
     protected var mHideSubtitleTitle: TextView? = null
-    protected var mSubtitleDataContainer: RelativeLayout? = null
-    protected var mTextColorContainer: RelativeLayout? = null
-    protected var mClockFontContainer: RelativeLayout? = null
+    protected var mSubtitleDataContainer: View? = null
+    protected var mTextColorContainer: View? = null
+    protected var mClockFontContainer: View? = null
     protected var mHideAlternateCalendarContainer: RelativeLayout? = null
     protected var mAlignEndContainer: RelativeLayout? = null
     private var mBottomSheetBehavior: BottomSheetBehavior<*>? = null
@@ -382,7 +382,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             }
         }
 
-        mCardStyleContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_showCardContainer).apply {
+        mCardStyleContainer = findViewById<View>(R.id.activity_widget_config_showCardContainer).apply {
             visibility = View.GONE
             bindDropdown(
                 this,
@@ -428,34 +428,57 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             isChecked = hideSubtitle
         }
 
-        mSubtitleDataContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_subtitleDataContainer).apply {
+        mSubtitleDataContainer = findViewById<View>(R.id.activity_widget_config_subtitleDataContainer).apply {
             visibility = View.GONE
-        }
-        findViewById<AppCompatSpinner>(R.id.activity_widget_config_subtitleDataSpinner).also {
-            it.onItemSelectedListener = SubtitleDataSpinnerSelectedListener()
-            it.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, subtitleData)
-            it.setSelection(
-                indexValue(subtitleDataValues, if (isCustomSubtitle) "custom" else subtitleDataValueNow),
-                true
-            )
+            bindDropdown(
+                this,
+                getString(R.string.widget_label_subtitle_data),
+                subtitleData.toList(),
+                indexValue(subtitleDataValues, if (isCustomSubtitle) "custom" else subtitleDataValueNow)
+            ) { index ->
+                val selected = subtitleDataValues[index]
+                setBottomSheetState(selected == "custom")
+                if (subtitleDataValueNow != selected) {
+                    subtitleDataValueNow = if (selected == "custom") {
+                        mSubtitleEditText?.text?.toString().orEmpty()
+                    } else {
+                        selected
+                    }
+                    updateHostView()
+                }
+            }
         }
 
-        mTextColorContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_blackTextContainer).apply {
+        mTextColorContainer = findViewById<View>(R.id.activity_widget_config_blackTextContainer).apply {
             visibility = View.GONE
-        }
-        findViewById<AppCompatSpinner>(R.id.activity_widget_config_blackTextSpinner).also {
-            it.onItemSelectedListener = TextColorSpinnerSelectedListener()
-            it.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, textColors)
-            it.setSelection(indexValue(textColorValues, textColorValueNow), true)
+            bindDropdown(
+                this,
+                getString(R.string.widget_label_text_color),
+                textColors.toList(),
+                indexValue(textColorValues, textColorValueNow)
+            ) { index ->
+                val selected = textColorValues[index]
+                if (textColorValueNow != selected) {
+                    textColorValueNow = selected
+                    if (selected != "auto" || checkPermissions(1)) updateHostView()
+                }
+            }
         }
 
-        mClockFontContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_clockFontContainer).apply {
+        mClockFontContainer = findViewById<View>(R.id.activity_widget_config_clockFontContainer).apply {
             visibility = View.GONE
-        }
-        findViewById<AppCompatSpinner>(R.id.activity_widget_config_clockFontSpinner).also {
-            it.onItemSelectedListener = ClockFontSpinnerSelectedListener()
-            it.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, clockFonts)
-            it.setSelection(indexValue(clockFontValues, clockFontValueNow), true)
+            bindDropdown(
+                this,
+                getString(R.string.widget_label_clock_font),
+                clockFonts.toList(),
+                indexValue(clockFontValues, clockFontValueNow)
+            ) { index ->
+                val selected = clockFontValues[index]
+                if (clockFontValueNow != selected) {
+                    clockFontValueNow = selected
+                    updateHostView()
+                }
+            }
         }
 
         mHideAlternateCalendarContainer =
@@ -951,59 +974,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         override fun onCheckedChanged(buttonView: CompoundButton, isChecked: Boolean) {
             alignEnd = isChecked
             updateHostView()
-        }
-    }
-
-    // on item selected listener.
-    private inner class SubtitleDataSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
-            setBottomSheetState(subtitleDataValues[i] == "custom")
-            if (subtitleDataValueNow != subtitleDataValues[i]) {
-                subtitleDataValueNow = if (subtitleDataValues[i] == "custom") {
-                    val editable = mSubtitleEditText!!.text
-                    editable?.toString() ?: ""
-                } else {
-                    subtitleDataValues[i]
-                }
-                updateHostView()
-            }
-        }
-
-        override fun onNothingSelected(adapterView: AdapterView<*>?) {
-            // do nothing.
-        }
-    }
-
-    private inner class TextColorSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
-            if (textColorValueNow != textColorValues[i]) {
-                textColorValueNow = textColorValues[i]
-                if (textColorValueNow != "auto") {
-                    updateHostView()
-                    return
-                }
-                val hasPermission = checkPermissions(1)
-                if (hasPermission) {
-                    updateHostView()
-                }
-            }
-        }
-
-        override fun onNothingSelected(adapterView: AdapterView<*>?) {
-            // do nothing.
-        }
-    }
-
-    private inner class ClockFontSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
-            if (clockFontValueNow != clockFontValues[i]) {
-                clockFontValueNow = clockFontValues[i]
-                updateHostView()
-            }
-        }
-
-        override fun onNothingSelected(adapterView: AdapterView<*>?) {
-            // do nothing.
         }
     }
 }
