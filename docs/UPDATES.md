@@ -1,6 +1,6 @@
-## Weather update process
+# Weather updates in Windloop Weather
 
-*Latest update of this document: 2025-08-15 (v6.0.5-alpha)*
+This page covers weather data refreshes. Manage new app versions in **Settings → App updates**. [Install and update guide](../INSTALL.md)
 
 1. If the location refreshed is current location, the first thing done is refresh the current longitude and latitude from your location source.
     - If it fails, it will fallback to latest known longitude and latitude, and continue to the next step.
@@ -33,7 +33,7 @@ Android is in charge of executing that work more or less at your selected refres
 At your selected refresh rate, this is what happens:
 - The weather for the first location is refreshed
 - The weather for secondary locations are:
-  - not refreshed if you don’t use multi cities widget or notification-widget, or data sharing feature (they will, however, be automatically refreshed if outdated as soon as you try to access them in the app)
+  - not refreshed if you don’t use multi cities widget or notification-widget, or data sharing feature (opening an outdated location can trigger a refresh in the app)
   - otherwise, refreshed once a day at most to avoid battery/bandwidth consumption in the background from less-used locations
   - a maximum of 3 (widget), 4 (notification-widget) or 5 (data sharing) locations are refreshed in the background. If you use more, later locations are assumed to be less used, and they will be refreshed once you open them instead
 
@@ -77,7 +77,7 @@ When weather for the location is done refreshing manually, the following tasks a
 
 ## Caching
 
-Breezy Weather has another caching layer on top of existing caching mechanisms (HTTP headers).
+Windloop caches weather data in addition to following the provider’s HTTP cache headers.
 
 Basically, depending on the features requested and your latest time of refresh, the same previous weather data may be restored.
 

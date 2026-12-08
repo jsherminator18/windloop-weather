@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement to Windloop Weather.
+labels: Idea, Needs review
+body:
+  - type: textarea
+    id: feature-description
+    attributes:
+      label: Describe your idea
+      description: Explain what you want to do in Windloop and how the app could help.
+    validations:
+      required: true
+
+  - type: textarea
+    id: other-details
+    attributes:
+      label: Additional details
+      description: Include related issues, examples, or screenshots if helpful.

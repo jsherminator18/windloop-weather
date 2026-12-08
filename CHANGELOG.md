@@ -1,10 +1,18 @@
-# Old changelogs
+# Windloop Weather release history
+
+- **6.2.6** enables in-app update installation for signed Stable builds. [Windloop Weather 6.2.6](https://github.com/jsherminator18/windloop-weather/releases/tag/windloop-v60248)
+- **6.2.5** redesigns the five Android widgets, adds per-widget location selection, and refreshes cached weather quietly when you open the app. [Windloop Weather 6.2.5](https://github.com/jsherminator18/windloop-weather/releases/tag/windloop-v60247)
+- **6.2.4** brings precipitation chance trends, wind direction arrows, refined Daily Forecast swipes, and in-app weather refresh error details to Stable. [Windloop Weather 6.2.4](https://github.com/jsherminator18/windloop-weather/releases/tag/windloop-v60212)
+
+The following entries document the upstream Breezy Weather changes inherited by the fork.
+
+## Earlier upstream changelogs
 
 - [Changelog for v5.x](docs/CHANGELOG_5.x.md)
 - [Changelog for v4.x](docs/CHANGELOG_4.x.md)
 
 
-# Version 6.2.3 (not yet released)
+# Breezy Weather 6.2.3 development notes
 
 **Improvements and fixes**
 - Main screen settings - You can now reset blocks, daily trends, hourly trends to default order

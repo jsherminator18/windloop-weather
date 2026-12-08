@@ -2,13 +2,13 @@
 
 Windloop Weather is a personal Android fork of [Breezy Weather](https://github.com/breezy-weather/breezy-weather). The integrated radar builds on the full-screen map from [upstream pull request #2928](https://github.com/breezy-weather/breezy-weather/pull/2928).
 
-- [Install the Standard beta APK](../INSTALL.md)
+- [Install Windloop Weather or Windloop Weather Beta](../INSTALL.md)
 - [Use the Radar card and expanded map](RADAR.md)
-- [Configure weather providers that need API keys](../HELP.md#weather-sources-in-the-beta)
+- [Configure weather providers that need API keys](../HELP.md#weather-sources-and-api-keys)
 
 ## Build and check the beta
 
-In Codex Cloud, use a checkout of the [`beta` branch](https://github.com/jsherminator18/windloop-weather/tree/beta). Run these commands from the checkout root.
+Use a checkout of the [`beta` branch](https://github.com/jsherminator18/windloop-weather/tree/beta) for development and run these commands from the repository root.
 
 - `bash scripts/codex-android.sh --setup-only` provisions the pinned Java and Android SDK toolchain and checks Gradle availability. Dependencies and toolchain downloads require network access on a fresh environment.
 - `bash scripts/check-radar-preview.sh` checks formatting and shell script syntax, parses the workflow YAML when PyYAML is available, and compiles Kotlin for Standard and Freenet.
@@ -20,7 +20,7 @@ To build a development APK on GitHub, open **Actions â†’ Windloop Weather APK â†
 
 ## Configure your fork
 
-- Fork builds use Breezy's generic **No Name Weather** name and icon. To customize them, set `brand_name` and the launcher icons in `app/src/res_fork`. Set `app.application_id.stable` and `app.application_id.beta` in `gradle.properties` to two distinct Android package IDs you control before publishing.
+- Local builds and builds in downstream forks use the generic **No Name Weather** name and icon by default. To customize them, set `brand_name` and the launcher icons in `app/src/res_fork`. Set `app.application_id.stable` and `app.application_id.beta` in `gradle.properties` to two distinct Android package IDs you control before publishing.
 - The workflow uses the repository it runs in for the source page, release page, and in-app update checks. Tagged builds check their own release channel. Local builds and manual workflow builds leave automatic app update checks disabled.
 - Set `app.source_code_link`, `app.releases_link`, `app.install_instructions_link`, or `app.privacy_policy_link` in `gradle.properties` to override the links shown in the app. By default, the workflow links to the source branch, GitHub Releases, this guide, and `PRIVACY.md` in your fork. For local builds, add the links you need in `gradle.properties`.
 - Add your own signing secrets to your fork before publishing a tagged APK. The workflow uses the app's configured name in the release title.
