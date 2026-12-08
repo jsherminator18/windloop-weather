@@ -107,10 +107,10 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
                 views.setViewVisibility(R.id.widget_compact_current_icon_container, View.GONE)
             }
 
-            views.setCenteredWidgetTemperature(
-                R.id.widget_compact_current_temperature,
-                current?.temperature?.temperature?.format() ?: context.getString(R.string.widget_ellipsis)
-            )
+            val currentTemperature = current?.temperature?.temperature?.format()
+                ?: context.getString(R.string.widget_ellipsis)
+            views.setTextViewText(R.id.widget_compact_current_temperature, currentTemperature)
+            views.setContentDescription(R.id.widget_compact_current_temperature, currentTemperature)
             val high = today?.day?.temperature?.temperature?.format()
             val low = today?.night?.temperature?.temperature?.format()
             views.setTextViewText(R.id.widget_compact_current_high, high)
