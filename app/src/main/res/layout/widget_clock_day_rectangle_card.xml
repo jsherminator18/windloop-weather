@@ -202,7 +202,7 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="@string/widget_refreshing"
-            tools:text="Lincoln 9:00 AM" />
+            tools:text="Paris 9:00 AM" />
 
     </LinearLayout>
 

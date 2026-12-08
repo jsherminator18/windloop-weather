@@ -35,7 +35,7 @@
                 android:text="@string/widget_ellipsis"
                 android:textColor="?android:attr/textColorPrimary"
                 android:textSize="12sp"
-                tools:text="Lincoln" />
+                tools:text="Paris" />
 
             <TextView
                 android:id="@+id/widget_material_you_forecast_currentTemperature"
