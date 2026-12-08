@@ -19,11 +19,12 @@ Open the APK on your Android device to install it. Stable, Beta, and official Br
 
 ## What Windloop adds
 
-- **Radar on the main weather screen.** Play or pause the loop, scrub recent precipitation, or tap the map to expand it. The card centers on your selected location and shows the closest available Nowcast frame or the latest observation. You can move or hide the card in homepage settings. [Radar guide](docs/RADAR.md)
-- **Full-screen radar and weather maps.** Native LibreWXR radar works without an API key. The expanded map also offers Windy, Blitzortung, and WunderMap. [Radar data and attribution](docs/radar-preview.md#data-and-attribution)
-- **Daily and hourly forecast refinements.** Forecast cards show precipitation chance trends and wind direction arrows. Swipe between days in **Daily Forecast** to see weather tiles and backgrounds for the selected day.
-- **Five redesigned home-screen widgets.** Choose from current weather, forecast, trends, clock with daily weather, and multi-city. Pick locations for individual widgets and choose a Material You or transparent background. Widgets require Android 9 or later.
-- **Weather sources for each location.** Set weather source defaults app-wide and override them for individual locations. Sources that require a personal API key are marked in **Settings → Weather sources**. Check **More → Data sources** on the main weather screen for attribution. [Weather source help](HELP.md#weather-sources-and-api-keys)
+- **A radar loop right on the forecast screen.** Play or scrub through recent precipitation and see a short-term nowcast where available. The radar follows the selected location, and the same color settings carry over when you open the full-screen map. [Radar guide](docs/RADAR.md)
+- **More detail in the forecast.** Swipe between days to see each day’s weather cards and sky background. Scroll across hourly charts to see how conditions change, with rain-chance trends and wind direction shown on the forecast cards.
+- **Distinct animated skies.** Mostly sunny, overcast, fog, and haze each have their own scene. With the gravity sensor setting enabled, the sky layers move as you tilt your phone.
+- **Widgets with their own locations.** Show home on one widget and work on another. Reorder cities in **Multi city**, switch **Trends** between hourly and daily views, or resize **Forecast** to show more detail. [Widget setup](HELP.md#widgets)
+- **Weather sources that adapt to where you are.** Set your preferred providers once. Windloop can use another provider when a preference lacks coverage, and you can choose a specific provider for any location. [Location settings](HELP.md#locations)
+- **Quiet weather refreshes.** Windloop keeps the last forecast on screen while it updates older data when you open the app. If a background refresh fails, tap its notification for details. [Weather updates](HELP.md#weather-updates)
 
 ## Support and development
 
