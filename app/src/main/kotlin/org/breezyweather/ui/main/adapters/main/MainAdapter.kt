@@ -359,31 +359,39 @@ class MainAdapter(
     }
 
     override fun onViewDetachedFromWindow(holder: AbstractMainViewHolder) {
-        holder.cancelEnterAnimation()
+        holder.leaveViewport()
     }
 
     override fun getItemCount() = mViewTypeList.size
 
     override fun getItemViewType(position: Int) = mViewTypeList[position]
 
-    fun onScroll() {
+    fun onScroll(scrolledVertically: Boolean = false) {
         val host = mHost ?: return
         for (index in 0 until host.childCount) {
             val holder = host.getChildViewHolder(host.getChildAt(index)) as? AbstractMainViewHolder ?: continue
-            checkEnterScreen(host, holder)
+            checkEnterScreen(host, holder, scrolledVertically)
         }
     }
 
-    private fun checkEnterScreen(host: RecyclerView, holder: AbstractMainViewHolder) {
+    private fun checkEnterScreen(
+        host: RecyclerView,
+        holder: AbstractMainViewHolder,
+        scrolledVertically: Boolean = false,
+    ) {
         val position = holder.bindingAdapterPosition
         if (holder.bindingAdapter !== this || position !in mViewTypeList.indices) return
         val viewType = getItemViewType(position)
         val flinging = host.scrollState == RecyclerView.SCROLL_STATE_SETTLING
+        val hasEntered = viewType in enteredViewTypes
         if (holder.checkEnterScreen(
                 host,
                 mPendingAnimatorList,
-                mListAnimationEnabled && viewType !in enteredViewTypes,
-                flinging
+                listAnimationEnabled = mListAnimationEnabled && !hasEntered,
+                flinging = flinging,
+                fadeOnReturn = mListAnimationEnabled && hasEntered && scrolledVertically &&
+                    host.scrollState != RecyclerView.SCROLL_STATE_IDLE &&
+                    getCardDisplay(viewType) != null
             )
         ) {
             enteredViewTypes.add(viewType)

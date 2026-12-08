@@ -552,7 +552,7 @@ class HomeFragment : MainModuleFragment() {
         override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
             mScrollY = recyclerView.computeVerticalScrollOffset()
             weatherView.onScroll(mScrollY)
-            adapter?.onScroll()
+            adapter?.onScroll(scrolledVertically = dy != 0)
         }
     }
 

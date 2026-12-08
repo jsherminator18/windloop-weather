@@ -40,6 +40,7 @@ abstract class AbstractMainViewHolder(
     protected var bindingRefreshedContent = false
         private set
     private var mInScreen = false
+    private var inViewport = false
     private var mItemAnimator: Animator? = null
     private var mDelayController: AsyncHelper.Controller? = null
 
@@ -58,6 +59,9 @@ abstract class AbstractMainViewHolder(
             cancelEnterAnimation()
             mInScreen = false
             itemView.alpha = if (listAnimationEnabled) 0f else 1f
+        } else if (mDelayController == null) {
+            // Refresh the card contents while its existing fade finishes.
+            mInScreen = false
         }
     }
 
@@ -78,26 +82,38 @@ abstract class AbstractMainViewHolder(
         pendingAnimatorList: MutableList<Animator>,
         listAnimationEnabled: Boolean,
         flinging: Boolean,
+        fadeOnReturn: Boolean,
     ): Boolean {
         if (!itemView.isLaidOut || top >= host.height || itemView.bottom <= 0) {
+            leaveViewport()
             return false
         }
-        if (!mInScreen) {
+        val justBecameVisible = !inViewport
+        inViewport = true
+        val enteredContent = !mInScreen
+        if (enteredContent) {
             mInScreen = true
             if (listAnimationEnabled) {
                 executeEnterAnimator(pendingAnimatorList, flinging)
             } else {
                 onEnterScreen()
             }
-            return true
         }
-        return false
+        if (justBecameVisible && fadeOnReturn && mItemAnimator == null) {
+            executeEnterAnimator(pendingAnimatorList, flinging, returning = true)
+        }
+        return enteredContent
     }
 
-    private fun executeEnterAnimator(pendingAnimatorList: MutableList<Animator>, flinging: Boolean) {
-        itemView.alpha = 0f
-        val animator = if (flinging) {
-            ObjectAnimator.ofFloat(itemView, View.ALPHA, 0f, 1f).setDuration(160)
+    private fun executeEnterAnimator(
+        pendingAnimatorList: MutableList<Animator>,
+        flinging: Boolean,
+        returning: Boolean = false,
+    ) {
+        val startingAlpha = if (returning) 0.55f else 0f
+        itemView.alpha = startingAlpha
+        val animator = if (flinging || returning) {
+            ObjectAnimator.ofFloat(itemView, View.ALPHA, startingAlpha, 1f).setDuration(160)
         } else {
             getEnterAnimator(pendingAnimatorList)
         }
@@ -114,14 +130,16 @@ abstract class AbstractMainViewHolder(
                 }
             }
         })
-        pendingAnimatorList.add(animator)
-        mDelayController = AsyncHelper.delayRunOnUI({
-            if (mItemAnimator === animator) {
-                mDelayController = null
-                pendingAnimatorList.remove(animator)
-                onEnterScreen()
-            }
-        }, animator.startDelay)
+        if (!returning) {
+            pendingAnimatorList.add(animator)
+            mDelayController = AsyncHelper.delayRunOnUI({
+                if (mItemAnimator === animator) {
+                    mDelayController = null
+                    pendingAnimatorList.remove(animator)
+                    onEnterScreen()
+                }
+            }, animator.startDelay)
+        }
         animator.start()
     }
 
@@ -133,6 +151,11 @@ abstract class AbstractMainViewHolder(
     open fun onEnterScreen() {
         // Tile contents can start animating while the surrounding card is still fading in.
         if (mItemAnimator == null) itemView.alpha = 1f
+    }
+
+    internal fun leaveViewport() {
+        inViewport = false
+        cancelEnterAnimation()
     }
 
     internal fun cancelEnterAnimation() {
@@ -152,6 +175,6 @@ abstract class AbstractMainViewHolder(
     }
 
     open fun onRecycleView() {
-        cancelEnterAnimation()
+        leaveViewport()
     }
 }
