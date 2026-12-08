@@ -6,7 +6,7 @@
 <h1 align="center">Windloop Weather</h1>
 
 <p align="center">
-  Windloop Weather is an open-source Android weather app based on <a href="https://github.com/breezy-weather/breezy-weather">Breezy Weather</a>, featuring integrated animated radar, redesigned forecasts, adaptive home screen widgets, and a refined weather experience.
+  Windloop Weather is an open-source Android weather app based on <a href="https://github.com/breezy-weather/breezy-weather">Breezy Weather</a>, featuring integrated looping radar, redesigned forecasts, adaptive home screen widgets, and a refined weather experience.
 </p>
 
 ## Download
