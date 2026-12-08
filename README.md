@@ -8,6 +8,9 @@
 
 Windloop Weather builds on [Breezy Weather](https://github.com/breezy-weather/breezy-weather), with a radar loop on the main weather screen and changes to forecasts, widgets, and weather source selection.
 
+> [!NOTE]
+> Windloop supports your freedom to install Android apps from sources you choose. Learn how Android’s developer verification requirements affect independent app distribution. [Keep Android Open](https://keepandroidopen.org/)
+
 ## Download
 
 | Channel | APK | Where to get it |
