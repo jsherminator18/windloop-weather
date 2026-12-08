@@ -1,8 +1,12 @@
-<img src="docs/windloop-logo.webp" width="112" height="112" alt="Windloop Weather logo">
+<p align="center">
+  <img src="docs/windloop-logo.webp" width="112" height="112" alt="Windloop Weather logo">
+</p>
 
-# Windloop Weather
+<h1 align="center">Windloop Weather</h1>
 
-Windloop Weather is a [Breezy Weather](https://github.com/breezy-weather/breezy-weather) fork for Android with looping radar an.
+<p align="center">
+  Windloop Weather is a <a href="https://github.com/breezy-weather/breezy-weather">Breezy Weather</a> fork for Android with looping radar animations.
+</p>
 
 > [!NOTE]
 > Windloop supports your freedom to install Android apps from sources you choose. Learn how Android’s developer verification requirements affect independent app distribution. [Keep Android Open](https://keepandroidopen.org/)
