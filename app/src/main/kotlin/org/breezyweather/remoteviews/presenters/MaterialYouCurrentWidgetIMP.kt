@@ -125,6 +125,10 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
             )
             views.setViewVisibility(R.id.widget_compact_current_high, if (high == null) View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.widget_compact_current_low, if (low == null) View.GONE else View.VISIBLE)
+            views.setViewVisibility(
+                R.id.widget_compact_current_range_gap,
+                if (high != null && low != null) View.VISIBLE else View.GONE
+            )
             views.setOnClickPendingIntent(
                 R.id.widget_compact_current,
                 getWeatherPendingIntent(
