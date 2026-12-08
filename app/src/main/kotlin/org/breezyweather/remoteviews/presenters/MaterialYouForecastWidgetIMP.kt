@@ -17,11 +17,19 @@
 package org.breezyweather.remoteviews.presenters
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.drawable.Drawable
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.LayoutRes
+import androidx.core.graphics.createBitmap
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.reference.WeatherCode
 import org.breezyweather.R
+import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.extensions.getHour
 import org.breezyweather.common.options.NotificationTextColor
@@ -37,6 +45,7 @@ import org.breezyweather.remoteviews.presenters.AbstractRemoteViewsPresenter.Wid
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
+import kotlin.math.roundToInt
 
 @LayoutRes
 internal fun forecastLayout(size: WidgetSize): Int {
@@ -60,7 +69,10 @@ internal fun buildMaterialYouForecastRemoteViews(
     size: WidgetSize,
     appearance: WidgetAppearance,
 ): RemoteViews {
-    val views = RemoteViews(context.packageName, forecastLayout(size))
+    val layout = forecastLayout(size)
+    val views = RemoteViews(context.packageName, layout)
+    val showDaily = layout == R.layout.widget_material_you_forecast_4x3
+    val showHourly = showDaily || layout == R.layout.widget_material_you_forecast_4x2
 
     val dayTime = location?.isDaylight ?: true
     val color = WidgetColor(context, appearance.background, appearance.textColor, dayTime)
@@ -80,6 +92,11 @@ internal fun buildMaterialYouForecastRemoteViews(
 
     val provider = ResourcesProviderFactory.newInstance
     val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
+    val icons = mutableMapOf<Pair<WeatherCode, Boolean>, Bitmap>()
+
+    fun forecastIcon(code: WeatherCode, daytime: Boolean) = icons.getOrPut(code to daytime) {
+        provider.getWeatherIcon(code, daytime).toCenteredForecastIcon(context.dpToPx(24f).roundToInt().coerceAtLeast(1))
+    }
 
     views.setTextViewText(
         R.id.widget_material_you_forecast_city,
@@ -164,25 +181,18 @@ internal fun buildMaterialYouForecastRemoteViews(
         )
     )
     hourlyIds.forEachIndexed { i, hourlyId ->
+        if (!showHourly) return@forEachIndexed
+        val hour = weather.nextHourlyForecast.getOrNull(i)
         color.applyTextColor(views, hourlyId[0], secondary = true)
         color.applyTextColor(views, hourlyId[2])
-        views.setTextViewText(hourlyId[0], weather.nextHourlyForecast.getOrNull(i)?.date?.getHour(location, context))
-        weather.nextHourlyForecast.getOrNull(i)?.weatherCode?.let {
+        views.setTextViewText(hourlyId[0], hour?.date?.getHour(location, context))
+        hour?.weatherCode?.let {
             views.setViewVisibility(hourlyId[1], View.VISIBLE)
-            views.setImageViewUri(
-                hourlyId[1],
-                ResourceHelper.getWidgetNotificationIconUri(
-                    provider,
-                    it,
-                    weather.nextHourlyForecast[i].isDaylight,
-                    false,
-                    NotificationTextColor.LIGHT
-                )
-            )
+            views.setImageViewBitmap(hourlyId[1], forecastIcon(it, hour.isDaylight))
         } ?: views.setViewVisibility(hourlyId[1], View.INVISIBLE)
-        views.setTextViewText(
+        views.setCenteredWidgetTemperature(
             hourlyId[2],
-            weather.nextHourlyForecast.getOrNull(i)?.temperature?.temperature?.formatMeasure(
+            hour?.temperature?.temperature?.formatMeasure(
                 context,
                 temperatureUnit,
                 valueWidth = UnitWidth.NARROW,
@@ -226,10 +236,12 @@ internal fun buildMaterialYouForecastRemoteViews(
     )
     // Keep day columns aligned with the hourly row.
     dailyIds.forEachIndexed { i, dailyId ->
+        if (!showDaily) return@forEachIndexed
+        val day = weather.dailyForecastStartingToday.getOrNull(i)
         color.applyTextColor(views, dailyId[0], secondary = true)
         color.applyTextColor(views, dailyId[2])
         color.applyTextColor(views, dailyId[3], secondary = true)
-        weather.dailyForecastStartingToday.getOrNull(i)?.let {
+        day?.let {
             views.setTextViewText(
                 dailyId[0],
                 if (it.isToday(location)) {
@@ -239,31 +251,22 @@ internal fun buildMaterialYouForecastRemoteViews(
                 }
             )
         } ?: views.setTextViewText(dailyId[0], null)
-        weather.dailyForecastStartingToday.getOrNull(i)?.day?.weatherCode?.let {
+        day?.day?.weatherCode?.let {
             views.setViewVisibility(dailyId[1], View.VISIBLE)
-            views.setImageViewUri(
-                dailyId[1],
-                ResourceHelper.getWidgetNotificationIconUri(
-                    provider,
-                    it,
-                    dayTime = true,
-                    minimal = false,
-                    NotificationTextColor.LIGHT
-                )
-            )
+            views.setImageViewBitmap(dailyId[1], forecastIcon(it, true))
         } ?: views.setViewVisibility(dailyId[1], View.INVISIBLE)
-        views.setTextViewText(
+        views.setCenteredWidgetTemperature(
             dailyId[2],
-            weather.dailyForecastStartingToday.getOrNull(i)?.day?.temperature?.temperature?.formatMeasure(
+            day?.day?.temperature?.temperature?.formatMeasure(
                 context,
                 temperatureUnit,
                 valueWidth = UnitWidth.NARROW,
                 unitWidth = UnitWidth.NARROW
             )
         )
-        views.setTextViewText(
+        views.setCenteredWidgetTemperature(
             dailyId[3],
-            weather.dailyForecastStartingToday.getOrNull(i)?.night?.temperature?.temperature?.formatMeasure(
+            day?.night?.temperature?.temperature?.formatMeasure(
                 context,
                 temperatureUnit,
                 valueWidth = UnitWidth.NARROW,
@@ -283,4 +286,46 @@ internal fun buildMaterialYouForecastRemoteViews(
     )
 
     return views
+}
+
+private fun Drawable.toCenteredForecastIcon(size: Int): Bitmap {
+    val bitmap = createBitmap(size, size)
+    val width = intrinsicWidth.takeIf { it > 0 } ?: size
+    val height = intrinsicHeight.takeIf { it > 0 } ?: size
+    val scale = size.toFloat() / maxOf(width, height)
+    val scaledWidth = (width * scale).roundToInt()
+    val scaledHeight = (height * scale).roundToInt()
+    val left = (size - scaledWidth) / 2
+    val top = (size - scaledHeight) / 2
+    val originalBounds = copyBounds()
+    try {
+        setBounds(left, top, left + scaledWidth, top + scaledHeight)
+        draw(Canvas(bitmap))
+    } finally {
+        bounds = originalBounds
+    }
+
+    // Center the visible artwork. Crescent and cloud icons can lean inside the same image box.
+    val pixels = IntArray(size * size)
+    bitmap.getPixels(pixels, 0, size, 0, 0, size, size)
+    var totalAlpha = 0.0
+    var weightedX = 0.0
+    var firstX = size
+    var lastX = -1
+    pixels.forEachIndexed { index, pixel ->
+        val alpha = Color.alpha(pixel)
+        if (alpha != 0) {
+            val x = index % size
+            totalAlpha += alpha
+            weightedX += (x + 0.5) * alpha
+            firstX = minOf(firstX, x)
+            lastX = maxOf(lastX, x)
+        }
+    }
+    if (totalAlpha == 0.0) return bitmap
+    val shift = (size / 2.0 - weightedX / totalAlpha).roundToInt().coerceIn(-firstX, size - 1 - lastX)
+    if (shift == 0) return bitmap
+    return createBitmap(size, size).also {
+        Canvas(it).drawBitmap(bitmap, shift.toFloat(), 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+    }
 }

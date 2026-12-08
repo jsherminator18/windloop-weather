@@ -107,7 +107,7 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
                 views.setViewVisibility(R.id.widget_compact_current_icon_container, View.GONE)
             }
 
-            views.setTextViewText(
+            views.setCenteredWidgetTemperature(
                 R.id.widget_compact_current_temperature,
                 current?.temperature?.temperature?.format() ?: context.getString(R.string.widget_ellipsis)
             )
