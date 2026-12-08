@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.breezyweather.R
 import org.breezyweather.common.extensions.setSystemBarStyle
@@ -53,6 +54,7 @@ import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.insets.BWCenterAlignedTopAppBar
 import org.breezyweather.ui.radar.components.RadarTile
 import org.breezyweather.ui.radar.components.RadarWebView
+import org.breezyweather.ui.radar.components.preferredRadarPalette
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 
@@ -65,6 +67,7 @@ import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 @Composable
 internal fun RadarScreen(
     onBackPressed: () -> Unit,
+    initialLightTheme: Boolean? = null,
     radarViewModel: RadarViewModel = viewModel(),
 ) {
     val radarUiState by radarViewModel.uiState.collectAsState()
@@ -78,8 +81,14 @@ internal fun RadarScreen(
     val settings = remember(context) { SettingsManager.getInstance(context) }
     var selectedSource by remember(settings) { mutableStateOf(settings.radarSource) }
     var retryCount by remember { mutableIntStateOf(0) }
+    val radarInfo = radarUiState.wrapper?.info.orEmpty()
+    var preferredType by remember(selectedSource) { mutableStateOf<String?>(null) }
+    val selectedType = preferredType?.takeIf { it in radarInfo } ?: radarInfo.keys.firstOrNull()
+    val selectedInfo = radarInfo[selectedType]
+    val savedPalette by settings.radarPalette.collectAsStateWithLifecycle()
+    val selectedPalette = selectedInfo?.preferredRadarPalette(savedPalette)
 
-    val isLightTheme = ThemeManager.isLightTheme(context, radarUiState.location)
+    val isLightTheme = initialLightTheme ?: ThemeManager.isLightTheme(context, radarUiState.location)
 
     LaunchedEffect(activity, isLightTheme) {
         activity?.window?.setSystemBarStyle(isLightTheme)
@@ -99,10 +108,7 @@ internal fun RadarScreen(
                     actions = {
                         // TODO: Icon to switch source
 
-                        Box(
-                            modifier = Modifier
-                                .padding(16.dp)
-                        ) {
+                        Box {
                             IconButton(
                                 onClick = {
                                     expanded = !expanded
@@ -166,6 +172,10 @@ internal fun RadarScreen(
             if (radarUiState.wrapper != null) {
                 RadarTile(
                     radarUiState = radarUiState,
+                    selectedType = selectedType,
+                    onSelectType = { preferredType = it },
+                    selectedPalette = selectedPalette,
+                    onSelectPalette = settings::setRadarPalette,
                     dialogSettingsOpenState = dialogSettingsOpenState.value,
                     closeSettings = {
                         dialogSettingsOpenState.value = false

@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
@@ -28,9 +29,10 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.AttributeSet
+import android.util.Log
+import android.view.Gravity
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -42,34 +44,47 @@ import android.widget.RelativeLayout
 import android.widget.RemoteViews
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.CallSuper
 import androidx.appcompat.widget.AppCompatSpinner
+import androidx.core.view.doOnLayout
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
+import breezyweather.domain.location.model.Location
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.doOnApplyWindowInsets
+import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.getTabletListAdaptiveWidth
 import org.breezyweather.common.extensions.hasPermission
 import org.breezyweather.common.extensions.launchUI
+import org.breezyweather.common.extensions.withIOContext
 import org.breezyweather.common.options.appearance.CalendarHelper
 import org.breezyweather.common.snackbar.Snackbar
 import org.breezyweather.common.snackbar.SnackbarManager
 import org.breezyweather.common.utils.helpers.SnackbarHelper
+import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.ConfigStore
+import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetLocations
+import org.breezyweather.remoteviews.common.WidgetSize
+import org.breezyweather.remoteviews.common.WidgetSizeUtils
+import org.breezyweather.remoteviews.common.WidgetUpdater
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.ratio.Ratio.Companion.percent
-import kotlin.math.max
-import kotlin.math.min
+import javax.inject.Inject
 import kotlin.math.roundToInt
 
 /**
@@ -80,15 +95,13 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     protected var mWallpaper: ImageView? = null
     protected var mWidgetContainer: FrameLayout? = null
     protected var mScrollView: NestedScrollView? = null
-    protected var mViewTypeContainer: RelativeLayout? = null
-    protected var mCardStyleContainer: RelativeLayout? = null
+    protected var mCardStyleContainer: View? = null
     protected var mCardAlphaContainer: RelativeLayout? = null
     protected var mHideSubtitleContainer: RelativeLayout? = null
     protected var mHideSubtitleTitle: TextView? = null
-    protected var mSubtitleDataContainer: RelativeLayout? = null
-    protected var mTextColorContainer: RelativeLayout? = null
-    protected var mTextSizeContainer: RelativeLayout? = null
-    protected var mClockFontContainer: RelativeLayout? = null
+    protected var mSubtitleDataContainer: View? = null
+    protected var mTextColorContainer: View? = null
+    protected var mClockFontContainer: View? = null
     protected var mHideAlternateCalendarContainer: RelativeLayout? = null
     protected var mAlignEndContainer: RelativeLayout? = null
     private var mBottomSheetBehavior: BottomSheetBehavior<*>? = null
@@ -97,9 +110,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     private var mSubtitleEditText: TextInputEditText? = null
 
     protected var destroyed = false
-    protected var viewTypeValueNow: String? = null
-    protected var viewTypes: Array<String> = emptyArray()
-    protected var viewTypeValues: Array<String> = emptyArray()
     protected var cardStyleValueNow: String? = null
     protected var cardStyles: Array<String> = emptyArray()
     protected var cardStyleValues: Array<String> = emptyArray()
@@ -111,12 +121,40 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     protected var textColorValueNow: String? = null
     protected var textColors: Array<String> = emptyArray()
     protected var textColorValues: Array<String> = emptyArray()
-    protected var textSize = 0
     protected var clockFontValueNow: String? = null
     protected var clockFonts: Array<String> = emptyArray()
     protected var clockFontValues: Array<String> = emptyArray()
     protected var hideAlternateCalendar = false
     protected var alignEnd = false
+    protected val appWidgetId: Int
+        get() = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+
+    protected var widgetProvider: ComponentName? = null
+        private set
+
+    @Inject
+    lateinit var widgetUpdater: WidgetUpdater
+
+    private var availableLocations: List<Location> = emptyList()
+    private var selectedLocations: List<String> = emptyList()
+    private var locationPreviewJob: Job? = null
+    protected var previewLocations: List<Location> = emptyList()
+        private set
+
+    protected var dailyTrend = false
+
+    private var initialAppearance = WidgetAppearance()
+    private val currentAppearance: WidgetAppearance
+        get() = WidgetAppearance(
+            cardStyleValueNow ?: WidgetAppearance.MATERIAL_YOU,
+            cardAlpha,
+            textColorValueNow ?: "light",
+            dailyTrend
+        )
+
+    private var previewJob: Job? = null
+    private var previewRequested = false
+
     private var mLastBackPressedTime: Long = -1
 
     // Workaround to properly resize layout and keep text input field visible when IME is open
@@ -178,13 +216,23 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
+        if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)
+            if (info?.configure?.className != javaClass.name || info.provider.packageName != packageName) {
+                finish()
+                return
+            }
+            widgetProvider = info.provider
+        }
         setContentView(R.layout.activity_widget_config)
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
         lifecycleScope.launchUI {
-            initLocations()
+            initializeLocationSelection()
             initData()
             readConfig()
             initView()
+            updateAppearanceControls()
             updateHostView()
         }
         KeyboardResizeBugWorkaround.assistActivity(this)
@@ -240,14 +288,9 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         // do nothing.
     }
 
-    abstract suspend fun initLocations()
-
     @CallSuper
     open fun initData() {
         val res = resources
-        viewTypeValueNow = "rectangle"
-        viewTypes = res.getStringArray(R.array.widget_styles)
-        viewTypeValues = res.getStringArray(R.array.widget_style_values)
         cardStyleValueNow = "none"
         cardStyles = res.getStringArray(R.array.widget_card_styles)
         cardStyleValues = res.getStringArray(R.array.widget_card_style_values)
@@ -273,7 +316,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         textColorValueNow = "light"
         textColors = res.getStringArray(R.array.widget_text_colors)
         textColorValues = res.getStringArray(R.array.widget_text_color_values)
-        textSize = 100
         clockFontValueNow = "light"
         clockFonts = res.getStringArray(R.array.widget_clock_fonts)
         clockFontValues = res.getStringArray(R.array.widget_clock_font_values)
@@ -282,37 +324,49 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     }
 
     private fun readConfig() {
-        val config = ConfigStore(this, configStoreName!!)
-        viewTypeValueNow = config.getString(getString(R.string.key_view_type), viewTypeValueNow)
-        cardStyleValueNow = config.getString(getString(R.string.key_card_style), cardStyleValueNow)
-        cardAlpha = config.getInt(getString(R.string.key_card_alpha), cardAlpha)
-        hideSubtitle = config.getBoolean(getString(R.string.key_hide_subtitle), hideSubtitle)
-        subtitleDataValueNow = config.getString(getString(R.string.key_subtitle_data), subtitleDataValueNow)
-        textColorValueNow = config.getString(getString(R.string.key_text_color), textColorValueNow)
-        textSize = config.getInt(getString(R.string.key_text_size), textSize)
-        clockFontValueNow = config.getString(getString(R.string.key_clock_font), clockFontValueNow)
-        hideAlternateCalendar = config.getBoolean(
-            getString(R.string.key_hide_alternate_calendar),
-            hideAlternateCalendar
-        )
-        alignEnd = config.getBoolean(getString(R.string.key_align_end), alignEnd)
+        configStoreName?.let { storeName ->
+            val config = ConfigStore(this, storeName)
+            cardStyleValueNow = config.getString(getString(R.string.key_card_style), cardStyleValueNow)
+            cardAlpha = config.getInt(getString(R.string.key_card_alpha), cardAlpha)
+            hideSubtitle = config.getBoolean(getString(R.string.key_hide_subtitle), hideSubtitle)
+            subtitleDataValueNow = config.getString(getString(R.string.key_subtitle_data), subtitleDataValueNow)
+            textColorValueNow = config.getString(getString(R.string.key_text_color), textColorValueNow)
+            clockFontValueNow = config.getString(getString(R.string.key_clock_font), clockFontValueNow)
+            hideAlternateCalendar = config.getBoolean(
+                getString(R.string.key_hide_alternate_calendar),
+                hideAlternateCalendar
+            )
+            alignEnd = config.getBoolean(getString(R.string.key_align_end), alignEnd)
+        }
+        widgetProvider?.let { provider ->
+            val appearance = WidgetAppearance.read(this, provider, appWidgetId) ?: WidgetAppearance()
+            cardStyleValueNow = appearance.background
+            cardAlpha = appearance.opacity
+            textColorValueNow = appearance.textColor
+            dailyTrend = appearance.dailyTrend
+        }
+        initialAppearance = currentAppearance
     }
 
     @SuppressLint("UseSwitchCompatOrMaterialCode")
     @CallSuper
     open fun initView() {
         mWallpaper = findViewById(R.id.activity_widget_config_wall)
-        bindWallpaper(true)
+        bindWallpaper()
         mWidgetContainer = findViewById(R.id.activity_widget_config_widgetContainer)
         val screenWidth = resources.displayMetrics.widthPixels
         val adaptiveWidth = this.getTabletListAdaptiveWidth(screenWidth)
         val paddingHorizontal = (screenWidth - adaptiveWidth) / 2
         mTopContainer = findViewById<FrameLayout>(R.id.activity_widget_config_top).apply {
+            val maxPreviewHeight = resources.configuration.screenHeightDp * 0.58f
+            val previewHeight = (requestedPreviewSize.heightDp + 48f).coerceIn(128f, 328f)
+            updateLayoutParams { height = dpToPx(minOf(previewHeight, maxPreviewHeight)).roundToInt() }
             mWidgetContainer!!.doOnApplyWindowInsets { view, insets ->
+                val margin = resources.getDimensionPixelSize(R.dimen.small_margin)
                 view.updatePadding(
-                    top = insets.top,
-                    left = insets.left + paddingHorizontal,
-                    right = insets.right + paddingHorizontal
+                    top = insets.top + margin,
+                    left = insets.left + paddingHorizontal + margin,
+                    right = insets.right + paddingHorizontal + margin
                 )
             }
         }
@@ -326,22 +380,20 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             }
         }
 
-        mViewTypeContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_viewStyleContainer).apply {
+        mCardStyleContainer = findViewById<View>(R.id.activity_widget_config_showCardContainer).apply {
             visibility = View.GONE
-        }
-        findViewById<AppCompatSpinner>(R.id.activity_widget_config_styleSpinner).also {
-            it.onItemSelectedListener = ViewTypeSpinnerSelectedListener()
-            it.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, viewTypes)
-            it.setSelection(indexValue(viewTypeValues, viewTypeValueNow), true)
-        }
-
-        mCardStyleContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_showCardContainer).apply {
-            visibility = View.GONE
-        }
-        findViewById<AppCompatSpinner>(R.id.activity_widget_config_showCardSpinner).also {
-            it.onItemSelectedListener = CardStyleSpinnerSelectedListener()
-            it.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, cardStyles)
-            it.setSelection(indexValue(cardStyleValues, cardStyleValueNow), true)
+            bindDropdown(
+                this,
+                getString(R.string.widget_background),
+                cardStyles.toList(),
+                indexValue(cardStyleValues, cardStyleValueNow)
+            ) { index ->
+                if (cardStyleValueNow != cardStyleValues[index]) {
+                    cardStyleValueNow = cardStyleValues[index]
+                    updateAppearanceControls()
+                    updateHostView()
+                }
+            }
         }
 
         mCardAlphaContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_cardAlphaContainer).apply {
@@ -374,59 +426,57 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             isChecked = hideSubtitle
         }
 
-        mSubtitleDataContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_subtitleDataContainer).apply {
+        mSubtitleDataContainer = findViewById<View>(R.id.activity_widget_config_subtitleDataContainer).apply {
             visibility = View.GONE
-        }
-        findViewById<AppCompatSpinner>(R.id.activity_widget_config_subtitleDataSpinner).also {
-            it.onItemSelectedListener = SubtitleDataSpinnerSelectedListener()
-            it.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, subtitleData)
-            it.setSelection(
-                indexValue(subtitleDataValues, if (isCustomSubtitle) "custom" else subtitleDataValueNow),
-                true
-            )
-        }
-
-        mTextColorContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_blackTextContainer).apply {
-            visibility = View.GONE
-        }
-        findViewById<AppCompatSpinner>(R.id.activity_widget_config_blackTextSpinner).also {
-            it.onItemSelectedListener = TextColorSpinnerSelectedListener()
-            it.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, textColors)
-            it.setSelection(indexValue(textColorValues, textColorValueNow), true)
-        }
-
-        mTextSizeContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_textSizeContainer).apply {
-            visibility = View.GONE
-        }
-        findViewById<Slider>(R.id.activity_widget_config_textSizeSlider).apply {
-            valueFrom = 50f
-            stepSize = 10f
-            valueTo = 250f
-            value = max(
-                50f,
-                min(
-                    250f,
-                    ((((textSize - 50).toDouble() / 10.0).roundToInt() * 10.0) + 50.0).toFloat()
-                )
-            )
-            addOnChangeListener { _, value, _ ->
-                if (textSize != value.roundToInt()) {
-                    textSize = value.roundToInt()
+            bindDropdown(
+                this,
+                getString(R.string.widget_label_subtitle_data),
+                subtitleData.toList(),
+                indexValue(subtitleDataValues, if (isCustomSubtitle) "custom" else subtitleDataValueNow)
+            ) { index ->
+                val selected = subtitleDataValues[index]
+                setBottomSheetState(selected == "custom")
+                if (subtitleDataValueNow != selected) {
+                    subtitleDataValueNow = if (selected == "custom") {
+                        mSubtitleEditText?.text?.toString().orEmpty()
+                    } else {
+                        selected
+                    }
                     updateHostView()
                 }
             }
-            setLabelFormatter { value: Float ->
-                value.toDouble().percent.formatPercent(context, UnitWidth.NARROW)
+        }
+
+        mTextColorContainer = findViewById<View>(R.id.activity_widget_config_blackTextContainer).apply {
+            visibility = View.GONE
+            bindDropdown(
+                this,
+                getString(R.string.widget_label_text_color),
+                textColors.toList(),
+                indexValue(textColorValues, textColorValueNow)
+            ) { index ->
+                val selected = textColorValues[index]
+                if (textColorValueNow != selected) {
+                    textColorValueNow = selected
+                    if (selected != "auto" || checkPermissions(1)) updateHostView()
+                }
             }
         }
 
-        mClockFontContainer = findViewById<RelativeLayout>(R.id.activity_widget_config_clockFontContainer).apply {
+        mClockFontContainer = findViewById<View>(R.id.activity_widget_config_clockFontContainer).apply {
             visibility = View.GONE
-        }
-        findViewById<AppCompatSpinner>(R.id.activity_widget_config_clockFontSpinner).also {
-            it.onItemSelectedListener = ClockFontSpinnerSelectedListener()
-            it.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, clockFonts)
-            it.setSelection(indexValue(clockFontValues, clockFontValueNow), true)
+            bindDropdown(
+                this,
+                getString(R.string.widget_label_clock_font),
+                clockFonts.toList(),
+                indexValue(clockFontValues, clockFontValueNow)
+            ) { index ->
+                val selected = clockFontValues[index]
+                if (clockFontValueNow != selected) {
+                    clockFontValueNow = selected
+                    updateHostView()
+                }
+            }
         }
 
         mHideAlternateCalendarContainer =
@@ -447,34 +497,56 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         }
 
         val doneButton = findViewById<Button>(R.id.activity_widget_config_doneButton)
+        widgetProvider?.let { bindLocationPicker(it, doneButton) }
         doneButton.setOnClickListener {
-            ConfigStore(this, configStoreName!!)
-                .edit()
-                .putString(getString(R.string.key_view_type), viewTypeValueNow)
-                .putString(getString(R.string.key_card_style), cardStyleValueNow)
-                .putInt(getString(R.string.key_card_alpha), cardAlpha)
-                .putBoolean(getString(R.string.key_hide_subtitle), hideSubtitle)
-                .putString(getString(R.string.key_subtitle_data), subtitleDataValueNow)
-                .putString(getString(R.string.key_text_color), textColorValueNow)
-                .putInt(getString(R.string.key_text_size), textSize)
-                .putString(getString(R.string.key_clock_font), clockFontValueNow)
-                .putBoolean(getString(R.string.key_hide_alternate_calendar), hideAlternateCalendar)
-                .putBoolean(getString(R.string.key_align_end), alignEnd)
-                .apply()
-            val intent = intent
-            val extras = intent.extras
-            var appWidgetId = 0
-            if (extras != null) {
-                appWidgetId = extras.getInt(
-                    AppWidgetManager.EXTRA_APPWIDGET_ID,
-                    AppWidgetManager.INVALID_APPWIDGET_ID
-                )
+            doneButton.isEnabled = false
+            val manager = AppWidgetManager.getInstance(this)
+            val appearance = currentAppearance
+            val provider = widgetProvider
+            configStoreName?.let { storeName ->
+                val editor = ConfigStore(this, storeName)
+                    .edit()
+                    .putBoolean(getString(R.string.key_hide_subtitle), hideSubtitle)
+                    .putString(getString(R.string.key_subtitle_data), subtitleDataValueNow)
+                    .putString(getString(R.string.key_clock_font), clockFontValueNow)
+                    .putBoolean(getString(R.string.key_hide_alternate_calendar), hideAlternateCalendar)
+                    .putBoolean(getString(R.string.key_align_end), alignEnd)
+                if (provider == null && appearance != initialAppearance) {
+                    editor
+                        .putString(getString(R.string.key_card_style), appearance.background)
+                        .putInt(getString(R.string.key_card_alpha), appearance.opacity)
+                        .putString(getString(R.string.key_text_color), appearance.textColor)
+                }
+                editor.apply()
             }
-            val resultValue = Intent()
-            resultValue.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-            setResult(RESULT_OK, resultValue)
-            updateWidgetView()
-            finish()
+            if (provider != null) {
+                appearance.save(this, provider, appWidgetId)
+                WidgetLocations.save(this, provider, appWidgetId, selectedLocations)
+            } else if (appearance != initialAppearance) {
+                manager.installedProviders
+                    .filter { it.configure?.className == javaClass.name }
+                    .forEach { info ->
+                        manager.getAppWidgetIds(info.provider).forEach { appearance.save(this, info.provider, it) }
+                    }
+            }
+            lifecycleScope.launchUI {
+                try {
+                    withIOContext {
+                        widgetUpdater.update(if (provider == null) null else intArrayOf(appWidgetId))
+                    }
+                    setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
+                    finish()
+                } catch (error: RuntimeException) {
+                    if (error is CancellationException) throw error
+                    Log.e("WidgetConfig", "Unable to update the home-screen widget", error)
+                    Toast.makeText(
+                        this@AbstractWidgetConfigActivity,
+                        R.string.widget_setup_error,
+                        Toast.LENGTH_LONG
+                    ).show()
+                    doneButton.isEnabled = true
+                }
+            }
         }
         mBottomSheetScrollView = findViewById(R.id.activity_widget_config_custom_scrollView)
         mSubtitleInputLayout = findViewById(R.id.activity_widget_config_subtitle_inputLayout)
@@ -517,18 +589,201 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         }
     }
 
-    abstract fun updateWidgetView()
+    private suspend fun initializeLocationSelection() {
+        availableLocations = withIOContext { widgetUpdater.savedLocations() }
+        val provider = widgetProvider
+        val multiCity = provider?.let(WidgetLocations::isMultiCity) ?: (this is MultiCityWidgetConfigActivity)
+        val saved = provider?.let { WidgetLocations.read(this, it, appWidgetId) }
+        val initial = saved ?: WidgetLocations.defaultSelection(
+            availableLocations,
+            multiCity,
+            WidgetLocations.lastViewed(this)
+        )
+        selectedLocations = initial
+        previewLocations = withIOContext { loadLocationPreview(initial) }
+    }
+
+    private suspend fun loadLocationPreview(ids: List<String>): List<Location> {
+        val byId = availableLocations.associateBy(Location::formattedId)
+        return ids.mapNotNull(byId::get).map { widgetUpdater.withWidgetWeather(it) }
+    }
+
+    protected fun bindDropdown(
+        row: View,
+        title: String,
+        labels: List<String>,
+        selection: Int,
+        isSelectable: (Int) -> Boolean = { true },
+        onSelected: (Int) -> Unit,
+    ): AppCompatSpinner {
+        val label = row.findViewById<TextView>(R.id.widget_config_dropdown_label)
+        val spinner = row.findViewById<AppCompatSpinner>(R.id.widget_config_dropdown_spinner)
+        spinner.id = View.generateViewId()
+        label.text = title
+        label.labelFor = spinner.id
+        spinner.adapter = object : ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            labels
+        ) {
+            override fun areAllItemsEnabled() = labels.indices.all(isSelectable)
+
+            override fun isEnabled(position: Int) = isSelectable(position)
+        }
+        spinner.setSelection(selection, false)
+        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
+                if (position in labels.indices && isSelectable(position)) onSelected(position)
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) = Unit
+        }
+        return spinner
+    }
+
+    private fun bindLocationPicker(provider: ComponentName, doneButton: Button) {
+        val picker = findViewById<LinearLayout>(R.id.activity_widget_config_locations)
+        picker.visibility = View.VISIBLE
+        val ids = availableLocations.map(Location::formattedId)
+        val names = availableLocations.map(::widgetLocationName)
+        if (WidgetLocations.isMultiCity(provider)) {
+            bindMultiCityPicker(picker, ids, names, doneButton)
+            return
+        }
+
+        val selected = ids.indexOf(selectedLocations.firstOrNull())
+        val labels = if (selected >= 0) {
+            names
+        } else {
+            names + getString(
+                if (selectedLocations.isEmpty()) R.string.widget_choose_location else R.string.widget_location_removed
+            )
+        }
+        val row = layoutInflater.inflate(R.layout.widget_config_dropdown, picker, false)
+        picker.addView(row)
+        doneButton.isEnabled = selected >= 0
+        bindDropdown(
+            row,
+            getString(R.string.settings_location),
+            labels,
+            selected.takeIf { it >= 0 } ?: names.size,
+            isSelectable = { it in ids.indices }
+        ) { position ->
+            val locations = listOf(ids[position])
+            if (locations != selectedLocations) updateSelectedLocations(locations, doneButton)
+        }.isEnabled = ids.isNotEmpty()
+    }
+
+    private fun bindMultiCityPicker(
+        picker: LinearLayout,
+        ids: List<String>,
+        names: List<String>,
+        doneButton: Button,
+    ) {
+        val slots = MutableList(WidgetLocations.MAX_MULTI_CITY_LOCATIONS) { selectedLocations.getOrNull(it) }
+        val unspecified = names.size
+        val removed = unspecified + 1
+        val labels = names.toMutableList()
+        labels.add(getString(R.string.widget_location_none))
+        if (slots.any { it != null && it !in ids }) labels.add(getString(R.string.widget_location_removed))
+        val spinners = mutableListOf<AppCompatSpinner>()
+
+        fun selectionFor(id: String?) = if (id == null) unspecified else ids.indexOf(id).takeIf { it >= 0 } ?: removed
+
+        doneButton.isEnabled = selectedLocations.isNotEmpty() && selectedLocations.all { it in ids }
+        slots.forEachIndexed { index, id ->
+            val row = layoutInflater.inflate(R.layout.widget_config_dropdown, picker, false)
+            picker.addView(row)
+            spinners += bindDropdown(
+                row,
+                getString(R.string.widget_location_slot, index + 1),
+                labels,
+                selectionFor(id),
+                isSelectable = { it in ids.indices || it == unspecified }
+            ) { position ->
+                val chosenId = ids.getOrNull(position)
+                if (slots[index] != chosenId) {
+                    WidgetLocations.selectSlot(slots, index, chosenId)
+                    spinners.forEachIndexed { slotIndex, spinner ->
+                        val selection = selectionFor(slots[slotIndex])
+                        if (spinner.selectedItemPosition != selection) spinner.setSelection(selection, false)
+                    }
+                    updateSelectedLocations(slots.filterNotNull(), doneButton)
+                }
+            }.apply { isEnabled = ids.isNotEmpty() }
+        }
+    }
+
+    private fun updateSelectedLocations(locations: List<String>, doneButton: Button) {
+        selectedLocations = locations
+        doneButton.isEnabled = locations.isNotEmpty() && locations.all { id ->
+            availableLocations.any { it.formattedId == id }
+        }
+        locationPreviewJob?.cancel()
+        locationPreviewJob = lifecycleScope.launchUI {
+            previewLocations = withIOContext { loadLocationPreview(locations) }
+            updateHostView()
+        }
+    }
+
+    private fun widgetLocationName(location: Location): String =
+        if (location.isCurrentPosition) getString(R.string.location_current) else location.getPlace(this)
+
+    private fun updateAppearanceControls() {
+        mCardAlphaContainer?.visibility =
+            if (cardStyleValueNow == WidgetAppearance.MATERIAL_YOU ||
+                cardStyleValueNow == WidgetAppearance.TRANSPARENT
+            ) {
+                View.GONE
+            } else {
+                View.VISIBLE
+            }
+        mTextColorContainer?.visibility =
+            if (cardStyleValueNow == WidgetAppearance.TRANSPARENT) View.VISIBLE else View.GONE
+    }
+
+    protected abstract val defaultPreviewSize: WidgetSize
+
+    private val launcherPreviewSize by lazy { WidgetSizeUtils.previewSize(this, appWidgetId) }
+    private val requestedPreviewSize: WidgetSize
+        get() = launcherPreviewSize ?: defaultPreviewSize
 
     fun updateHostView() {
-        mWidgetContainer?.let {
-            it.removeAllViews()
-            it.addView(
-                remoteViews.apply(applicationContext, mWidgetContainer),
-                ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            )
+        val container = mWidgetContainer ?: return
+        if (previewRequested) return
+        previewRequested = true
+        container.doOnLayout {
+            // Replacing children while the container is being laid out can leave the preview unmeasured.
+            container.post {
+                previewRequested = false
+                if (isDestroyed || isFinishing) return@post
+                val density = resources.displayMetrics.density
+                val width = (container.width - container.paddingLeft - container.paddingRight) / density
+                val height = (container.height - container.paddingTop - container.paddingBottom) / density
+                if (width <= 0 || height <= 0) return@post
+                val size =
+                    WidgetSize(minOf(requestedPreviewSize.widthDp, width), minOf(requestedPreviewSize.heightDp, height))
+                val render = previewRenderer(size, currentAppearance)
+                previewJob?.cancel()
+                previewJob = lifecycleScope.launchUI {
+                    val view = try {
+                        withIOContext { render() }.apply(applicationContext, container)
+                    } catch (error: RuntimeException) {
+                        if (error is CancellationException) throw error
+                        Log.e("WidgetConfig", "Unable to render the widget preview", error)
+                        layoutInflater.inflate(R.layout.widget_init, container, false)
+                    }
+                    container.removeAllViews()
+                    container.addView(
+                        view,
+                        FrameLayout.LayoutParams(
+                            dpToPx(size.widthDp).roundToInt(),
+                            dpToPx(size.heightDp).roundToInt(),
+                            Gravity.CENTER
+                        )
+                    )
+                }
+            }
         }
     }
 
@@ -542,7 +797,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         }
     }
 
-    abstract val remoteViews: RemoteViews
+    internal abstract fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews
     abstract val configStoreName: String?
     private fun indexValue(values: Array<String>, current: String?): Int {
         for (i in values.indices) {
@@ -652,19 +907,16 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         }
 
     @SuppressLint("MissingPermission")
-    private fun bindWallpaper(checkPermissions: Boolean) {
-        if (checkPermissions) {
-            val hasPermission = checkPermissions(0)
-            if (!hasPermission) {
-                return
+    private fun bindWallpaper() {
+        lifecycleScope.launchUI {
+            val wallpaper = withIOContext {
+                try {
+                    WallpaperManager.getInstance(applicationContext).drawable
+                } catch (_: RuntimeException) {
+                    null
+                }
             }
-        }
-        try {
-            WallpaperManager.getInstance(this)?.drawable?.let {
-                mWallpaper?.setImageDrawable(it)
-            }
-        } catch (ignore: Exception) {
-            // do nothing.
+            if (wallpaper != null) mWallpaper?.setImageDrawable(wallpaper)
         }
     }
 
@@ -687,14 +939,8 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
-            0 -> {
-                bindWallpaper(false)
-                if (textColorValueNow == "auto") {
-                    updateHostView()
-                }
-            }
             1 -> {
-                bindWallpaper(false)
+                bindWallpaper()
                 updateHostView()
             }
         }
@@ -719,85 +965,6 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         override fun onCheckedChanged(buttonView: CompoundButton, isChecked: Boolean) {
             alignEnd = isChecked
             updateHostView()
-        }
-    }
-
-    // on item selected listener.
-    private inner class ViewTypeSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
-            if (viewTypeValueNow != viewTypeValues[i]) {
-                viewTypeValueNow = viewTypeValues[i]
-                updateHostView()
-            }
-        }
-
-        override fun onNothingSelected(adapterView: AdapterView<*>?) {
-            // do nothing.
-        }
-    }
-
-    private inner class CardStyleSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
-            if (cardStyleValueNow != cardStyleValues[i]) {
-                cardStyleValueNow = cardStyleValues[i]
-                updateHostView()
-            }
-        }
-
-        override fun onNothingSelected(adapterView: AdapterView<*>?) {
-            // do nothing.
-        }
-    }
-
-    private inner class SubtitleDataSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
-            setBottomSheetState(subtitleDataValues[i] == "custom")
-            if (subtitleDataValueNow != subtitleDataValues[i]) {
-                subtitleDataValueNow = if (subtitleDataValues[i] == "custom") {
-                    val editable = mSubtitleEditText!!.text
-                    editable?.toString() ?: ""
-                } else {
-                    subtitleDataValues[i]
-                }
-                updateHostView()
-            }
-        }
-
-        override fun onNothingSelected(adapterView: AdapterView<*>?) {
-            // do nothing.
-        }
-    }
-
-    private inner class TextColorSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
-            if (textColorValueNow != textColorValues[i]) {
-                textColorValueNow = textColorValues[i]
-                if (textColorValueNow != "auto") {
-                    updateHostView()
-                    return
-                }
-                val hasPermission = checkPermissions(1)
-                if (hasPermission) {
-                    updateHostView()
-                }
-            }
-        }
-
-        override fun onNothingSelected(adapterView: AdapterView<*>?) {
-            // do nothing.
-        }
-    }
-
-    private inner class ClockFontSpinnerSelectedListener : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(adapterView: AdapterView<*>?, view: View, i: Int, l: Long) {
-            if (clockFontValueNow != clockFontValues[i]) {
-                clockFontValueNow = clockFontValues[i]
-                updateHostView()
-            }
-        }
-
-        override fun onNothingSelected(adapterView: AdapterView<*>?) {
-            // do nothing.
         }
     }
 }

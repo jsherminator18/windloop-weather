@@ -32,7 +32,7 @@ import org.breezyweather.common.extensions.areBlocksSquished
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.extensions.is12Hour
-import org.breezyweather.domain.weather.model.getDescription
+import org.breezyweather.domain.weather.model.getMoonPhaseDescription
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import java.util.Date
 
@@ -61,7 +61,7 @@ class MoonViewHolder(parent: ViewGroup) : AstroViewHolder(parent, isSun = false)
                     ContextCompat.getColor(context, R.color.colorTextDark2nd),
                     context.getThemeColor(R.attr.colorBodyText)
                 )
-                descriptionView.text = moonPhase.getDescription(context)
+                descriptionView.text = day.getMoonPhaseDescription(context, location)
             } else {
                 descriptionView.visibility = View.GONE
                 descriptionIconView.visibility = View.GONE

@@ -32,9 +32,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
@@ -75,6 +78,7 @@ class HomeFragment : MainModuleFragment() {
     private var scrollListener: OnScrollListener? = null
     private var recyclerViewAnimator: Animator? = null
     private var resourceProvider: ResourceProvider? = null
+    private var chartThresholdsEnabled = false
 
     private val previewOffset = EqualtableLiveData(0)
     private var callback: Callback? = null
@@ -123,6 +127,8 @@ class HomeFragment : MainModuleFragment() {
 
     override fun onResume() {
         super.onResume()
+        applyWeatherDisplaySettings()
+        updateWeatherBackground()
         weatherView.setDrawable(!isHidden)
     }
 
@@ -134,6 +140,7 @@ class HomeFragment : MainModuleFragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         adapter = null
+        lastCurrentLocation = null
         binding.recyclerView.clearOnScrollListeners()
         scrollListener = null
     }
@@ -165,6 +172,17 @@ class HomeFragment : MainModuleFragment() {
         updateViews()
     }
 
+    private fun applyWeatherDisplaySettings() {
+        val settings = SettingsManager.getInstance(requireContext())
+        weatherView.setGravitySensorEnabled(settings.isGravitySensorEnabled)
+        weatherView.setDoAnimate(isBackgroundAnimationEnabled())
+        val enabled = settings.isTrendHorizontalLinesEnabled
+        if (chartThresholdsEnabled != enabled) {
+            chartThresholdsEnabled = enabled
+            adapter?.refreshChartThresholds()
+        }
+    }
+
     // init.
 
     private fun initModel() {
@@ -175,13 +193,7 @@ class HomeFragment : MainModuleFragment() {
     private fun initView() {
         ensureResourceProvider()
 
-        weatherView.setGravitySensorEnabled(
-            SettingsManager.getInstance(requireContext()).isGravitySensorEnabled
-        )
-
-        weatherView.setDoAnimate(
-            isBackgroundAnimationEnabled()
-        )
+        applyWeatherDisplaySettings()
 
         binding.appBar.doOnApplyWindowInsets { view, insets ->
             view.updatePadding(
@@ -240,6 +252,13 @@ class HomeFragment : MainModuleFragment() {
             attachDragHandling(binding.recyclerView)
         }
 
+        binding.recyclerView.itemAnimator = object : DefaultItemAnimator() {
+            override fun animateAdd(holder: RecyclerView.ViewHolder): Boolean {
+                // The tile's own entrance controls its alpha.
+                dispatchAddFinished(holder)
+                return false
+            }
+        }
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = MainLayoutManager(requireContext(), GRID_SPAN_COUNT).apply {
             spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
@@ -288,6 +307,15 @@ class HomeFragment : MainModuleFragment() {
             }
         }
 
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.refreshingOnAppOpen.collectLatest { refreshing ->
+                    if (refreshing) delay(400)
+                    adapter?.setRefreshingOnAppOpen(refreshing)
+                }
+            }
+        }
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.indicator.collect {
@@ -328,16 +356,9 @@ class HomeFragment : MainModuleFragment() {
         (activity as BreezyActivity).updateLocalNightMode(expectedLightTheme)
     }
 
-    @SuppressLint("ClickableViewAccessibility", "NotifyDataSetChanged")
+    @SuppressLint("ClickableViewAccessibility")
     private fun updateContentViews(location: Location?) {
-        recyclerViewAnimator?.let {
-            it.cancel()
-            recyclerViewAnimator = null
-        }
-
         updateDayNightColors()
-
-        binding.switchLayout.reset()
 
         val hasRadar = CardDisplay.CARD_RADAR in SettingsManager.getInstance(requireContext()).cardDisplayList
         binding.emptyText.visibility = if (location != null && location.weather == null && !hasRadar) {
@@ -355,7 +376,7 @@ class HomeFragment : MainModuleFragment() {
         val itemAnimationEnabled = SettingsManager
             .getInstance(requireContext())
             .isElementsAnimationEnabled
-        adapter!!.update(
+        val updatingInPlace = adapter!!.update(
             (requireActivity() as MainActivity),
             binding.recyclerView,
             weatherView,
@@ -364,16 +385,18 @@ class HomeFragment : MainModuleFragment() {
             listAnimationEnabled,
             itemAnimationEnabled
         )
-        adapter!!.notifyDataSetChanged()
+        if (!updatingInPlace) {
+            recyclerViewAnimator?.end()
+            recyclerViewAnimator = null
+            binding.switchLayout.reset()
+            scrollListener!!.postReset(binding.recyclerView)
+        }
 
         if (adapter!!.itemCount == 0) {
             return
         }
 
-        scrollListener!!.postReset(binding.recyclerView)
-
-        // TODO: What's the purpose of this?
-        if (!listAnimationEnabled) {
+        if (!updatingInPlace && !listAnimationEnabled) {
             binding.recyclerView.alpha = 0f
             recyclerViewAnimator = MainModuleUtils.getEnterAnimator(
                 binding.recyclerView,
@@ -396,11 +419,6 @@ class HomeFragment : MainModuleFragment() {
     private fun updatePreviewSubviews() {
         val location = viewModel.getValidLocation(previewOffset.value)
         val daylight = WeatherViewController.isDaylight(location)
-        val backgroundWeatherKind = if (SettingsManager.getInstance(requireContext()).mainScreenBackgroundEnabled) {
-            WeatherViewController.getWeatherKind(location)
-        } else {
-            WeatherView.WEATHER_KIND_NULL
-        }
 
         // Show "current position" icon:
         // - On the left on mobile because it might not be visible on small displays otherwise
@@ -410,7 +428,7 @@ class HomeFragment : MainModuleFragment() {
             (location?.getPlace(requireContext()) ?: "") +
             (if (location?.isCurrentPosition == true && requireContext().isTabletDevice) " ⊙" else "")
 
-        weatherView.setWeather(backgroundWeatherKind, daylight, requireContext().isDarkMode)
+        updateWeatherBackground(location)
         binding.refreshLayout.setColorSchemeColors(
             ThemeManager
                 .getInstance(requireContext())
@@ -421,6 +439,24 @@ class HomeFragment : MainModuleFragment() {
                     daylight
                 )[0]
         )
+    }
+
+    internal fun updateWeatherBackground(location: Location? = viewModel.getValidLocation(previewOffset.value)) {
+        val context = requireContext()
+        val daytime = WeatherViewController.isDaylight(location)
+        val backgroundKind = if (SettingsManager.getInstance(context).mainScreenBackgroundEnabled) {
+            val current = location?.weather?.current
+            WeatherViewController.getBackgroundKind(
+                context,
+                current?.weatherCode,
+                current?.weatherText,
+                current?.cloudCover,
+                daytime
+            )
+        } else {
+            WeatherView.WEATHER_KIND_NULL
+        }
+        weatherView.setWeather(backgroundKind, daytime, context.isDarkMode)
     }
 
     private fun setRefreshing(isRefreshing: Boolean) {
@@ -504,6 +540,13 @@ class HomeFragment : MainModuleFragment() {
                 mScrollY = 0
                 onScrolled(recyclerView, 0, 0)
             }
+        }
+
+        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+            val scrolling = newState != RecyclerView.SCROLL_STATE_IDLE
+            weatherView.setListScrolling(scrolling)
+            adapter?.setListScrolling(scrolling)
+            if (newState == RecyclerView.SCROLL_STATE_SETTLING) adapter?.onScroll()
         }
 
         override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {

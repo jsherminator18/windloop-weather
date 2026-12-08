@@ -72,7 +72,9 @@ class AppUpdateChecker @Inject constructor(
                     ) {
                         BetaAppUpdate.enqueue(context, betaVersion, automatic = true)
                     }
-                    AppUpdateNotifier(context).promptUpdate(result.release)
+                    if (!forceCheck && settings.isAppUpdateNotificationEnabled) {
+                        AppUpdateNotifier(context).promptUpdate(result.release)
+                    }
                 }
                 else -> {}
             }
@@ -81,6 +83,3 @@ class AppUpdateChecker @Inject constructor(
         }
     }
 }
-
-val RELEASE_URL =
-    "https://github.com/${BuildConfig.GITHUB_ORG}/${BuildConfig.GITHUB_REPO}/releases/tag/v${BuildConfig.VERSION_NAME}"

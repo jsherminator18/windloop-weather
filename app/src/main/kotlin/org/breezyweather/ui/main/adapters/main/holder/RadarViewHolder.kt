@@ -38,11 +38,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,17 +60,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.radar.model.RadarInfo
+import kotlinx.coroutines.flow.first
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.extensions.isDarkMode
 import org.breezyweather.common.source.RadarTileSource
 import org.breezyweather.common.utils.helpers.IntentHelper
+import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.main.MainActivity
-import org.breezyweather.ui.radar.components.RadarMap
+import org.breezyweather.ui.radar.components.RadarTilePreview
 import org.breezyweather.ui.radar.components.RadarTimeline
 import org.breezyweather.ui.radar.components.preferredRadarPalette
 import org.breezyweather.ui.radar.components.rememberRadarTimeline
@@ -78,11 +84,13 @@ import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 class RadarViewHolder(
     parent: ViewGroup,
     private val radarRefreshCount: IntState,
+    private val listScrolling: State<Boolean>,
 ) : AbstractMainCardViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_radar_card, parent, false)
 ) {
     private var attached by mutableStateOf(false)
     private val content = itemView.findViewById<ComposeView>(R.id.radar_card_content).apply {
+        // Keep rendered radar frames and the timeline while RecyclerView pools the card.
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
         addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) {
@@ -111,18 +119,20 @@ class RadarViewHolder(
             BreezyWeatherTheme(cardContext.isDarkMode) {
                 CompositionLocalProvider(LocalContentColor provides cardContentColor) {
                     key(location.formattedId, location.latitude, location.longitude) {
-                        RadarCard(location, source, isLightTheme, radarRefreshCount.intValue, attached) {
-                            IntentHelper.startRadarActivity(activity, location)
+                        RadarCard(
+                            location,
+                            source,
+                            isLightTheme,
+                            radarRefreshCount.intValue,
+                            attached,
+                            listScrolling.value
+                        ) {
+                            IntentHelper.startRadarActivity(activity, location, isLightTheme)
                         }
                     }
                 }
             }
         }
-    }
-
-    override fun onRecycleView() {
-        super.onRecycleView()
-        content.disposeComposition()
     }
 }
 
@@ -133,17 +143,22 @@ private fun RadarCard(
     isLightTheme: Boolean,
     refreshCount: Int,
     attached: Boolean,
+    scrolling: Boolean,
     openRadar: () -> Unit,
 ) {
     val context = LocalContext.current
+    val settings = remember(context) { SettingsManager.getInstance(context) }
+    val savedPalette by settings.radarPalette.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val openLabel = stringResource(R.string.action_open_radar)
+    val canLoad by rememberUpdatedState(attached && !scrolling)
     var loading by remember(source) { mutableStateOf(true) }
     var radar by remember(source) { mutableStateOf<RadarInfo?>(null) }
     val timeline = rememberRadarTimeline(radar?.url.orEmpty(), location.formattedId, source?.id, refreshCount)
 
     LaunchedEffect(source, lifecycle, refreshCount) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            snapshotFlow { canLoad }.first { it }
             loading = true
             source?.getRadarInfo(context)?.info?.get("radar")?.takeIf { it.url.isNotEmpty() }?.let {
                 radar = it
@@ -180,17 +195,16 @@ private fun RadarCard(
             contentAlignment = Alignment.Center
         ) {
             if (timeline.frame != null) {
-                RadarMap(
+                RadarTilePreview(
                     location = location,
                     timeline = timeline,
-                    palette = radar?.preferredRadarPalette(),
+                    palette = radar?.preferredRadarPalette(savedPalette),
                     isLightTheme = isLightTheme,
                     modifier = Modifier.matchParentSize(),
-                    interactive = false,
-                    playbackActive = attached
+                    active = attached && !scrolling
                 )
             } else if (loading) {
-                CircularProgressIndicator()
+                if (!scrolling) CircularProgressIndicator()
             } else {
                 Text(stringResource(R.string.message_radar_unavailable), modifier = Modifier.padding(16.dp))
             }

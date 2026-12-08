@@ -59,11 +59,16 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         listAnimationEnabled: Boolean,
         itemAnimationEnabled: Boolean,
         selectedTab: String?,
+        forecastContentVersion: Any?,
         setSelectedTab: (String?) -> Unit,
     ) {
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
         val weather = location.weather ?: return
+        if (canReuseForecastContent(forecastContentVersion, selectedTab)) {
+            refreshChartThresholds()
+            return
+        }
 
         if (weather.current?.dailyForecast.isNullOrEmpty()) {
             subtitle.visibility = View.GONE
@@ -85,6 +90,7 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                 if (it >= 0) {
                     trendAdapter.selectedIndex = it
                 } else {
+                    boundForecastTab = null
                     setSelectedTab(null) // Reset
                 }
             }
@@ -123,6 +129,7 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                         isChecked = index == trendAdapter.selectedIndex
                         setOnClickListener {
                             trendAdapter.selectedIndex = index
+                            boundForecastTab = button.name
                             setSelectedTab(button.name)
                             buttonGroup.children
                                 .filter { it is MaterialButton && it.tag != MaterialButtonGroup.OVERFLOW_BUTTON_TAG }
@@ -135,7 +142,9 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                 )
             }
         }
-        trendRecyclerView.layoutManager = TrendLayoutManager(context)
+        val scrollState = if (bindingRefreshedContent) trendRecyclerView.layoutManager?.onSaveInstanceState() else null
+        val layoutManager = TrendLayoutManager(context)
+        trendRecyclerView.layoutManager = layoutManager
         trendRecyclerView.setLineColor(
             context.getThemeColor(com.google.android.material.R.attr.colorOutline)
         )
@@ -150,12 +159,18 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
             )
         )
         trendRecyclerView.adapter = trendAdapter
+        refreshChartThresholds()
+        if (scrollState != null) {
+            layoutManager.onRestoreInstanceState(scrollState)
+        } else {
+            weather.todayIndex?.let(trendRecyclerView::scrollToPosition)
+        }
+        scrollBar.resetColor(activity)
+    }
+
+    internal fun refreshChartThresholds() {
         trendRecyclerView.setKeyLineVisibility(
             SettingsManager.getInstance(context).isTrendHorizontalLinesEnabled
         )
-        weather.todayIndex?.let { todayIndex ->
-            trendRecyclerView.scrollToPosition(todayIndex)
-        }
-        scrollBar.resetColor(activity)
     }
 }

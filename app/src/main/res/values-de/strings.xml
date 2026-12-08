@@ -106,16 +106,8 @@
     <string name="uv_index">UV-Index</string>
     <string name="visibility">Sicht</string>
     <string name="widget_refreshing">Aktualisiere</string>
-    <string name="widget_clock_day_details">Uhr + Tag (Details)</string>
-    <string name="widget_clock_day_horizontal">Uhr + Tag (Horizontal)</string>
     <string name="widget_clock_day_vertical">Uhr + Tag (Vertikal)</string>
-    <string name="widget_clock_day_week">Uhr + Tag + Woche</string>
-    <string name="widget_day">Tag</string>
-    <string name="widget_day_week">Tag + Woche</string>
-    <string name="widget_text">Text</string>
-    <string name="widget_trend_daily">Tagestrend</string>
     <string name="widget_trend_hourly">Stundentrend</string>
-    <string name="widget_week">Woche</string>
     <string name="wind">Wind</string>
     <string name="wind_strength_0">Windstille</string>
     <string name="wind_strength_1">Leichter Luftzug</string>
@@ -229,7 +221,6 @@
     <string name="widget_custom_subtitle_keyword_cuv_description">Aktueller UV-Index</string>
     <string name="air_quality_level_4">Ungesund</string>
     <string name="widget_custom_subtitle_keyword_hd_description">Stündliche Beschreibung</string>
-    <string name="widget_material_you_current">Material You – Aktuell</string>
     <string name="widget_label_align_end">Rechtsbündig</string>
     <string name="widget_custom_subtitle_keyword_ch_description">Aktuelle Luftfeuchtigkeit</string>
     <string name="widget_custom_subtitle_keyword_xntd_description">Temperatur nachts heute, morgen, …, in 4 Tagen (°)</string>
@@ -246,7 +237,7 @@
     <string name="air_quality_co_voice">Kohlenmonoxid</string>
     <string name="weather_api_unauthorized_title">API-Zugang nicht autorisiert</string>
     <string name="action_back">Zurück</string>
-    <string name="widget_material_you_forecast">Material You – Vorhersage</string>
+    <string name="widget_material_you_forecast">Vorhersage</string>
     <string name="widget_subtitle_data_custom">Benutzerdefiniert</string>
     <string name="widget_custom_subtitle_keyword_ctd_description">Aktuelle Temperatur (°)</string>
     <string name="widget_custom_subtitle_keyword_at_description">Aktuelle gefühlte Temperatur (°C/°F)</string>

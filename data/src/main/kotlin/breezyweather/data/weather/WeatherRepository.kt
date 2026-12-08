@@ -139,6 +139,7 @@ class WeatherRepository(
                 // base
                 locationFormattedId = location.formattedId,
                 refreshTime = weather.base.refreshTime?.time,
+                refreshIncomplete = weather.base.refreshIncomplete,
                 mainUpdateTime = weather.base.forecastUpdateTime?.time,
                 currentUpdateTime = weather.base.currentUpdateTime?.time,
                 airQualityUpdateTime = weather.base.airQualityUpdateTime?.time,

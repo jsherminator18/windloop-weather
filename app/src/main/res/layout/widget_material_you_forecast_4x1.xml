@@ -20,8 +20,8 @@
         android:ellipsize="end"
         android:layout_alignParentTop="true"
         android:layout_alignParentStart="true"
-        android:layout_marginTop="@dimen/normal_margin"
-        android:layout_marginStart="@dimen/normal_margin"
+        android:layout_marginTop="@dimen/widget_edge_inset"
+        android:layout_marginStart="@dimen/widget_tight_edge_inset"
         android:layout_marginEnd="68dp"
         android:layout_width="match_parent"
         style="@style/widget_title_text"
@@ -32,9 +32,9 @@
         android:id="@+id/widget_material_you_forecast_currentIcon"
         android:layout_width="@dimen/widget_mini_weather_icon_size"
         android:layout_height="@dimen/widget_mini_weather_icon_size"
-        android:layout_marginTop="@dimen/normal_margin"
-        android:layout_marginStart="@dimen/normal_margin"
-        android:layout_marginEnd="@dimen/normal_margin"
+        android:layout_marginTop="@dimen/widget_edge_inset"
+        android:layout_marginStart="@dimen/widget_tight_edge_inset"
+        android:layout_marginEnd="@dimen/widget_tight_edge_inset"
         android:layout_alignParentTop="true"
         android:layout_alignParentEnd="true"
         android:src="@drawable/weather_cloudy"
@@ -104,7 +104,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="@dimen/normal_margin"
+        android:layout_margin="@dimen/widget_tight_edge_inset"
         android:orientation="vertical"
         android:layout_alignParentBottom="true"
         android:layout_alignParentEnd="true"
@@ -122,20 +122,6 @@
             android:gravity="end"
             style="@style/widget_content_text"
             tools:text="Mostly cloudy"
-            tools:ignore="RtlHardcoded" />
-
-        <TextView
-            android:id="@+id/widget_material_you_forecast_aqiOrWind"
-            android:layout_width="match_parent"
-            android:text="@string/widget_ellipsis"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textStyle="bold"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:gravity="end"
-            android:alpha="0.66"
-            style="@style/widget_subtitle_text"
-            tools:text="Air quality – Fair"
             tools:ignore="RtlHardcoded" />
 
     </LinearLayout>

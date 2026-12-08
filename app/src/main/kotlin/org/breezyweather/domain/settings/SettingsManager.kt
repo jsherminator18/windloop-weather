@@ -19,6 +19,8 @@ package org.breezyweather.domain.settings
 import android.content.Context
 import android.os.Build
 import breezyweather.domain.source.SourceFeature
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.common.bus.EventBus
@@ -38,6 +40,8 @@ import org.breezyweather.unit.speed.SpeedUnit
 import org.breezyweather.unit.temperature.TemperatureUnit
 
 class SettingsChangedMessage
+
+internal data class AvailableAppUpdate(val link: String, val versionLabel: String?)
 
 class SettingsManager private constructor(
     context: Context,
@@ -77,6 +81,7 @@ class SettingsManager private constructor(
 
         const val DEFAULT_TODAY_FORECAST_TIME = "07:00"
         const val DEFAULT_TOMORROW_FORECAST_TIME = "21:00"
+        private const val RADAR_PALETTE_KEY = "radar_palette"
     }
 
     private val config = ConfigStore(context)
@@ -93,6 +98,30 @@ class SettingsManager private constructor(
             config.edit().putBoolean("app_update_check_switch", value).apply()
         }
         get() = config.getBoolean("app_update_check_switch", false)
+
+    var isAppUpdateNotificationEnabled: Boolean
+        set(value) {
+            config.edit().putBoolean("app_update_notification_switch", value).apply()
+        }
+        get() = config.getBoolean("app_update_notification_switch", isAppUpdateCheckEnabled)
+
+    internal var availableAppUpdate: AvailableAppUpdate?
+        set(value) {
+            config.edit()
+                .putInt("app_update_checked_version", BuildConfig.VERSION_CODE)
+                .putString("app_update_available_link", value?.link)
+                .putString("app_update_available_version_label", value?.versionLabel)
+                .apply()
+        }
+        get() = config.getString("app_update_available_link", null)
+            .takeIf { config.getInt("app_update_checked_version", -1) == BuildConfig.VERSION_CODE }
+            ?.let { AvailableAppUpdate(it, config.getString("app_update_available_version_label", null)) }
+
+    var pendingBetaAppUpdate: String?
+        set(value) {
+            config.edit().putString("pending_beta_app_update", value).apply()
+        }
+        get() = config.getString("pending_beta_app_update", null)
 
     var isBetaAutoInstallEnabled: Boolean
         set(value) {
@@ -155,6 +184,12 @@ class SettingsManager private constructor(
             config.getString("refresh_rate", null)
                 ?: (if (BreezyWeather.instance.debugMode) "never" else "1:30")
         )
+
+    var refreshWeatherOnAppOpen: Boolean
+        set(value) {
+            config.edit().putBoolean("refresh_weather_on_app_open", value).apply()
+        }
+        get() = config.getBoolean("refresh_weather_on_app_open", true)
 
     var ignoreUpdatesWhenBatteryLow: Boolean
         set(value) {
@@ -244,12 +279,52 @@ class SettingsManager private constructor(
     private fun weatherSourceKey(feature: SourceFeature): String =
         if (feature == SourceFeature.FORECAST) "default_weather_source" else "weather_source_${feature.name}"
 
+    var openMeteoDefaultModelId: String?
+        set(value) {
+            if (value == openMeteoDefaultModelId) return
+            config.edit()
+                .putString("open_meteo_default_model", value)
+                .putLong("open_meteo_default_model_changed_at", System.currentTimeMillis())
+                .apply()
+            notifySettingsChanged()
+        }
+        get() = config.getString("open_meteo_default_model", null)
+
+    fun getOpenMeteoModelOverride(locationId: String, legacyModelIds: String?): String? =
+        config.getString("open_meteo_model:$locationId", legacyModelIds)?.takeIf { it.isNotBlank() }
+
+    fun setOpenMeteoModelOverride(locationId: String, modelId: String?) {
+        // An empty value explicitly restores inheritance for locations with a legacy model.
+        config.edit()
+            .putString("open_meteo_model:$locationId", modelId.orEmpty())
+            .putLong("open_meteo_model_changed_at:$locationId", System.currentTimeMillis())
+            .apply()
+        notifySettingsChanged()
+    }
+
+    fun openMeteoModelChangedAt(locationId: String, usesAppDefault: Boolean): Long {
+        val localChange = config.getLong("open_meteo_model_changed_at:$locationId", 0)
+        return if (usesAppDefault) {
+            maxOf(localChange, config.getLong("open_meteo_default_model_changed_at", 0))
+        } else {
+            localChange
+        }
+    }
+
     var radarSource: String
         set(value) {
             config.edit().putString("radar_source", value).apply()
             notifySettingsChanged()
         }
         get() = config.getString("radar_source", null) ?: BuildConfig.DEFAULT_RADAR_SOURCE
+
+    private val _radarPalette = MutableStateFlow(config.getString(RADAR_PALETTE_KEY, null))
+    val radarPalette = _radarPalette.asStateFlow()
+
+    fun setRadarPalette(palette: String) {
+        config.edit().putString(RADAR_PALETTE_KEY, palette).apply()
+        _radarPalette.value = palette
+    }
 
     // unit.
     var temperatureUnit: TemperatureUnit?

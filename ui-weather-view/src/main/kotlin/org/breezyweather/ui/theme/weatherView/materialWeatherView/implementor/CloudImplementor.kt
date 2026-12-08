@@ -176,37 +176,8 @@ class CloudImplementor(
         val viewWidth = canvasSizes[0]
         val viewHeight = canvasSizes[1]
         mRandom = Random()
-        if (type == TYPE_FOG || type == TYPE_HAZE) {
-            val cloudColors = if (type == TYPE_FOG) {
-                if (daylight && !darkMode) {
-                    intArrayOf(
-                        "#93B9FF".toColorInt(), // -0x8e8260,
-                        "#93B9FF".toColorInt(), // -0x8e8260,
-                        "#93B9FF".toColorInt() // -0x8e8260
-                    )
-                } else {
-                    intArrayOf(
-                        "#2A5476".toColorInt(), // Color.rgb(85, 99, 110),
-                        "#2A5476".toColorInt(), // Color.rgb(91, 104, 114),
-                        "#2A5476".toColorInt() // Color.rgb(99, 113, 123)
-                    )
-                }
-            } else {
-                if (daylight && !darkMode) {
-                    intArrayOf(
-                        "#FFDDA1".toColorInt(), // -0x53627e
-                        "#FFDDA1".toColorInt(), // -0x53627e
-                        "#FFDDA1".toColorInt() // -0x53627e
-                    )
-                } else {
-                    intArrayOf(
-                        "#4D3314".toColorInt(), // Color.rgb(179, 158, 132)
-                        "#4D3314".toColorInt(), // Color.rgb(179, 158, 132)
-                        "#4D3314".toColorInt() // Color.rgb(179, 158, 132)
-                    )
-                }
-            }
-            val cloudAlphas = floatArrayOf(0.3f, 0.3f, 0.3f)
+        if (type == TYPE_THUNDER) {
+            val cloudColor = if (daylight && !darkMode) "#AB90DB".toColorInt() else "#2C1C4D".toColorInt()
             val clouds = arrayOf(
                 Cloud(
                     viewWidth * 1.0699f,
@@ -214,8 +185,8 @@ class CloudImplementor(
                     viewWidth * (0.4694f * 0.9f),
                     1.1f,
                     getRandomFactor(1.3f, 1.8f),
-                    cloudColors[0],
-                    cloudAlphas[0],
+                    cloudColor,
+                    0.3f,
                     9000,
                     0
                 ),
@@ -225,8 +196,8 @@ class CloudImplementor(
                     viewWidth * (0.3946f * 0.9f),
                     1.1f,
                     getRandomFactor(1.3f, 1.8f),
-                    cloudColors[0],
-                    cloudAlphas[0],
+                    cloudColor,
+                    0.3f,
                     10500,
                     0
                 ),
@@ -236,8 +207,8 @@ class CloudImplementor(
                     viewWidth * (0.4627f * 0.9f),
                     1.1f,
                     getRandomFactor(1.3f, 1.8f),
-                    cloudColors[0],
-                    cloudAlphas[0],
+                    cloudColor,
+                    0.3f,
                     9000,
                     0
                 ),
@@ -247,8 +218,8 @@ class CloudImplementor(
                     viewWidth * (0.3238f * 0.9f),
                     1.15f,
                     getRandomFactor(1.6f, 2f),
-                    cloudColors[1],
-                    cloudAlphas[1],
+                    cloudColor,
+                    0.3f,
                     7000,
                     0
                 ),
@@ -258,8 +229,8 @@ class CloudImplementor(
                     viewWidth * (0.2906f * 0.9f),
                     1.15f,
                     getRandomFactor(1.6f, 2f),
-                    cloudColors[1],
-                    cloudAlphas[1],
+                    cloudColor,
+                    0.3f,
                     8500,
                     0
                 ),
@@ -269,144 +240,8 @@ class CloudImplementor(
                     viewWidth * (0.2972f * 0.9f),
                     1.15f,
                     getRandomFactor(1.6f, 2f),
-                    cloudColors[1],
-                    cloudAlphas[1],
-                    7000,
-                    0
-                ),
-                Cloud(
-                    viewWidth * 0.9250f,
-                    viewWidth * (0.9250f * 0.0249f + 0.1500f),
-                    viewWidth * 0.3166f,
-                    1.15f,
-                    getRandomFactor(1.8f, 2.2f),
-                    cloudColors[2],
-                    cloudAlphas[2],
-                    7000,
-                    0
-                ),
-                Cloud(
-                    viewWidth * 0.4694f,
-                    viewWidth * (0.4694f * 0.0489f + 0.1500f),
-                    viewWidth * 0.3166f,
-                    1.15f,
-                    getRandomFactor(1.8f, 2.2f),
-                    cloudColors[2],
-                    cloudAlphas[2],
-                    8200,
-                    0
-                ),
-                Cloud(
-                    viewWidth * 0.0250f,
-                    viewWidth * (0.0250f * 0.6820f + 0.1500f),
-                    viewWidth * 0.3166f,
-                    1.15f,
-                    getRandomFactor(1.8f, 2.2f),
-                    cloudColors[2],
-                    cloudAlphas[2],
-                    7700,
-                    0
-                )
-            )
-            initialize(clouds)
-        } else if (type == TYPE_CLOUDY || type == TYPE_THUNDER) {
-            var cloudColors = IntArray(2)
-            var cloudAlphas = FloatArray(2)
-            when (type) {
-                TYPE_CLOUDY -> {
-                    cloudColors = if (daylight && !darkMode) {
-                        intArrayOf(
-                            Color.rgb(160, 179, 191),
-                            Color.rgb(160, 179, 191)
-                        )
-                    } else {
-                        intArrayOf(
-                            Color.rgb(95, 104, 108),
-                            Color.rgb(95, 104, 108)
-                        )
-                    }
-                    cloudAlphas = floatArrayOf(0.3f, 0.3f)
-                }
-                TYPE_THUNDER -> {
-                    cloudColors = if (daylight && !darkMode) {
-                        intArrayOf(
-                            "#AB90DB".toColorInt(), // -0x43523f,
-                            "#AB90DB".toColorInt() // -0x43523f
-                        )
-                    } else {
-                        intArrayOf(
-                            "#2C1C4D".toColorInt(), // Color.rgb(43, 30, 66),
-                            "#2C1C4D".toColorInt() // Color.rgb(43, 30, 66)
-                        )
-                    }
-                    cloudAlphas = floatArrayOf(0.3f, 0.3f)
-                    // cloudAlphas = if (daylight && !darkMode) floatArrayOf(0.2f, 0.3f) else floatArrayOf(0.8f, 0.8f)
-                }
-            }
-            val clouds = arrayOf(
-                Cloud(
-                    viewWidth * 1.0699f,
-                    viewWidth * (1.1900f * 0.2286f + 0.11f),
-                    viewWidth * (0.4694f * 0.9f),
-                    1.1f,
-                    getRandomFactor(1.3f, 1.8f),
-                    cloudColors[0],
-                    cloudAlphas[0],
-                    9000,
-                    0
-                ),
-                Cloud(
-                    viewWidth * 0.4866f,
-                    viewWidth * (0.4866f * 0.6064f + 0.085f),
-                    viewWidth * (0.3946f * 0.9f),
-                    1.1f,
-                    getRandomFactor(1.3f, 1.8f),
-                    cloudColors[0],
-                    cloudAlphas[0],
-                    10500,
-                    0
-                ),
-                Cloud(
-                    viewWidth * 0.0351f,
-                    viewWidth * (0.1701f * 1.4327f + 0.11f),
-                    viewWidth * (0.4627f * 0.9f),
-                    1.1f,
-                    getRandomFactor(1.3f, 1.8f),
-                    cloudColors[0],
-                    cloudAlphas[0],
-                    9000,
-                    0
-                ),
-                Cloud(
-                    viewWidth * 0.8831f,
-                    viewWidth * (1.0270f * 0.1671f + 0.07f),
-                    viewWidth * (0.3238f * 0.9f),
-                    1.15f,
-                    getRandomFactor(1.6f, 2f),
-                    cloudColors[1],
-                    cloudAlphas[1],
-                    7000,
-                    0
-                ),
-                Cloud(
-                    viewWidth * 0.4663f,
-                    viewWidth * (0.4663f * 0.3520f + 0.050f),
-                    viewWidth * (0.2906f * 0.9f),
-                    1.15f,
-                    getRandomFactor(1.6f, 2f),
-                    cloudColors[1],
-                    cloudAlphas[1],
-                    8500,
-                    0
-                ),
-                Cloud(
-                    viewWidth * 0.1229f,
-                    viewWidth * (0.0234f * 5.7648f + 0.07f),
-                    viewWidth * (0.2972f * 0.9f),
-                    1.15f,
-                    getRandomFactor(1.6f, 2f),
-                    cloudColors[1],
-                    cloudAlphas[1],
+                    cloudColor,
+                    0.3f,
                     7000,
                     0
                 )

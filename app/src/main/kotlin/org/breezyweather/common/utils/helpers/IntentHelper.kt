@@ -130,10 +130,11 @@ object IntentHelper {
         )
     }
 
-    fun startRadarActivity(activity: Activity, location: Location) {
+    fun startRadarActivity(activity: Activity, location: Location, isLightTheme: Boolean) {
         activity.startActivity(
             Intent(activity, RadarActivity::class.java).apply {
                 putExtra(RadarActivity.KEY_LOCATION, location)
+                putExtra(RadarActivity.KEY_LIGHT_THEME, isLightTheme)
             }
         )
     }
@@ -201,6 +202,13 @@ object IntentHelper {
 
     fun startAboutActivity(context: Context) {
         context.startActivity(Intent(context, AboutActivity::class.java))
+    }
+
+    fun startDebugSettingsActivity(activity: Activity) {
+        activity.startActivity(
+            Intent(activity, SettingsActivity::class.java)
+                .putExtra(SettingsActivity.KEY_SETTINGS_ACTIVITY_START_DESTINATION, SettingsScreenRouter.Debug.route)
+        )
     }
 
     fun startDependenciesActivity(activity: Activity) {

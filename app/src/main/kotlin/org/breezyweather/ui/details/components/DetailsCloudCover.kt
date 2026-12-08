@@ -16,41 +16,24 @@
 
 package org.breezyweather.ui.details.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.Hourly
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import kotlinx.collections.immutable.ImmutableList
@@ -59,25 +42,15 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.R
-import org.breezyweather.common.extensions.CLOUD_COVER_BKN
-import org.breezyweather.common.extensions.CLOUD_COVER_FEW
-import org.breezyweather.common.extensions.CLOUD_COVER_OVC
-import org.breezyweather.common.extensions.CLOUD_COVER_SCT
-import org.breezyweather.common.extensions.CLOUD_COVER_SKC
 import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.formatTime
-import org.breezyweather.common.extensions.formatValue
 import org.breezyweather.common.extensions.getCloudCoverDescription
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.toDate
-import org.breezyweather.common.options.appearance.DetailScreen
-import org.breezyweather.domain.weather.model.getConcentration
-import org.breezyweather.domain.weather.model.getFullLabel
 import org.breezyweather.domain.weather.model.getRangeDescriptionSummary
 import org.breezyweather.domain.weather.model.getRangeSummary
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
-import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.ratio.Ratio
 import org.breezyweather.unit.ratio.Ratio.Companion.percent
@@ -101,8 +74,8 @@ fun DetailsCloudCover(
             }
         }.toImmutableMap()
     }
-    var activeItem: Pair<Date, Ratio>? by remember { mutableStateOf(null) }
-    val markerVisibilityListener = remember {
+    var activeItem: Pair<Date, Ratio>? by remember(mappedValues) { mutableStateOf(null) }
+    val markerVisibilityListener = remember(mappedValues) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeItem = targets.firstOrNull()?.let { target ->
@@ -122,38 +95,49 @@ fun DetailsCloudCover(
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = dimensionResource(R.dimen.normal_margin),
-            vertical = dimensionResource(R.dimen.small_margin)
-        )
-    ) {
+    val context = LocalContext.current
+    var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+
+    DetailsChartList(modifier) {
         item {
-            CloudCoverHeader(location, daily, activeItem, defaultValue)
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        if (mappedValues.size >= DetailScreen.CHART_MIN_COUNT) {
-            item {
-                CloudCoverChart(location, mappedValues, daily, markerVisibilityListener)
-            }
-        } else {
-            item {
-                UnavailableChart(mappedValues.size)
+            DetailsChartCard {
+                val hour = activeItem ?: defaultValue
+                val range = daily.cloudCover?.getRangeSummary(context)
+                val average = daily.cloudCover?.average
+                val hasDailyReading = range != null || average != null
+                val reading = activeItem?.second ?: average ?: defaultValue?.second
+                DetailsReading(
+                    if (activeItem != null || !hasDailyReading) {
+                        hour?.first?.getFormattedTime(location, context, context.is12Hour)
+                            ?: stringResource(R.string.cloud_cover)
+                    } else {
+                        stringResource(
+                            if (range !=
+                                null
+                            ) {
+                                R.string.forecast_cloud_cover_range
+                            } else {
+                                R.string.forecast_cloud_cover_average
+                            }
+                        )
+                    },
+                    range?.takeIf { activeItem == null } ?: reading?.formatPercent(context)
+                        ?: stringResource(R.string.forecast_reading_unavailable),
+                    if (activeItem == null && range != null) {
+                        daily.cloudCover?.getRangeDescriptionSummary(context)
+                    } else {
+                        reading?.getCloudCoverDescription(context)
+                    }
+                )
+                DetailsChart(mappedValues.size) {
+                    CloudCoverChart(location, mappedValues, daily, markerVisibilityListener)
+                }
             }
         }
         daily.sunshineDuration?.let { sunshineDuration ->
             item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-            }
-            item {
                 SunshineItem(sunshineDuration)
             }
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
         }
         daily.cloudCover?.summary?.let {
             if (it.isNotEmpty()) {
@@ -166,96 +150,16 @@ fun DetailsCloudCover(
             }
         }
         item {
-            DetailsSectionHeader(stringResource(R.string.cloud_cover_about))
+            DetailsMoreButton(showMore) { showMore = !showMore }
         }
-        item {
-            DetailsCardText(stringResource(R.string.cloud_cover_about_description))
+        if (showMore) {
+            item {
+                DetailsSectionHeader(stringResource(R.string.cloud_cover_about))
+            }
+            item {
+                DetailsCardText(stringResource(R.string.cloud_cover_about_description))
+            }
         }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        item {
-            DetailsSectionHeader(stringResource(R.string.cloud_cover_scale))
-        }
-        item {
-            CloudCoverScale()
-        }
-        bottomDetailsInset()
-    }
-}
-
-@Composable
-private fun CloudCoverHeader(
-    location: Location,
-    daily: Daily,
-    activeItem: Pair<Date, Ratio>?,
-    defaultValue: Pair<Date, Ratio>?,
-) {
-    val context = LocalContext.current
-
-    if (activeItem != null) {
-        CloudCoverItem(
-            header = activeItem.first.getFormattedTime(location, context, context.is12Hour),
-            cloudCover = activeItem.second
-        )
-    } else if (daily.cloudCover?.min != null && daily.cloudCover!!.max != null) {
-        CloudCoverSummary(location, daily)
-    } else {
-        CloudCoverItem(
-            header = defaultValue?.first?.getFormattedTime(location, context, context.is12Hour),
-            cloudCover = defaultValue?.second
-        )
-    }
-}
-
-@Composable
-private fun CloudCoverItem(
-    header: String?,
-    cloudCover: Ratio?,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-
-    Column(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        TextFixedHeight(
-            text = header ?: "",
-            style = MaterialTheme.typography.labelMedium
-        )
-        TextFixedHeight(
-            text = cloudCover?.formatPercent(context) ?: "",
-            style = MaterialTheme.typography.displaySmall
-        )
-        TextFixedHeight(
-            text = cloudCover?.getCloudCoverDescription(context) ?: "",
-            style = MaterialTheme.typography.labelMedium
-        )
-    }
-}
-
-@Composable
-private fun CloudCoverSummary(
-    location: Location,
-    daily: Daily,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    Column(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        TextFixedHeight(
-            text = daily.getFullLabel(location, context),
-            style = MaterialTheme.typography.labelMedium
-        )
-        TextFixedHeight(
-            text = daily.cloudCover?.getRangeSummary(context) ?: "",
-            style = MaterialTheme.typography.displaySmall
-        )
-        TextFixedHeight(
-            text = daily.cloudCover?.getRangeDescriptionSummary(context) ?: "",
-            style = MaterialTheme.typography.labelMedium
-        )
     }
 }
 
@@ -268,21 +172,18 @@ private fun CloudCoverChart(
 ) {
     val context = LocalContext.current
 
-    val modelProducer = remember { CartesianChartModelProducer() }
-    LaunchedEffect(mappedValues) {
-        modelProducer.runTransaction {
-            lineModel {
-                series(
-                    x = mappedValues.keys,
-                    y = mappedValues.values.map { it.inPercent }
-                )
-            }
+    val layerModel = remember(mappedValues) {
+        LineCartesianLayerModel.build {
+            series(
+                x = mappedValues.keys,
+                y = mappedValues.values.map { it.inPercent }
+            )
         }
     }
 
     BreezyLineChart(
         location = location,
-        modelProducer = modelProducer,
+        layerModel = layerModel,
         theDay = daily.date,
         maxY = 100.0,
         endAxisValueFormatter = { _, value, _ -> value.percent.formatPercent(context) },
@@ -326,74 +227,4 @@ fun SunshineItem(
                     )
             }
     )
-}
-
-// TODO: Accessibility
-@Composable
-fun CloudCoverScale(
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val cloudCoverScaleThresholds = listOf(
-        0.0.percent,
-        CLOUD_COVER_SKC.percent,
-        CLOUD_COVER_FEW.percent,
-        CLOUD_COVER_SCT.percent,
-        CLOUD_COVER_BKN.percent,
-        CLOUD_COVER_OVC.percent
-    )
-
-    Material3ExpressiveCardListItem(
-        modifier = modifier,
-        isFirst = true,
-        isLast = true
-    ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = dimensionResource(R.dimen.normal_margin),
-                vertical = dimensionResource(R.dimen.small_margin)
-            )
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    stringResource(R.string.wind_strength_scale_description),
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1.5f)
-                )
-                Text(
-                    "%",
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            cloudCoverScaleThresholds.dropLast(1).forEachIndexed { index, startingValue ->
-                val startingValueFormatted = startingValue.formatValue(context)
-                val endingValueFormatted = cloudCoverScaleThresholds.getOrElse(index + 1) { null }
-                    ?.let { " – ${it.formatValue(context)}" }
-                    ?: "+"
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = dimensionResource(R.dimen.small_margin))
-                ) {
-                    Text(
-                        text = startingValue.getCloudCoverDescription(context)!!,
-                        modifier = Modifier.weight(1.5f)
-                    )
-                    Text(
-                        text = "$startingValueFormatted$endingValueFormatted",
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
 }

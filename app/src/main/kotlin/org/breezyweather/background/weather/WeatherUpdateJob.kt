@@ -62,7 +62,6 @@ import org.breezyweather.common.source.WeatherResult
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.remoteviews.Notifications
-import org.breezyweather.remoteviews.presenters.MultiCityWidgetIMP
 import org.breezyweather.sources.RefreshHelper
 import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.main.utils.RefreshErrorType
@@ -179,30 +178,33 @@ class WeatherUpdateJob @AssistedInject constructor(
                 emptyList()
             }
         } else {
-            val locationList = when {
-                // Should be getAllLocations(), but some rare users have 100+ locations. No need to refresh all of them
-                // in that case, they don't actually use them every day, they just add them as "bookmarks"
-                refreshHelper.isBroadcastSourcesEnabled(context) -> locationRepository.getXLocations(5)
+            val locationList = locationRepository.getAllLocations(withParameters = false)
+            val widgetLocationIds = refreshHelper.widgetLocationIds(locationList)
+            val defaultCount = when {
+                refreshHelper.isBroadcastSourcesEnabled(context) -> 5
                 SettingsManager.getInstance(context).isWidgetNotificationEnabled &&
-                    SettingsManager.getInstance(context).widgetNotificationStyle == NotificationStyle.CITIES ->
-                    locationRepository.getXLocations(4)
-                MultiCityWidgetIMP.isInUse(context) -> locationRepository.getXLocations(3)
-                else -> locationRepository.getXLocations(1)
+                    SettingsManager.getInstance(context).widgetNotificationStyle == NotificationStyle.CITIES -> 4
+                else -> 1
             }
 
-            locationList
+            locationList.filterIndexed { index, location ->
+                index < defaultCount || location.formattedId in widgetLocationIds
+            }
                 .map {
                     it.copy(
                         weather = weatherRepository.getWeatherByLocationId(it.formattedId)
                     )
                 }
                 .filterIndexed { i, location ->
-                    // Only refresh secondary locations once a day as we only need daily info
-                    i == 0 ||
+                    // Secondary notification and broadcast locations only need daily data.
+                    i == 0 || location.formattedId in widgetLocationIds ||
                         refreshHelper.weatherSourcesChanged(context, location) ||
                         location.weather?.base?.refreshTime == null ||
                         location.weather!!.base.refreshTime!!.getIsoFormattedDate(location) <
                         Date().getFormattedDate("yyyy-MM-dd")
+                }
+                .mapNotNull { location ->
+                    locationRepository.getLocation(location.formattedId)?.copy(weather = location.weather)
                 }
                 .toMutableList()
         }
@@ -222,6 +224,7 @@ class WeatherUpdateJob @AssistedInject constructor(
         val newUpdates = CopyOnWriteArrayList<Pair<Location, Location>>()
         val skippedUpdates = CopyOnWriteArrayList<Pair<Location, String?>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Location, String?>>()
+        val successfulLocationIds = mutableSetOf<String>()
 
         /**
          * Update coordinates if locations to update contains a current location
@@ -278,6 +281,11 @@ class WeatherUpdateJob @AssistedInject constructor(
                         weatherResult.errors.forEach {
                             failedUpdates.add(location to it.getMessage(context, sourceManager))
                         }
+                        if (weatherResult.hasFreshData && weatherResult.errors.isEmpty() &&
+                            locationResult.errors.isEmpty()
+                        ) {
+                            successfulLocationIds.add(location.formattedId)
+                        }
                     }
                 } catch (e: Throwable) {
                     e.printStackTrace()
@@ -304,7 +312,7 @@ class WeatherUpdateJob @AssistedInject constructor(
             }
 
             // Update widgets and notification-widget
-            refreshHelper.updateWidgetIfNecessary(context, locationList)
+            refreshHelper.updateWidgetIfNecessary(locationList)
             refreshHelper.updateNotificationIfNecessary(context, locationList)
 
             // Update shortcuts
@@ -345,9 +353,11 @@ class WeatherUpdateJob @AssistedInject constructor(
         if (failedUpdates.isNotEmpty()) {
             val errorFile = writeErrorFile(failedUpdates)
             notifier.showUpdateErrorNotification(
-                failedUpdates.groupBy { it.first }.size,
+                failedUpdates.map { it.first }.distinctBy { it.formattedId },
                 errorFile?.getUriCompat(context)
             )
+        } else {
+            notifier.clearResolvedUpdateErrors(successfulLocationIds)
         }
         /*if (skippedUpdates.isNotEmpty()) {
             notifier.showUpdateSkippedNotification(skippedUpdates.size)

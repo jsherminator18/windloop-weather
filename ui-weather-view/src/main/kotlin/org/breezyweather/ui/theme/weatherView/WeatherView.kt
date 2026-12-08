@@ -37,13 +37,16 @@ interface WeatherView {
         WEATHER_KIND_HAZE,
         WEATHER_KIND_THUNDER,
         WEATHER_KIND_THUNDERSTORM,
-        WEATHER_KIND_WIND
+        WEATHER_KIND_WIND,
+        WEATHER_KIND_MOSTLY_SUNNY
     )
     annotation class WeatherKindRule
 
     fun setWeather(@WeatherKindRule weatherKind: Int, daytime: Boolean, darkMode: Boolean)
 
     fun onScroll(scrollY: Int)
+
+    fun setListScrolling(scrolling: Boolean)
 
     @get:WeatherKindRule
     val weatherKind: Int
@@ -65,5 +68,6 @@ interface WeatherView {
         const val WEATHER_KIND_THUNDER = 10
         const val WEATHER_KIND_THUNDERSTORM = 11
         const val WEATHER_KIND_WIND = 12
+        const val WEATHER_KIND_MOSTLY_SUNNY = 13
     }
 }

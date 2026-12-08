@@ -237,15 +237,8 @@
     <string name="message_server_timeout">Tempolimo de peto</string>
     <string name="message_server_unavailable_title">Servilo nedisponebla</string>
     <!-- Widgets -->
-    <string name="widget_day">Taga vetero</string>
-    <string name="widget_week">Semajna vetero</string>
-    <string name="widget_day_week">Taga/semajna veteroj</string>
-    <string name="widget_clock_day_week">Horloĝo + taga/semajna veteroj</string>
-    <string name="widget_text">Teksto</string>
-    <string name="widget_trend_daily">Ĉiutaga tendenco</string>
     <string name="widget_trend_hourly">Ĉiuhora tendenco</string>
-    <string name="widget_material_you_forecast">Material You – Prognozo</string>
-    <string name="widget_material_you_current">Material You – Nune</string>
+    <string name="widget_material_you_forecast">Prognozo</string>
     <string name="widget_refreshing">Refreŝigante</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_show_widget_card">Fonkoloro</string>
@@ -547,7 +540,6 @@
     <string name="notification_precipitation_starting">Precipitaĵo baldaŭa</string>
     <string name="notification_style_native">Laŭ la mastruma sistemo</string>
     <string name="notification_precipitation_continuing_desc">Verŝajne daŭros ĝis almenaŭ %s</string>
-    <string name="widget_clock_day_details">Horloĝo + taga vetero (detala)</string>
     <string name="widget_clock_day_vertical">Horloĝo + taga vetero (vertikala)</string>
     <string name="notification_precipitation_starting_desc">Verŝajne komenciĝos je %s</string>
     <string name="dialog_permissions_location_background_content">Por permesi vetero refreŝigo en la fono al la plej lastatempa aktuala loko konata fare de Android, vi devas agordi lokpermeson “Permesi la tutan tempon”. Se vi ne, vetero estos refreŝigita surbaze de la plej malfruaj prenitaj koordinatoj en la malfono, kiu povas esti eksdatigita.</string>
@@ -564,7 +556,6 @@
     <string name="settings_background_updates_battery_optimization_disabled">Optimumigo de baterio estas jam malŝaltita.</string>
     <string name="widget_custom_subtitle_keyword_xpis_description">Polenindica resumo hodiaŭa, morgaŭa, …, postpostpostmorgaŭa</string>
     <string name="message_tap_again_to_exit">Refrapetu por forlasi</string>
-    <string name="widget_clock_day_horizontal">Horloĝo + taga vetero (horizontala)</string>
     <string name="message_parsing_error_title">Malsukcesis analizi veterajn datenojn</string>
     <string name="message_server_unavailable_content">Tio estas ordinare provizora eraro. Se la eraro daŭras, bonvolu raporti la problemon ĉe GitHub.</string>
     <string name="widget_custom_subtitle_keyword_xdw_description">Taga vetero hodiaŭa, morgaŭa, …, postpostpostmorgaŭa</string>

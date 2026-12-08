@@ -178,19 +178,10 @@
     <string name="action_preview">預覽</string>
     <string name="action_about">關於</string>
     <!-- widget -->
-    <string name="widget_day">今日</string>
-    <string name="widget_week">一週</string>
-    <string name="widget_day_week">今日 + 一週</string>
-    <string name="widget_clock_day_horizontal">時鐘 + 今日（水平排列）</string>
-    <string name="widget_clock_day_details">時鐘 + 今日（詳細資料）</string>
     <string name="widget_clock_day_vertical">時鐘 + 今日（垂直排列）</string>
-    <string name="widget_clock_day_week">時鐘 + 今日 + 一週</string>
-    <string name="widget_text">純文字</string>
-    <string name="widget_trend_daily">逐日趨勢</string>
     <string name="widget_trend_hourly">逐時趨勢</string>
     <string name="widget_multi_city">多個城市</string>
-    <string name="widget_material_you_forecast">Material You – 預報</string>
-    <string name="widget_material_you_current">Material You – 目前</string>
+    <string name="widget_material_you_forecast">預報</string>
     <string name="widget_refreshing">重新整理中</string>
     <string name="widget_ellipsis">…</string>
     <!-- settings -->

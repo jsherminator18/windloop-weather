@@ -156,14 +156,8 @@
     <string name="message_network_unavailable">Mreža nedostupna</string>
     <string name="dialog_permissions_location_background_title">Pristup lokaciji u pozadini</string>
     <string name="message_server_timeout">Zahtjev je istekao</string>
-    <string name="widget_day">Dnevno</string>
     <string name="message_parsing_error_content">Provjerite jeste li ažurirali na najnoviju verziju aplikacije. Server može biti privremeno nedostupan, u tom slučaju pokušajte ponovo kasnije. Ako se problem nastavi, izvucite dnevnik o padu aplikacije iz dijela postavki za otklanjanje grešaka i prijavite problem na GitHub-u.</string>
-    <string name="widget_week">Sedmično</string>
-    <string name="widget_day_week">Dnevno + Sedmično</string>
-    <string name="widget_clock_day_horizontal">Sat + Dnevno (Vodoravni stil)</string>
-    <string name="widget_clock_day_details">Sat + Dnevno (Detalji)</string>
-    <string name="widget_material_you_current">Material You – Trenutno</string>
-    <string name="widget_material_you_forecast">Material You – Prognoza</string>
+    <string name="widget_material_you_forecast">Prognoza</string>
     <string name="widget_refreshing">Osvježavanje</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">Način prikaza</string>
@@ -347,9 +341,6 @@
     <string name="message_source_not_installed_error_title">Izvor više nije dostupan</string>
     <string name="message_tap_again_to_exit">Ponovite za izlaz</string>
     <string name="widget_clock_day_vertical">Sat + Dnevno (Uspravni stil)</string>
-    <string name="widget_clock_day_week">Sat + Dnevno + Sedmično</string>
-    <string name="widget_text">Tekst</string>
-    <string name="widget_trend_daily">Trend po danima</string>
     <string name="widget_trend_hourly">Trend po satima</string>
     <string name="widget_multi_city">Više gradova</string>
     <string name="widget_label_align_end">Poravnaj desno</string>

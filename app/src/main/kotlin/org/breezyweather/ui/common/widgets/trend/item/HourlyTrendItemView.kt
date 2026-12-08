@@ -29,6 +29,7 @@ import org.breezyweather.R
 import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.fontScaleToApply
 import org.breezyweather.common.extensions.getTypefaceFromTextAppearance
+import org.breezyweather.domain.weather.model.WindTrendLabel
 import org.breezyweather.ui.common.widgets.trend.TrendRecyclerView
 import org.breezyweather.ui.common.widgets.trend.chart.AbsChartItemView
 import kotlin.math.roundToInt
@@ -48,7 +49,7 @@ class HourlyTrendItemView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
     }
     private var mHourText: String? = null
-    private var windLabel: String? = null
+    private var windLabel: WindTrendLabel? = null
     private var windLabelTop = 0f
 
     @IntDef(INVISIBLE, GONE)
@@ -156,7 +157,7 @@ class HourlyTrendItemView @JvmOverloads constructor(
         drawWindLabel(canvas, windLabel, windLabelTop, mContentColor)
     }
 
-    fun setWindLabel(label: String?) {
+    internal fun setWindLabel(label: WindTrendLabel?) {
         val needsLayout = (windLabel == null) != (label == null)
         windLabel = label
         if (needsLayout) requestLayout()

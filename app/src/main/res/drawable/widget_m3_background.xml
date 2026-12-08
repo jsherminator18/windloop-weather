@@ -4,6 +4,6 @@
 
     <solid android:color="@color/colorWidgetM3Root" />
 
-    <corners android:radius="28dp" />
+    <corners android:radius="20dp" />
 
 </shape>

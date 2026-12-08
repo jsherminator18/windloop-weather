@@ -25,7 +25,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
-import org.breezyweather.BreezyWeather
 import org.breezyweather.R
 import org.breezyweather.common.extensions.isMotionReduced
 import org.breezyweather.common.extensions.plus
@@ -34,7 +33,6 @@ import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.common.options.appearance.DailyTrendDisplay
 import org.breezyweather.common.options.appearance.HourlyTrendDisplay
 import org.breezyweather.common.utils.helpers.IntentHelper
-import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.generateCollapsedScrollBehavior
@@ -145,14 +143,6 @@ fun MainScreenSettingsScreen(
                     onValueChanged = {
                         SettingsManager.getInstance(context).isTrendHorizontalLinesEnabled = it
                         updateWidgetIfNecessary(context) // Has some widgets with it
-
-                        // FIXME: Doesn't work without restart on nowcasting chart
-                        SnackbarHelper.showSnackbar(
-                            content = context.getString(R.string.settings_changes_apply_after_restart),
-                            action = context.getString(R.string.action_restart)
-                        ) {
-                            BreezyWeather.instance.recreateAllActivities()
-                        }
                     }
                 )
             }
@@ -173,13 +163,6 @@ fun MainScreenSettingsScreen(
                         SettingsManager
                             .getInstance(context)
                             .backgroundAnimationMode = BackgroundAnimationMode.getInstance(it)
-
-                        SnackbarHelper.showSnackbar(
-                            content = context.getString(R.string.settings_changes_apply_after_restart),
-                            action = context.getString(R.string.action_restart)
-                        ) {
-                            BreezyWeather.instance.recreateAllActivities()
-                        }
                     }
                 )
             }
@@ -192,13 +175,6 @@ fun MainScreenSettingsScreen(
                     checked = SettingsManager.getInstance(context).isGravitySensorEnabled,
                     onValueChanged = {
                         SettingsManager.getInstance(context).isGravitySensorEnabled = it
-
-                        SnackbarHelper.showSnackbar(
-                            content = context.getString(R.string.settings_changes_apply_after_restart),
-                            action = context.getString(R.string.action_restart)
-                        ) {
-                            BreezyWeather.instance.recreateAllActivities()
-                        }
                     }
                 )
             }

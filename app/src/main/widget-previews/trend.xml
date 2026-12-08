@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher cannot inflate the custom chart renderer used for live trend bitmaps. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="@dimen/widget_tight_edge_inset">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/widget_subtitle_text"
+                android:singleLine="true"
+                android:text="9 AM" />
+
+            <ImageView
+                android:layout_width="@dimen/widget_mini_weather_icon_size"
+                android:layout_height="@dimen/widget_mini_weather_icon_size"
+                android:contentDescription="@null"
+                android:src="@drawable/weather_clear_day" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/widget_subtitle_text"
+                android:singleLine="true"
+                android:text="10 AM" />
+
+            <ImageView
+                android:layout_width="@dimen/widget_mini_weather_icon_size"
+                android:layout_height="@dimen/widget_mini_weather_icon_size"
+                android:contentDescription="@null"
+                android:src="@drawable/weather_clear_day" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/widget_subtitle_text"
+                android:singleLine="true"
+                android:text="11 AM" />
+
+            <ImageView
+                android:layout_width="@dimen/widget_mini_weather_icon_size"
+                android:layout_height="@dimen/widget_mini_weather_icon_size"
+                android:contentDescription="@null"
+                android:src="@drawable/weather_partly_cloudy_day" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/widget_subtitle_text"
+                android:singleLine="true"
+                android:text="12 PM" />
+
+            <ImageView
+                android:layout_width="@dimen/widget_mini_weather_icon_size"
+                android:layout_height="@dimen/widget_mini_weather_icon_size"
+                android:contentDescription="@null"
+                android:src="@drawable/weather_cloudy" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/widget_subtitle_text"
+                android:singleLine="true"
+                android:text="1 PM" />
+
+            <ImageView
+                android:layout_width="@dimen/widget_mini_weather_icon_size"
+                android:layout_height="@dimen/widget_mini_weather_icon_size"
+                android:contentDescription="@null"
+                android:src="@drawable/weather_partly_cloudy_day" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="24dp"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_picker_preview_trend_line" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <TextView
+            style="@style/widget_subtitle_text"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="16°" />
+
+        <TextView
+            style="@style/widget_subtitle_text"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="18°" />
+
+        <TextView
+            style="@style/widget_subtitle_text"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="19°" />
+
+        <TextView
+            style="@style/widget_subtitle_text"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="23°" />
+
+        <TextView
+            style="@style/widget_subtitle_text"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="21°" />
+    </LinearLayout>
+</LinearLayout>

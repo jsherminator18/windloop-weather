@@ -16,6 +16,7 @@
 
 package org.breezyweather.background.updater.data
 
+import org.breezyweather.BuildConfig
 import org.breezyweather.background.updater.model.Release
 import retrofit2.Retrofit
 import javax.inject.Inject
@@ -39,10 +40,10 @@ class ReleaseService @Inject constructor(
     suspend fun latest(org: String, repository: String): Release =
         releaseMapper(api().getLatest(org, repository))
 
-    suspend fun latestWindloop(org: String, repository: String, channel: String, installedCode: Int): Release? {
+    suspend fun latestTagged(org: String, repository: String, channel: String, installedCode: Int): Release? {
         val beta = channel == "beta"
-        val prefix = if (beta) "windloop-beta-" else "windloop-v"
-        val asset = if (beta) "windloop-weather-beta.apk" else "windloop-weather.apk"
+        val prefix = BuildConfig.UPDATE_TAG_PREFIX
+        val asset = BuildConfig.UPDATE_APK_NAME
         val api = api()
         var page = 1
         var candidate: GithubRelease? = null
@@ -52,7 +53,7 @@ class ReleaseService @Inject constructor(
             for (release in releases) {
                 if (release.draft || release.prerelease != beta || !release.version.startsWith(prefix)) continue
                 val code = release.version.removePrefix(prefix).toIntOrNull() ?: continue
-                if (code <= candidateCode) continue
+                if (code <= candidateCode || release.version != "$prefix$code") continue
                 if (release.assets.none { it.downloadLink.substringAfterLast('/') == asset }) continue
                 candidate = release
                 candidateCode = code

@@ -27,8 +27,14 @@ class RadarActivity : BreezyActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val initialLightTheme = if (intent.hasExtra(KEY_LIGHT_THEME)) {
+            intent.getBooleanExtra(KEY_LIGHT_THEME, false)
+        } else {
+            null
+        }
         setContent {
             RadarScreen(
+                initialLightTheme = initialLightTheme,
                 onBackPressed = {
                     finish()
                 }
@@ -39,5 +45,6 @@ class RadarActivity : BreezyActivity() {
     companion object {
         const val KEY_FORMATTED_ID = "formatted_id"
         const val KEY_LOCATION = "location"
+        const val KEY_LIGHT_THEME = "light_theme"
     }
 }

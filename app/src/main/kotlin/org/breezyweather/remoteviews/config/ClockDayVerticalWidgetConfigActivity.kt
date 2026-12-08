@@ -18,11 +18,11 @@ package org.breezyweather.remoteviews.config
 
 import android.view.View
 import android.widget.RemoteViews
-import breezyweather.data.location.LocationRepository
-import breezyweather.data.weather.WeatherRepository
-import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
+import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetLayout
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.presenters.ClockDayVerticalWidgetIMP
 import org.breezyweather.sources.SourceManager
 import javax.inject.Inject
@@ -32,99 +32,43 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class ClockDayVerticalWidgetConfigActivity : AbstractWidgetConfigActivity() {
-    var locationNow: Location? = null
-        private set
-
-    @Inject
-    lateinit var locationRepository: LocationRepository
-
-    @Inject
-    lateinit var weatherRepository: WeatherRepository
-
     @Inject
     lateinit var sourceManager: SourceManager
 
-    override suspend fun initLocations() {
-        val location = locationRepository.getFirstLocation(withParameters = false)
-        locationNow = location?.copy(
-            weather = weatherRepository.getWeatherByLocationId(
-                location.formattedId,
-                withDaily = true,
-                withHourly = false,
-                withMinutely = false,
-                withAlerts = true, // Custom subtitle
-                withNormals = false
-            )
-        )
-    }
-
-    override fun initData() {
-        super.initData()
-        val widgetStyles = resources.getStringArray(R.array.widget_styles)
-        val widgetStyleValues = resources.getStringArray(R.array.widget_style_values)
-        viewTypeValueNow = "rectangle"
-        viewTypes = arrayOf(
-            widgetStyles[0],
-            widgetStyles[1],
-            widgetStyles[2],
-            widgetStyles[3],
-            widgetStyles[6],
-            widgetStyles[8]
-        )
-        viewTypeValues = arrayOf(
-            widgetStyleValues[0],
-            widgetStyleValues[1],
-            widgetStyleValues[2],
-            widgetStyleValues[3],
-            widgetStyleValues[6],
-            widgetStyleValues[8]
-        )
-    }
-
     override fun initView() {
         super.initView()
-        mViewTypeContainer?.visibility = View.VISIBLE
         mCardStyleContainer?.visibility = View.VISIBLE
         mCardAlphaContainer?.visibility = View.VISIBLE
         mHideSubtitleContainer?.visibility = View.VISIBLE
         mSubtitleDataContainer?.visibility = View.VISIBLE
         mTextColorContainer?.visibility = View.VISIBLE
-        mTextSizeContainer?.visibility = View.VISIBLE
         mClockFontContainer?.visibility = View.VISIBLE
     }
 
-    override fun updateWidgetView() {
-        ClockDayVerticalWidgetIMP.updateWidgetView(
-            this,
-            locationNow,
-            locationNow?.let { location ->
-                sourceManager.getPollenIndexSource(
-                    (location.pollenSource ?: "").ifEmpty { location.forecastSource }
-                )
-            }
-        )
-    }
+    override val defaultPreviewSize get() = WidgetLayout.CLOCK_VERTICAL.defaultSize
 
-    override val remoteViews: RemoteViews
-        get() {
-            return ClockDayVerticalWidgetIMP.getRemoteViews(
+    internal override fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews {
+        val location = previewLocations.firstOrNull()
+        val hideSubtitle = hideSubtitle
+        val subtitle = subtitleDataValueNow
+        val clockFont = clockFontValueNow
+        return {
+            ClockDayVerticalWidgetIMP.getRemoteViews(
                 this,
-                locationNow,
-                viewTypeValueNow,
-                cardStyleValueNow,
-                cardAlpha,
-                textColorValueNow,
-                textSize,
+                location,
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor,
+                size,
                 hideSubtitle,
-                subtitleDataValueNow,
-                clockFontValueNow,
-                locationNow?.let { location ->
-                    sourceManager.getPollenIndexSource(
-                        (location.pollenSource ?: "").ifEmpty { location.forecastSource }
-                    )
+                subtitle,
+                clockFont,
+                location?.let {
+                    sourceManager.getPollenIndexSource((it.pollenSource ?: "").ifEmpty { it.forecastSource })
                 }
             )
         }
+    }
 
     override val configStoreName: String
         get() {

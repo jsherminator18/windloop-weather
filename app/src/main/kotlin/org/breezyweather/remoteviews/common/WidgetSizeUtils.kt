@@ -17,6 +17,8 @@
 package org.breezyweather.remoteviews.common
 
 import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
@@ -58,6 +60,14 @@ object WidgetSizeUtils {
             )
         }
         return RemoteViews(linkedHashMap)
+    }
+
+    fun previewSize(context: Context, widgetId: Int): WidgetSize? {
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return null
+        val manager = AppWidgetManager.getInstance(context)
+        val portrait = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        return getWidgetSize(manager.getAppWidgetOptions(widgetId), portrait)
+            .takeIf { it.widthDp > 0 && it.heightDp > 0 }
     }
 
     private fun getWidgetSize(bundle: Bundle, portrait: Boolean): WidgetSize {

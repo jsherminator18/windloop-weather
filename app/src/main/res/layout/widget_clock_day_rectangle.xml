@@ -8,6 +8,7 @@
 
     <LinearLayout
         android:id="@+id/widget_clock_day_weather"
+        android:paddingVertical="6dp"
         android:layout_centerInParent="true"
         android:orientation="vertical"
         android:layout_width="match_parent"
@@ -20,6 +21,7 @@
 
             <TextClock
                 android:id="@+id/widget_clock_day_clock_light"
+                android:includeFontPadding="false"
                 android:fontFamily="sans-serif-light"
                 android:layout_centerInParent="true"
                 android:layout_marginStart="@dimen/small_margin"
@@ -55,6 +57,7 @@
 
             <TextClock
                 android:id="@+id/widget_clock_day_clock_normal"
+                android:includeFontPadding="false"
                 android:layout_centerInParent="true"
                 android:layout_marginStart="@dimen/small_margin"
                 android:layout_marginEnd="@dimen/small_margin"
@@ -89,6 +92,7 @@
 
             <TextClock
                 android:id="@+id/widget_clock_day_clock_black"
+                android:includeFontPadding="false"
                 android:fontFamily="sans-serif-black"
                 android:layout_centerInParent="true"
                 android:layout_marginStart="@dimen/small_margin"
@@ -124,7 +128,8 @@
 
             <AnalogClock
                 android:id="@+id/widget_clock_day_clock_analog_auto"
-                android:layout_margin="@dimen/small_margin"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:layout_centerInParent="true"
                 style="@style/widget_text_clock_analog"
                 tools:ignore="RelativeOverlap,RtlHardcoded" />
@@ -140,7 +145,8 @@
 
             <AnalogClock
                 android:id="@+id/widget_clock_day_clock_analog_light"
-                android:layout_margin="@dimen/small_margin"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:layout_centerInParent="true"
                 style="@style/widget_text_clock_analog.Light"
                 tools:ignore="RelativeOverlap,RtlHardcoded" />
@@ -156,95 +162,66 @@
 
             <AnalogClock
                 android:id="@+id/widget_clock_day_clock_analog_dark"
-                android:layout_margin="@dimen/small_margin"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:layout_centerInParent="true"
                 style="@style/widget_text_clock_analog.Dark"
                 tools:ignore="RelativeOverlap,RtlHardcoded" />
 
         </RelativeLayout>
 
-        <RelativeLayout
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
 
             <ImageView
                 android:id="@+id/widget_clock_day_icon"
-                android:layout_width="@dimen/widget_current_weather_icon_size"
-                android:layout_height="@dimen/widget_current_weather_icon_size"
-                android:layout_centerInParent="true"
-                android:layout_marginStart="@dimen/small_margin"
-                android:layout_marginEnd="@dimen/small_margin"
-                android:src="@drawable/weather_cloudy"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
+                android:src="@drawable/weather_partly_cloudy_day"
                 tools:ignore="ContentDescription" />
 
             <TextView
                 android:id="@+id/widget_clock_day_title"
-                android:layout_centerVertical="true"
-                android:layout_toStartOf="@id/widget_clock_day_icon"
-                android:text="@string/widget_ellipsis"
-                android:textSize="@dimen/widget_content_text_size"
-                android:maxLines="2"
+                style="@style/widget_large_title_text"
                 android:ellipsize="end"
-                android:shadowColor="@color/colorWidgetTextShadow"
-                android:shadowDx="1"
-                android:shadowDy="1"
-                android:shadowRadius="1"
-                style="@style/widget_content_text"
-                tools:text="Partly cloudy\n21 °C"
-                tools:textSize="40sp"
-                tools:ignore="RtlHardcoded" />
-
-            <TextView
-                android:id="@+id/widget_clock_day_subtitle"
-                android:layout_centerVertical="true"
-                android:layout_toEndOf="@+id/widget_clock_day_icon"
+                android:includeFontPadding="false"
+                android:maxLines="1"
                 android:text="@string/widget_ellipsis"
-                android:textSize="@dimen/widget_content_text_size"
-                android:maxLines="2"
-                android:ellipsize="end"
-                android:textAlignment="viewEnd"
-                android:shadowColor="@color/colorWidgetTextShadow"
-                android:shadowDx="1"
-                android:shadowDy="1"
-                android:shadowRadius="1"
-                style="@style/widget_content_text"
-                tools:text="23°\n17°"
-                tools:ignore="RtlHardcoded" />
+                tools:text="21°" />
 
-        </RelativeLayout>
+        </LinearLayout>
 
-        <RelativeLayout
+        <TextView
+            android:id="@+id/widget_clock_day_subtitle"
+            style="@style/widget_content_text"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_marginHorizontal="12dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:text="@string/widget_ellipsis"
+            tools:text="Partly cloudy\n23°/17°" />
 
-            <FrameLayout
-                android:id="@+id/widget_clock_day_center"
-                android:layout_centerInParent="true"
-                android:layout_width="@dimen/widget_current_weather_icon_size"
-                android:layout_height="1dp" />
-
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_alignStart="@id/widget_clock_day_center"
-                android:layout_alignParentEnd="true">
-
-                <TextView
-                    android:id="@+id/widget_clock_day_time"
-                    android:text="@string/widget_refreshing"
-                    android:textSize="@dimen/widget_time_text_size"
-                    android:shadowColor="@color/colorWidgetTextShadow"
-                    android:shadowDx="1"
-                    android:shadowDy="1"
-                    android:shadowRadius="1"
-                    android:layout_centerInParent="true"
-                    style="@style/widget_content_text"
-                    tools:text="San Francisco 17:00"
-                    tools:ignore="RtlHardcoded" />
-
-            </RelativeLayout>
-
-        </RelativeLayout>
+        <TextView
+            android:id="@+id/widget_clock_day_time"
+            style="@style/widget_content_text"
+            android:layout_width="match_parent"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_refreshing"
+            tools:text="Paris 9:00 AM" />
 
     </LinearLayout>
 

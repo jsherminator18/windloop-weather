@@ -16,8 +16,6 @@
 
 package org.breezyweather.remoteviews.presenters
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.graphics.Color
 import android.os.Build
@@ -27,7 +25,6 @@ import android.widget.RemoteViews
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Weather
 import org.breezyweather.R
-import org.breezyweather.background.receiver.widget.WidgetClockDayVerticalProvider
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.extensions.getFormattedMediumDayAndMonthInAdditionalCalendar
@@ -46,54 +43,44 @@ import org.breezyweather.domain.weather.model.getName
 import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.domain.weather.model.getTrendTemperature
 import org.breezyweather.remoteviews.Widgets
+import org.breezyweather.remoteviews.common.WidgetLayout
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.formatting.format
 import org.breezyweather.unit.temperature.TemperatureUnit
 import java.util.Date
-import kotlin.math.roundToInt
 
 object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
-
-    fun updateWidgetView(
-        context: Context,
-        location: Location?,
-        pollenIndexSource: PollenIndexSource?,
-    ) {
-        val config = getWidgetConfig(context, context.getString(R.string.sp_widget_clock_day_vertical_setting))
-        val views = getRemoteViews(
-            context,
-            location,
-            config.viewStyle,
-            config.cardStyle,
-            config.cardAlpha,
-            config.textColor,
-            config.textSize,
-            config.hideSubtitle,
-            config.subtitleData,
-            config.clockFont,
-            pollenIndexSource
-        )
-        AppWidgetManager.getInstance(context).updateAppWidget(
-            ComponentName(context, WidgetClockDayVerticalProvider::class.java),
-            views
-        )
-    }
 
     fun getRemoteViews(
         context: Context,
         location: Location?,
-        viewStyle: String?,
         cardStyle: String?,
         cardAlpha: Int,
         textColor: String?,
-        textSize: Int,
+        size: WidgetSize?,
         hideSubtitle: Boolean,
         subtitleData: String?,
         clockFont: String?,
         pollenIndexSource: PollenIndexSource?,
     ): RemoteViews {
+        val fit = WidgetLayout.CLOCK_VERTICAL.fit(size, context.resources.configuration.fontScale)
+        if (fit.compactHeight) {
+            return CompactClockDayLayout.getRemoteViews(
+                context,
+                location,
+                cardStyle,
+                cardAlpha,
+                textColor,
+                size,
+                clockFont,
+                true
+            )
+        }
+        val textSize = fit.textSize
+        val viewStyle = fit.viewStyle
         val color = WidgetColor(context, cardStyle!!, textColor!!, location?.isDaylight ?: true)
         val settings = SettingsManager.getInstance(context)
         val temperatureUnit = settings.getTemperatureUnit(context)
@@ -112,8 +99,7 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
             pollenIndexSource
         )
         if (color.showCard) {
-            views.setImageViewResource(R.id.widget_clock_day_card, getCardBackgroundId(color))
-            views.setInt(R.id.widget_clock_day_card, "setImageAlpha", (cardAlpha / 100.0 * 255).toInt())
+            color.applyCard(views, R.id.widget_clock_day_card, cardAlpha)
         }
         location?.let { setOnClickPendingIntent(context, views, it, subtitleData, viewStyle) }
         return views
@@ -302,28 +288,30 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
 
         if (color.textColor != Color.TRANSPARENT) {
             views.apply {
-                setTextColor(R.id.widget_clock_day_clock_light, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_normal, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_black, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_aa_light, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_aa_normal, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_aa_black, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_1_light, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_1_normal, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_1_black, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_2_light, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_2_normal, color.textColor)
-                setTextColor(R.id.widget_clock_day_clock_2_black, color.textColor)
-                setTextColor(R.id.widget_clock_day_date, color.textColor)
-                setTextColor(R.id.widget_clock_day_title, color.textColor)
-                setTextColor(R.id.widget_clock_day_subtitle, color.textColor)
-                setTextColor(R.id.widget_clock_day_time, color.textColor)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_light)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_normal)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_black)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_aa_light)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_aa_normal)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_aa_black)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_1_light)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_1_normal)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_1_black)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_2_light)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_2_normal)
+                color.applyTextColor(this, R.id.widget_clock_day_clock_2_black)
+                color.applyTextColor(this, R.id.widget_clock_day_date)
+                color.applyTextColor(this, R.id.widget_clock_day_title)
+                color.applyTextColor(this, R.id.widget_clock_day_subtitle)
+                color.applyTextColor(this, R.id.widget_clock_day_time, secondary = true)
             }
         }
-        if (textSize != 100) {
-            val clockSize = context.resources.getDimensionPixelSize(R.dimen.widget_current_weather_icon_size).toFloat()
-                .times(textSize)
-                .div(100f)
+        run {
+            val clockSize = when (viewStyle) {
+                "rectangle" -> context.spToPx(42)
+                "mini" -> context.spToPx(38)
+                else -> context.resources.getDimension(R.dimen.widget_current_weather_icon_size)
+            } * textSize / 100f
             val clockAASize = context.resources.getDimensionPixelSize(R.dimen.widget_aa_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
@@ -361,19 +349,6 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
                     TypedValue.COMPLEX_UNIT_PX,
                     getTimeSize(context, viewStyle).times(textSize).div(100f)
                 )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // Introduced in Android 9, but remotable view method only since Android 12
-                    setInt(
-                        R.id.widget_clock_day_title,
-                        "setLineHeight",
-                        getTitleSize(context, viewStyle).times(textSize).div(100f).roundToInt()
-                    )
-                    setInt(
-                        R.id.widget_clock_day_subtitle,
-                        "setLineHeight",
-                        getSubtitleSize(context, viewStyle).times(textSize).div(100f).roundToInt()
-                    )
-                }
             }
         }
         views.setViewVisibility(R.id.widget_clock_day_time, if (hideSubtitle) View.GONE else View.VISIBLE)
@@ -447,12 +422,6 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
         return views
     }
 
-    fun isInUse(context: Context): Boolean {
-        val widgetIds = AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, WidgetClockDayVerticalProvider::class.java))
-        return widgetIds != null && widgetIds.isNotEmpty()
-    }
-
     private fun getTitleText(
         context: Context,
         location: Location,
@@ -461,7 +430,12 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
     ): String? {
         val weather = location.weather ?: return null
         return when (viewStyle) {
-            "rectangle" -> Widgets.buildWidgetDayStyleText(context, weather, temperatureUnit)[0]
+            "rectangle" -> weather.current?.temperature?.temperature?.formatMeasure(
+                context,
+                temperatureUnit,
+                valueWidth = UnitWidth.NARROW,
+                unitWidth = UnitWidth.NARROW
+            )
             "symmetry" -> {
                 val stringBuilder = StringBuilder()
                 stringBuilder.append(location.getPlace(context))
@@ -516,7 +490,10 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
         temperatureUnit: TemperatureUnit,
     ): String? {
         return when (viewStyle) {
-            "rectangle" -> Widgets.buildWidgetDayStyleText(context, weather, temperatureUnit)[1]
+            "rectangle" -> listOfNotNull(
+                weather.current?.weatherText?.takeIf { it.isNotBlank() },
+                weather.today?.getTrendTemperature(context, temperatureUnit)
+            ).joinToString("\n")
             "symmetry" -> weather.current?.let { current ->
                 val stringBuilder = StringBuilder()
                 if (!current.weatherText.isNullOrEmpty()) {
@@ -617,7 +594,8 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
 
     private fun getTitleSize(context: Context, viewStyle: String?): Float {
         return when (viewStyle) {
-            "rectangle", "symmetry", "tile", "mini", "vertical" ->
+            "rectangle" -> context.resources.getDimension(R.dimen.widget_large_title_text_size)
+            "symmetry", "tile", "mini", "vertical" ->
                 context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()
             "temp" -> context.resources.getDimensionPixelSize(R.dimen.widget_title_text_size).toFloat()
             else -> 0f
@@ -626,7 +604,9 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
 
     private fun getSubtitleSize(context: Context, viewStyle: String?): Float {
         return when (viewStyle) {
-            "rectangle", "symmetry", "tile", "mini" ->
+            "rectangle" -> context.resources.getDimension(R.dimen.widget_subtitle_text_size)
+            "mini" -> context.resources.getDimension(R.dimen.widget_title_text_size)
+            "symmetry", "tile" ->
                 context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()
             "temp" -> context.resources.getDimensionPixelSize(R.dimen.widget_subtitle_text_size).toFloat()
             else -> 0f
@@ -696,7 +676,7 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
         if (subtitleData == "lunar") {
             views.setOnClickPendingIntent(
                 R.id.widget_clock_day_time,
-                getCalendarPendingIntent(context, Widgets.DAY_PENDING_INTENT_CODE_CALENDAR)
+                getCalendarPendingIntent(context, Widgets.CLOCK_DAY_VERTICAL_PENDING_INTENT_CODE_CALENDAR)
             )
         }
 

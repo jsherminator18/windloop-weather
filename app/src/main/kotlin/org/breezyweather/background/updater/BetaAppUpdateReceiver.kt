@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.breezyweather.R
 import org.breezyweather.background.receiver.NotificationReceiver
 import org.breezyweather.common.extensions.notify
+import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.remoteviews.Notifications
 
 internal enum class BetaAppUpdateStatus {
@@ -43,6 +44,7 @@ class BetaAppUpdateReceiver : BroadcastReceiver() {
         val code = intent.getIntExtra(BetaAppUpdate.EXTRA_VERSION, 0)
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_SUCCESS -> {
+                savePendingStatus(context, code, null)
                 BetaAppUpdate.confirmation(context, code)?.cancel()
                 NotificationReceiver.dismissNotification(context, Notifications.ID_APP_UPDATE_PROMPT)
                 NotificationReceiver.dismissNotification(context, Notifications.ID_APP_UPDATER)
@@ -62,6 +64,7 @@ class BetaAppUpdateReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_FAILURE_ABORTED -> {
                 BetaAppUpdate.confirmation(context, code)?.cancel()
                 NotificationReceiver.dismissNotification(context, Notifications.ID_APP_UPDATE_PROMPT)
+                savePendingStatus(context, code, null)
                 latestStatus.value = code to BetaAppUpdateStatus.Available
             }
 
@@ -75,8 +78,41 @@ class BetaAppUpdateReceiver : BroadcastReceiver() {
     internal companion object {
         val latestStatus = MutableStateFlow<Pair<Int, BetaAppUpdateStatus>?>(null)
 
+        fun pendingStatus(context: Context): Pair<Int, BetaAppUpdateStatus>? {
+            if (!BetaAppUpdate.enabled) return null
+            val saved = SettingsManager.getInstance(context).pendingBetaAppUpdate ?: return null
+            val code = saved.substringBefore(':').toIntOrNull()?.takeIf(BetaAppUpdate::isNewVersion) ?: return null
+            val status = BetaAppUpdateStatus.entries.firstOrNull { it.name == saved.substringAfter(':') } ?: return null
+            return code to if (status == BetaAppUpdateStatus.ConfirmationRequired &&
+                BetaAppUpdate.confirmation(context, code) == null
+            ) {
+                BetaAppUpdateStatus.Available
+            } else {
+                status
+            }
+        }
+
+        @Synchronized
+        private fun savePendingStatus(context: Context, code: Int, status: BetaAppUpdateStatus?) {
+            val settings = SettingsManager.getInstance(context)
+            val savedCode = settings.pendingBetaAppUpdate?.substringBefore(':')?.toIntOrNull()
+            if (savedCode == null || code >= savedCode) {
+                settings.pendingBetaAppUpdate = status?.let { "$code:${it.name}" }
+            }
+        }
+
         fun publish(context: Context, code: Int, status: BetaAppUpdateStatus) {
             latestStatus.value = code to status
+            savePendingStatus(
+                context,
+                code,
+                status.takeIf {
+                    it == BetaAppUpdateStatus.ConfirmationRequired ||
+                        it == BetaAppUpdateStatus.Failed ||
+                        it == BetaAppUpdateStatus.PermissionRequired
+                }
+            )
+            if (!SettingsManager.getInstance(context).isAppUpdateNotificationEnabled) return
             val title = when (status) {
                 BetaAppUpdateStatus.Available, BetaAppUpdateStatus.PermissionRequired ->
                     R.string.notification_app_update_available

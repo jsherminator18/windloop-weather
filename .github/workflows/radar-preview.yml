@@ -21,6 +21,7 @@ jobs:
     outputs:
       asset: ${{ steps.channel.outputs.asset }}
       channel: ${{ steps.channel.outputs.channel }}
+      app_label: ${{ steps.package.outputs.app_label }}
       version_name: ${{ steps.package.outputs.version_name }}
     steps:
       - name: Require main for cache warming
@@ -33,7 +34,10 @@ jobs:
         id: source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && 'refs/heads/beta' || github.sha }}
+          ref: >-
+            ${{ github.event_name == 'workflow_dispatch' &&
+            github.repository == 'jsherminator18/windloop-weather' &&
+            'refs/heads/beta' || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -41,24 +45,41 @@ jobs:
         id: channel
         run: |
           channel=beta
-          asset=windloop-weather-beta
+          branch=beta
+          branding=fork
+          asset_base=weather-fork
+          tag_prefix=
           version_code=
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if [[ "$GITHUB_REPOSITORY" == jsherminator18/windloop-weather ]]; then
+              branding=windloop
+              asset_base=windloop-weather
+            fi
             case "$GITHUB_REF_NAME" in
-              windloop-beta-*) version_code=${GITHUB_REF_NAME#windloop-beta-}; branch=beta ;;
-              windloop-v*) version_code=${GITHUB_REF_NAME#windloop-v}; branch=main; channel=stable; asset=windloop-weather ;;
+              windloop-beta-*) tag_prefix=windloop-beta- ;;
+              windloop-v*) tag_prefix=windloop-v; branch=main; channel=stable ;;
               *) exit 1 ;;
             esac
+            version_code=${GITHUB_REF_NAME#"$tag_prefix"}
             if [[ ! "$version_code" =~ ^[1-9][0-9]{0,9}$ ]]; then
               echo "A release tag must end in a numeric Android version code."
               exit 1
             fi
             git merge-base --is-ancestor HEAD "origin/$branch"
+          elif [[ "$GITHUB_REPOSITORY" != jsherminator18/windloop-weather ]]; then
+            branch=$GITHUB_REF_NAME
           fi
+          asset=$asset_base
+          if [[ "$channel" == beta ]]; then
+            asset+=-beta
+          fi
+          echo "APP_BRANDING=$branding" >> "$GITHUB_ENV"
           echo "WINDLOOP_CHANNEL=$channel" >> "$GITHUB_ENV"
           echo "WINDLOOP_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
           echo "asset=$asset" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "tag_prefix=$tag_prefix" >> "$GITHUB_OUTPUT"
 
       - name: Set toolchain and cache paths
         run: |
@@ -83,6 +104,14 @@ jobs:
         if: ${{ !inputs.warm_gradle_cache }}
         id: package
         env:
+          APP_BUILD_REPOSITORY: ${{ github.repository }}
+          APP_BUILD_REF: ${{ steps.channel.outputs.branch }}
+          APP_UPDATE_TAG_PREFIX: ${{ steps.channel.outputs.tag_prefix }}
+          APP_RELEASE_ASSET: ${{ steps.channel.outputs.asset }}.apk
+          WINDLOOP_NWS_CONTACT: >-
+            ${{ github.repository == 'jsherminator18/windloop-weather' &&
+            github.event_name == 'push' && github.ref_type == 'tag' &&
+            format('{0}/{1}/issues', github.server_url, github.repository) || '' }}
           WINDLOOP_KEYSTORE_BASE64: ${{ github.event_name == 'push' && github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_BASE64 || '' }}
           WINDLOOP_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_PASSWORD || '' }}
         run: bash scripts/package-radar-preview.sh
@@ -164,5 +193,6 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
           RELEASE_CHANNEL: ${{ needs.build.outputs.channel }}
           RELEASE_ASSET: ${{ needs.build.outputs.asset }}.apk
+          RELEASE_APP_LABEL: ${{ needs.build.outputs.app_label }}
           RELEASE_VERSION: ${{ needs.build.outputs.version_name }}
         run: bash scripts/publish-windloop-release.sh

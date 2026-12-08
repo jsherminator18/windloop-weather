@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App -->
+    <string name="brand_name" translatable="false">Windloop Weather Beta</string>
+    <string name="beta_weather_background_preview">Weather background preview</string>
+    <string name="beta_weather_background_preview_summary">Show the background picker in Edit this location.</string>
+    <string name="beta_weather_background_mostly_sunny">Mostly sunny</string>
+</resources>

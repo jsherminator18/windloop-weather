@@ -52,6 +52,7 @@ import org.breezyweather.ui.settings.preference.sectionFooterItem
 import org.breezyweather.ui.settings.preference.sectionHeaderItem
 import org.breezyweather.ui.settings.preference.smallSeparatorItem
 import org.breezyweather.ui.settings.preference.switchPreferenceItem
+import org.breezyweather.ui.theme.weatherView.backgroundPreviewPreference
 
 @Composable
 fun DebugSettingsScreen(
@@ -191,6 +192,7 @@ fun DebugSettingsScreen(
                 sectionFooterItem(R.string.settings_debug_section_refresh_error)
             }
 
+            backgroundPreviewPreference()
             bottomInsetItem()
         }
     }

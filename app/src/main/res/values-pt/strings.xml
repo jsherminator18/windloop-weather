@@ -80,14 +80,7 @@
     <string name="action_settings">Definições</string>
     <string name="action_about">Sobre</string>
     <!-- widget -->
-    <string name="widget_day">Diário</string>
-    <string name="widget_week">Semanal</string>
-    <string name="widget_day_week">Diário + Semanal</string>
-    <string name="widget_clock_day_horizontal">Relógio + Diário (Horizontal)</string>
-    <string name="widget_clock_day_details">Relógio + Diário (Detalhes)</string>
     <string name="widget_clock_day_vertical">Relógio + Diário (Vertical)</string>
-    <string name="widget_clock_day_week">Relógio + Diário + Semanal</string>
-    <string name="widget_text">Texto</string>
     <string name="widget_refreshing">A atualizar</string>
     <string name="widget_ellipsis">…</string>
     <!-- settings -->
@@ -111,7 +104,6 @@
     <string name="widget_subtitle_data_wind">Vento</string>
     <string name="widget_subtitle_data_feels_like">Sensação térmica</string>
     <string name="widget_label_show_widget_card_alpha">Transparência</string>
-    <string name="widget_trend_daily">Tendência diária</string>
     <string name="widget_trend_hourly">Tendência horária</string>
     <string name="pollen">Pólen</string>
     <string name="alerts_to_follow">Próximos alertas, toque aqui para vê-los.</string>
@@ -281,8 +273,7 @@
     <string name="ceiling">Teto de nuvens</string>
     <string name="weather_kind_wind">Vento</string>
     <string name="widget_multi_city">Várias cidades</string>
-    <string name="widget_material_you_forecast">Material You – Previsão</string>
-    <string name="widget_material_you_current">Material You – Atual</string>
+    <string name="widget_material_you_forecast">Previsão</string>
     <string name="widget_label_align_end">Alinhar à direita</string>
     <string name="widget_custom_subtitle_keyword_ct_description">Temperatura atual (°C/°F)</string>
     <string name="widget_custom_subtitle_keyword_ctd_description">Temperatura atual (°)</string>

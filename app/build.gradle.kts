@@ -1,10 +1,13 @@
 @file:Suppress("ChromeOsAbiSupport")
 
 import breezy.buildlogic.Config
+import breezy.buildlogic.WidgetPickerPreviewsTask
 import breezy.buildlogic.getCommitCount
 import breezy.buildlogic.getGitSha
+import breezy.buildlogic.pickerPreviewLayouts
 import breezy.buildlogic.registerLocalesConfigTask
 import com.android.build.api.dsl.ApplicationExtension
+import groovy.json.JsonOutput
 import java.util.Properties
 
 plugins {
@@ -25,11 +28,42 @@ val windloopVersionCode = providers.environmentVariable("WINDLOOP_VERSION_CODE")
     requireNotNull(it.toIntOrNull()?.takeIf { code -> code in 60205..2100000000 }) { "Invalid Windloop version code" }
 }
 val windloopStable = windloopChannel == "stable"
-val windloopVersion = "6.2.4"
-val firstSignedBetaCode = 60207
+val appBranding = providers.environmentVariable("APP_BRANDING").orElse("fork").get()
+require(appBranding in setOf("fork", "windloop")) { "Unknown app branding" }
+val windloopBrand = !Config.isBreezy && appBranding == "windloop"
+val brandResourceDirectories = when {
+    Config.isBreezy -> listOf("src/res_breezy")
+    windloopBrand -> listOf("src/res_windloop", "src/res_windloop_$windloopChannel")
+    else -> listOf("src/res_fork")
+}
+val windloopNwsContact = providers.environmentVariable("WINDLOOP_NWS_CONTACT").orElse("")
+val appBuildRepository = providers.environmentVariable("APP_BUILD_REPOSITORY").orElse("").get()
+require(appBuildRepository.isEmpty() || appBuildRepository.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) {
+    "APP_BUILD_REPOSITORY must be a GitHub repository in owner/name format"
+}
+val appBuildRef = providers.environmentVariable("APP_BUILD_REF").orElse("").get()
+val appRepositoryUrl = appBuildRepository.takeIf { it.isNotEmpty() }?.let { "https://github.com/$it" }
+val appSourceUrl = appRepositoryUrl?.let { if (appBuildRef.isEmpty()) it else "$it/tree/$appBuildRef" }
+val appDocsUrl = appRepositoryUrl?.takeIf { appBuildRef.isNotEmpty() }?.let { "$it/blob/$appBuildRef" }
+val appUpdateTagPrefix = providers.environmentVariable("APP_UPDATE_TAG_PREFIX").orElse("").get()
+val appReleaseAsset = providers.environmentVariable("APP_RELEASE_ASSET").orElse("").get()
+val windloopUpdateChannel = windloopChannel.takeIf {
+    !Config.isBreezy && windloopVersionCode != null && appRepositoryUrl != null &&
+        appUpdateTagPrefix.isNotEmpty() && appReleaseAsset.endsWith(".apk")
+}.orEmpty()
+val windloopVersion = "6.2.5"
+val firstBetaCodeByVersion = mapOf(
+    "6.2.4" to 60207,
+    "6.2.5" to 60217
+)
 val windloopVersionName = if (!windloopStable && windloopVersionCode != null) {
-    require(windloopVersionCode >= firstSignedBetaCode) { "Invalid Windloop beta version code" }
-    "$windloopVersion-beta.${windloopVersionCode - firstSignedBetaCode + 1}"
+    val firstBetaCode = requireNotNull(firstBetaCodeByVersion[windloopVersion]) {
+        "Set the first beta version code for Windloop $windloopVersion."
+    }
+    require(windloopVersionCode >= firstBetaCode) {
+        "Windloop $windloopVersion beta requires version code $firstBetaCode or higher."
+    }
+    "$windloopVersion-beta.${windloopVersionCode - firstBetaCode + 1}"
 } else {
     windloopVersion
 }
@@ -40,10 +74,16 @@ configure<ApplicationExtension> {
     namespace = "org.breezyweather"
 
     defaultConfig {
-        applicationId = if (windloopStable) {
-            "io.github.jsherminator18.windloopweather"
-        } else {
-            "io.github.jsherminator18.weatherradarpreview"
+        applicationId = when {
+            Config.isBreezy -> "org.breezyweather"
+            windloopBrand -> providers.gradleProperty("windloop.application_id.$windloopChannel").get()
+            else -> providers.gradleProperty("app.application_id.$windloopChannel").get().also { id ->
+                require(
+                    listOf("stable", "beta").none {
+                        id == providers.gradleProperty("windloop.application_id.$it").get()
+                    }
+                ) { "Choose a fork application ID different from the official Windloop package IDs" }
+            }
         }
         versionCode = windloopVersionCode ?: 60204
         versionName = windloopVersionName
@@ -51,11 +91,20 @@ configure<ApplicationExtension> {
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
         buildConfigField("boolean", "IS_BREEZY", "${Config.isBreezy}")
+        buildConfigField("boolean", "IS_WINDLOOP", "$windloopBrand")
         buildConfigField(
             "String",
-            "WINDLOOP_UPDATE_CHANNEL",
-            "\"${if (windloopVersionCode != null) windloopChannel else ""}\""
+            "WINDLOOP_SIGNING_CERTIFICATE",
+            JsonOutput.toJson(providers.gradleProperty("windloop.signing_certificate_sha256").get())
         )
+        buildConfigField(
+            "String",
+            "NWS_CONTACT",
+            JsonOutput.toJson(if (windloopBrand) windloopNwsContact.get() else "")
+        )
+        buildConfigField("String", "WINDLOOP_UPDATE_CHANNEL", JsonOutput.toJson(windloopUpdateChannel))
+        buildConfigField("String", "UPDATE_TAG_PREFIX", JsonOutput.toJson(appUpdateTagPrefix))
+        buildConfigField("String", "UPDATE_APK_NAME", JsonOutput.toJson(appReleaseAsset))
 
         multiDexEnabled = true
         ndk {
@@ -98,6 +147,9 @@ configure<ApplicationExtension> {
     if (project.rootProject.file("gradle.properties").canRead()) {
         globalProperties.load(project.rootProject.file("gradle.properties").inputStream())
     }
+    fun appLink(property: String, fallback: String?): String =
+        providers.gradleProperty("app.$property").orNull?.takeIf { it.startsWith("https://") } ?: fallback.orEmpty()
+
     buildTypes.forEach { it ->
         it.buildConfigField(
             "String",
@@ -133,16 +185,7 @@ configure<ApplicationExtension> {
                         "\"\""
                     }
             } else {
-                globalProperties.getProperty("app.source_code_link")?.takeIf { it.startsWith("https://") }
-                    ?.let { prop ->
-                        "\"${if (windloopStable) prop.replace("/tree/beta", "/tree/main") else prop}\""
-                    }
-                    ?: run {
-                        logger.error(
-                            "Missing app.source_code_link property! Please set this property in gradle.properties to a link where the source code of your app can be viewed"
-                        )
-                        "\"\""
-                    }
+                JsonOutput.toJson(appLink("source_code_link", appSourceUrl))
             }
         )
         it.buildConfigField(
@@ -151,7 +194,7 @@ configure<ApplicationExtension> {
             if (Config.isBreezy) {
                 "\"${globalProperties.getProperty("breezy.releases_link") ?: ""}\""
             } else {
-                "\"${globalProperties.getProperty("app.releases_link") ?: ""}\""
+                JsonOutput.toJson(appLink("releases_link", appRepositoryUrl?.let { "$it/releases" }))
             }
         )
         it.buildConfigField(
@@ -167,14 +210,7 @@ configure<ApplicationExtension> {
                         "\"\""
                     }
             } else {
-                globalProperties.getProperty("app.install_instructions_link")?.takeIf { it.startsWith("https://") }
-                    ?.let { prop -> "\"$prop\"" }
-                    ?: run {
-                        logger.warn(
-                            "Missing app.install_instructions_link property! Please set this property in gradle.properties to a link where installation instructions can be viewed"
-                        )
-                        "\"\""
-                    }
+                JsonOutput.toJson(appLink("install_instructions_link", appDocsUrl?.let { "$it/docs/radar-preview.md" }))
             }
         )
         it.buildConfigField(
@@ -199,14 +235,7 @@ configure<ApplicationExtension> {
                         "\"\""
                     }
             } else {
-                globalProperties.getProperty("app.privacy_policy_link")?.takeIf { it.startsWith("https://") }
-                    ?.let { prop -> "\"$prop\"" }
-                    ?: run {
-                        logger.error(
-                            "Missing app.privacy_policy_link property! Please set this property in gradle.properties to a link where the privacy policy of your app can be viewed"
-                        )
-                        "\"\""
-                    }
+                JsonOutput.toJson(appLink("privacy_policy_link", appDocsUrl?.let { "$it/PRIVACY.md" }))
             }
         )
         it.buildConfigField(
@@ -224,7 +253,7 @@ configure<ApplicationExtension> {
             if (Config.isBreezy) {
                 "\"${globalProperties.getProperty("breezy.github.org") ?: ""}\""
             } else {
-                "\"${globalProperties.getProperty("app.github.org") ?: ""}\""
+                JsonOutput.toJson(appBuildRepository.substringBefore('/'))
             }
         )
         it.buildConfigField(
@@ -233,7 +262,7 @@ configure<ApplicationExtension> {
             if (Config.isBreezy) {
                 "\"${globalProperties.getProperty("breezy.github.repo") ?: ""}\""
             } else {
-                "\"${globalProperties.getProperty("app.github.repo") ?: ""}\""
+                JsonOutput.toJson(appBuildRepository.substringAfter('/'))
             }
         )
         it.buildConfigField(
@@ -242,7 +271,7 @@ configure<ApplicationExtension> {
             if (Config.isBreezy) {
                 "\"${globalProperties.getProperty("breezy.github.release_prefix") ?: ""}\""
             } else {
-                "\"${globalProperties.getProperty("app.github.release_prefix") ?: ""}\""
+                JsonOutput.toJson("")
             }
         )
         it.buildConfigField(
@@ -385,28 +414,25 @@ configure<ApplicationExtension> {
     }
 
     sourceSets {
+        getByName("main") {
+            kotlin.directories += if (windloopBrand && !windloopStable) {
+                "src/src_windloop_beta"
+            } else {
+                "src/src_without_beta_preview"
+            }
+        }
         getByName("basic") {
             kotlin.directories += "src/src_nonfreenet"
-            if (!Config.isBreezy && !windloopStable && windloopVersionCode != null) {
+            if (windloopUpdateChannel == "beta") {
                 manifest.srcFile("src/windloop_beta_updater/AndroidManifest.xml")
             }
             res.directories += "src/res_nonfreenet"
-            if (Config.isBreezy) {
-                res.directories += "src/res_breezy"
-            } else {
-                res.directories += "src/res_fork"
-                res.directories += if (windloopStable) "src/res_fork_stable" else "src/res_fork_beta"
-            }
+            res.directories += brandResourceDirectories
         }
         getByName("freenet") {
             kotlin.directories += "src/src_freenet"
             // res.directories += "src/res_freenet"
-            if (Config.isBreezy) {
-                res.directories += "src/res_breezy"
-            } else {
-                res.directories += "src/res_fork"
-                res.directories += if (windloopStable) "src/res_fork_stable" else "src/res_fork_beta"
-            }
+            res.directories += brandResourceDirectories
         }
     }
 
@@ -453,6 +479,21 @@ configure<ApplicationExtension> {
             isIncludeAndroidResources = true
             unitTests.isReturnDefaultValues = true
         }
+    }
+}
+
+val generateWidgetPickerPreviews = tasks.register<WidgetPickerPreviewsTask>("generateWidgetPickerPreviews") {
+    widgetLayouts.from(pickerPreviewLayouts.values.map { layout.projectDirectory.file("src/main/res/layout/$it.xml") })
+    trendSample.set(layout.projectDirectory.file("src/main/widget-previews/trend.xml"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/widgetPickerPreviews"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.res?.addGeneratedSourceDirectory(
+            generateWidgetPickerPreviews,
+            WidgetPickerPreviewsTask::outputDirectory
+        )
     }
 }
 

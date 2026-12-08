@@ -164,7 +164,6 @@
     <string name="action_show_errors">Bakstelėkite, kad pamatytumėte išsamią informaciją</string>
     <string name="dialog_permissions_notification_title">Būkite informuoti</string>
     <string name="message_parsing_error_title">Nepavyko išanalizuoti orų duomenų</string>
-    <string name="widget_trend_daily">Dienos tendencija</string>
     <string name="location_current_not_found_yet">Dabartinė buvimo vieta dar nerasta…</string>
     <string name="action_done">Atlikta</string>
     <string name="action_about">Apie</string>
@@ -182,14 +181,7 @@
     <string name="message_network_unavailable">Tinklas nepasiekiamas</string>
     <string name="message_server_timeout">Užklausos laikas baigėsi</string>
     <string name="message_tap_again_to_exit">Bakstelėkite dar kartą, kad išeitumėte</string>
-    <string name="widget_day">Dienos</string>
-    <string name="widget_day_week">Dienos + Savaitės</string>
-    <string name="widget_week">Savaitės</string>
-    <string name="widget_clock_day_horizontal">Laikrodis + Dienos (Horizontalus stilius)</string>
-    <string name="widget_clock_day_details">Laikrodis + Dienos (Išsamiau)</string>
     <string name="widget_clock_day_vertical">Laikrodis + Dienos (Vertikalus stilius)</string>
-    <string name="widget_clock_day_week">Laikrodis + Dienos + Savaitės</string>
-    <string name="widget_text">Tekstas</string>
     <string name="temperature_wind_chill">Šaltas vėjas</string>
     <string name="temperature_degree_day">Laipsnio diena</string>
     <string name="location_dialog_failed_to_locate_action_select_source">Naudokite kitą vietovės paslaugą</string>
@@ -234,8 +226,7 @@
     <string name="settings_background_updates_battery_optimization">Išjungti akumuliatoriaus optimizavimą</string>
     <string name="settings_background_updates_worker_info_summary">Paskutinis paleidimas: %s</string>
     <string name="widget_multi_city">Keli miestai</string>
-    <string name="widget_material_you_forecast">Material You – Prognozė</string>
-    <string name="widget_material_you_current">Material You – Dabartinė</string>
+    <string name="widget_material_you_forecast">Prognozė</string>
     <string name="widget_trend_hourly">Valandinė tendencija</string>
     <string name="widget_label_view_style">Peržiūrėti stilių</string>
     <string name="widget_label_hide_subtitle">Paslėpti subtitrus</string>

@@ -156,15 +156,7 @@
     <string name="action_preview">Vista preliminar</string>
     <string name="action_about">Quant a</string>
     <!-- widget -->
-    <string name="widget_day">Diari</string>
-    <string name="widget_week">Setmanal</string>
-    <string name="widget_day_week">Diari + setmanal</string>
-    <string name="widget_clock_day_horizontal">Rellotge + diari (estil horitzontal)</string>
-    <string name="widget_clock_day_details">Rellotge + diari (detallat)</string>
     <string name="widget_clock_day_vertical">Rellotge + diari (estil vertical)</string>
-    <string name="widget_clock_day_week">Rellotge + diari + setmanal</string>
-    <string name="widget_text">Text</string>
-    <string name="widget_trend_daily">Tendència diària</string>
     <string name="widget_trend_hourly">Tendència per hores</string>
     <string name="widget_multi_city">Múltiples ciutats</string>
     <string name="widget_refreshing">carregant</string>
@@ -342,7 +334,7 @@
     <string name="common_weather_text_rain_snow_mixed_light">Aiguaneu dèbil</string>
     <string name="settings_notifications_precipitations_title">Notificacions de precipitacions</string>
     <string name="message_source_not_installed_error_title">La font ja no està disponible</string>
-    <string name="widget_material_you_forecast">Material You – Pronòstic</string>
+    <string name="widget_material_you_forecast">Pronòstic</string>
     <string name="settings_location_access_background_summaryOff">Activeu «Permet tot el temps» per tenir actualitzacions en sego pla per a la vostra ubicació actual.</string>
     <string name="pollen_level_4">Alt</string>
     <string name="settings_source_default_value">Per defecte (sense canvis)</string>
@@ -430,7 +422,6 @@
     <string name="weather_api_limit_reached_content">Per solucionar el límit, afegiu la vostra pròpia clau API.</string>
     <string name="null_data_text">n.p.</string>
     <string name="common_weather_text_drizzle_freezing_heavy">Plugim gelada intensa</string>
-    <string name="widget_material_you_current">Material You – Actual</string>
     <string name="settings_location_access_background_summaryOn">Activat. L’aplicació podrà actualitzar les dades meteorològiques per a la ubicació actual en segon pla.</string>
     <string name="settings_units_summary">Temperatura, precipitació, distància, velocitat, pressió</string>
     <string name="common_weather_text_drizzle_heavy">Plugim intens</string>

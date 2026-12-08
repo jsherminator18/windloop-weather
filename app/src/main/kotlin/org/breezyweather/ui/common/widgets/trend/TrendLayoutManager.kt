@@ -19,7 +19,16 @@ package org.breezyweather.ui.common.widgets.trend
 import android.content.Context
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import org.breezyweather.R
+import kotlin.math.ceil
 
 open class TrendLayoutManager(
     context: Context,
-) : LinearLayoutManager(context, RecyclerView.HORIZONTAL, false)
+) : LinearLayoutManager(context, RecyclerView.HORIZONTAL, false) {
+    init {
+        // Give nested prefetch a viewport's worth of columns to prepare before the card appears.
+        val resources = context.resources
+        val columnWidth = resources.getDimension(R.dimen.trend_item_width)
+        initialPrefetchItemCount = ceil(resources.displayMetrics.widthPixels / columnWidth).toInt()
+    }
+}

@@ -33,8 +33,8 @@ import org.breezyweather.ui.theme.weatherView.WeatherView.WeatherKindRule
 import org.breezyweather.ui.theme.weatherView.isLandscape
 import org.breezyweather.ui.theme.weatherView.sensorManager
 import kotlin.math.abs
-import kotlin.math.acos
-import kotlin.math.sqrt
+import kotlin.math.atan2
+import kotlin.math.hypot
 
 @SuppressLint("ViewConstructor")
 class MaterialPainterView(
@@ -47,9 +47,11 @@ class MaterialPainterView(
     currentScrollRate: Float,
 
     var gravitySensorEnabled: Boolean,
-    var animatable: Boolean,
+    animatable: Boolean,
 ) : View(context) {
 
+    private var animatable = animatable
+    private var listScrolling = false
     private var intervalComputer: IntervalComputer? = null
 
     private var impl: MaterialWeatherView.WeatherAnimationImplementor? = null
@@ -68,9 +70,10 @@ class MaterialPainterView(
     @FloatRange(from = 0.0)
     var scrollRate = 0f
         set(value) {
+            if (field == value) return
+            val wasVisible = field < 1f
             field = value
-
-            if (lastScrollRate >= 1 && field < 1) {
+            if ((!animatable && (wasVisible || value < 1f)) || (lastScrollRate >= 1f && value < 1f)) {
                 postInvalidate()
             }
         }
@@ -87,8 +90,7 @@ class MaterialPainterView(
                 return
             }
 
-            context.sensorManager?.unregisterListener(mGravityListener, gravitySensor)
-            orientationListener.disable()
+            updateGravityListeners()
         }
 
     private var hasDrawn = false
@@ -110,18 +112,13 @@ class MaterialPainterView(
             // rotation2D : (+) anticlockwise / (-) clockwise.
             // rotation3D : (+) look down / (-) look up.
             if (gravitySensorEnabled) {
-                val aX = ev.values[0]
-                val aY = ev.values[1]
-                val aZ = ev.values[2]
+                val aX = ev.values[0].toDouble()
+                val aY = ev.values[1].toDouble()
+                val aZ = ev.values[2].toDouble()
 
-                val g2D = sqrt((aX * aX + aY * aY).toDouble())
-                val g3D = sqrt((aX * aX + aY * aY + aZ * aZ).toDouble())
-
-                val cos2D = 1.0.coerceAtMost(aY / g2D).coerceAtLeast(-1.0)
-                val cos3D = 1.0.coerceAtMost(g2D / g3D).coerceAtLeast(-1.0)
-
-                rotation2D = Math.toDegrees(acos(cos2D)).toFloat() * if (aX >= 0) 1 else -1
-                rotation3D = Math.toDegrees(acos(cos3D)).toFloat() * if (aZ >= 0) 1 else -1
+                // atan2 keeps the angles finite even when the phone is lying flat.
+                rotation2D = Math.toDegrees(atan2(aX, aY)).toFloat()
+                rotation3D = Math.toDegrees(atan2(aZ, hypot(aX, aY))).toFloat()
 
                 when (mDeviceOrientation) {
                     DeviceOrientation.TOP -> {
@@ -223,6 +220,33 @@ class MaterialPainterView(
         background = getWeatherBackgroundDrawable(weatherKind, daylight)
     }
 
+    fun setAnimationEnabled(enabled: Boolean) {
+        if (animatable == enabled) return
+        animatable = enabled
+        setWeatherImplementor()
+        setIntervalComputer()
+        postInvalidate()
+    }
+
+    fun setGravityEffectsEnabled(enabled: Boolean) {
+        if (gravitySensorEnabled == enabled) return
+        gravitySensorEnabled = enabled
+        if (!drawable) return
+        updateGravityListeners()
+        if (!enabled) {
+            rotation2D = 0f
+            rotation3D = 0f
+            setWeatherImplementor()
+        }
+        postInvalidate()
+    }
+
+    fun setListScrolling(scrolling: Boolean) {
+        if (listScrolling == scrolling) return
+        listScrolling = scrolling
+        if (!scrolling && drawable && animatable && scrollRate < 1f) postInvalidateOnAnimation()
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
 
@@ -293,26 +317,35 @@ class MaterialPainterView(
         }
         lastScrollRate = scrollRate
 
-        postInvalidate()
+        if (animatable || (gravitySensorEnabled && gravitySensor != null)) {
+            if (listScrolling) {
+                // Leave more render time to the scrolling list while keeping the weather effect moving.
+                postInvalidateDelayed(1_000L / MaterialWeatherView.WeatherAnimationImplementor.FRAME_RATE_LOW)
+            } else {
+                postInvalidateOnAnimation()
+            }
+        }
     }
 
     private fun resetDrawer() {
         rotation2D = 0f
         rotation3D = 0f
 
-        context.sensorManager?.registerListener(
-            mGravityListener,
-            gravitySensor,
-            SensorManager.SENSOR_DELAY_FASTEST
-        )
-
-        if (orientationListener.canDetectOrientation()) {
-            orientationListener.enable()
-        }
+        updateGravityListeners()
 
         setWeatherImplementor()
         setIntervalComputer()
         postInvalidate()
+    }
+
+    private fun updateGravityListeners() {
+        if (drawable && gravitySensorEnabled && gravitySensor != null) {
+            context.sensorManager?.registerListener(mGravityListener, gravitySensor, SensorManager.SENSOR_DELAY_FASTEST)
+            if (orientationListener.canDetectOrientation()) orientationListener.enable()
+        } else {
+            context.sensorManager?.unregisterListener(mGravityListener)
+            orientationListener.disable()
+        }
     }
 
     private fun getWeatherBackgroundDrawable(

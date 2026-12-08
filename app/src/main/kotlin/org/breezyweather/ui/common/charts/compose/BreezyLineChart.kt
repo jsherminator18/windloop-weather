@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.withSave
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import breezyweather.domain.location.model.Location
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
+import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.BaseAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -42,13 +44,13 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisGuidelineCom
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLineComponent
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisTickComponent
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerController
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
@@ -85,9 +87,10 @@ import kotlin.math.roundToInt
  * A line chart with time as X-Axis and a formatted value on Y-Axis
  *
  * @param location The location
- * @param modelProducer Model producer containing the data
+ * @param layerModel The prepared chart data
  * @param maxY max Y value for this chart
  * @param endAxisValueFormatter value formatter for the right side
+ * @param endAxisLabelLineCount maximum number of lines per vertical axis label
  * @param markerFormatter value formatter for the marker. Leave empty to hide the marker
  * @param topAxisValueFormatter text value formatter for a top axis. Leave null to draw no top
  *   axis. Use this for plain text labels; for images (e.g. weather condition icons, trend
@@ -106,7 +109,7 @@ import kotlin.math.roundToInt
 @Composable
 fun BreezyLineChart(
     location: Location,
-    modelProducer: CartesianChartModelProducer,
+    layerModel: LineCartesianLayerModel,
     theDay: Date,
     maxY: Double,
     endAxisValueFormatter: CartesianValueFormatter,
@@ -127,10 +130,12 @@ fun BreezyLineChart(
     endAxisItemPlacer: VerticalAxis.ItemPlacer = remember {
         VerticalAxis.ItemPlacer.step()
     },
+    endAxisLabelLineCount: Int = 1,
     trendHorizontalLines: ImmutableMap<Double, String> = persistentMapOf(),
     minY: Double? = null,
     markerFormatter: DefaultCartesianMarker.ValueFormatter? = null,
     markerVisibilityListener: CartesianMarkerVisibilityListener? = null,
+    extendIntoCardPadding: Boolean = true,
 ) {
     val context = LocalContext.current
 
@@ -209,49 +214,54 @@ fun BreezyLineChart(
         }
     }
 
+    val lineProvider = LineCartesianLayer.LineProvider.series(
+        colors.mapIndexed { index, colorList ->
+            LineCartesianLayer.rememberLine(
+                fill = LineCartesianLayer.LineFill.colorScale(
+                    if (context.isRtl) {
+                        Axis.Position.Vertical.Start
+                    } else {
+                        Axis.Position.Vertical.End
+                    }
+                ) {
+                    colorList.entries.forEach {
+                        it.value at it.key
+                    }
+                },
+                areaFill = if (index == 0) {
+                    LineCartesianLayer.AreaFill.colorScale(
+                        if (context.isRtl) {
+                            Axis.Position.Vertical.Start
+                        } else {
+                            Axis.Position.Vertical.End
+                        }
+                    ) {
+                        colorList.entries.forEach {
+                            Color(
+                                ColorUtils.setAlphaComponent(it.value.toArgb(), (255 * 0.5).roundToInt())
+                            ) at it.key
+                        }
+                    }
+                } else {
+                    null
+                },
+                stroke = LineCartesianLayer.LineStroke.Continuous(LINE_THICKNESS_DP.dp)
+            )
+        }
+    )
+    val lineLayer = remember(lineProvider, cartesianLayerRangeProvider) {
+        ForecastLineLayer(lineProvider, cartesianLayerRangeProvider)
+    }
+
     CartesianChartHost(
         rememberCartesianChart(
-            rememberLineCartesianLayer(
-                LineCartesianLayer.LineProvider.series(
-                    colors.mapIndexed { index, colorList ->
-                        LineCartesianLayer.rememberLine(
-                            fill = LineCartesianLayer.LineFill.colorScale(
-                                if (context.isRtl) {
-                                    Axis.Position.Vertical.Start
-                                } else {
-                                    Axis.Position.Vertical.End
-                                }
-                            ) {
-                                colorList.entries.forEach {
-                                    it.value at it.key
-                                }
-                            },
-                            areaFill = if (index == 0) {
-                                LineCartesianLayer.AreaFill.colorScale(
-                                    if (context.isRtl) {
-                                        Axis.Position.Vertical.Start
-                                    } else {
-                                        Axis.Position.Vertical.End
-                                    }
-                                ) {
-                                    colorList.entries.forEach {
-                                        Color(
-                                            ColorUtils.setAlphaComponent(it.value.toArgb(), (255 * 0.5).roundToInt())
-                                        ) at it.key
-                                    }
-                                }
-                            } else {
-                                null
-                            },
-                            stroke = LineCartesianLayer.LineStroke.Continuous(LINE_THICKNESS_DP.dp)
-                        )
-                    }
-                ),
-                rangeProvider = cartesianLayerRangeProvider
-            ),
+            lineLayer,
             endAxis = VerticalAxis.rememberEnd(
                 line = rememberAxisLineComponent(fill = Fill(lineColor)),
-                label = rememberAxisLabelComponent(style = TextStyle(color = labelColor)),
+                label = rememberAxisLabelComponent(
+                    style = TextStyle(color = labelColor),
+                    lineCount = endAxisLabelLineCount
+                ),
                 valueFormatter = endAxisValueFormatter,
                 tick = rememberAxisTickComponent(fill = Fill(lineColor)),
                 guideline = rememberAxisGuidelineComponent(fill = Fill(lineColor)),
@@ -263,7 +273,7 @@ fun BreezyLineChart(
                 valueFormatter = timeValueFormatter,
                 tick = rememberAxisTickComponent(fill = Fill(lineColor)),
                 guideline = rememberAxisGuidelineComponent(fill = Fill(lineColor)),
-                itemPlacer = remember {
+                itemPlacer = remember(startingDate, location.timeZone) {
                     TimeHorizontalAxisItemPlacer(startingDate, location.timeZone)
                 }
             ),
@@ -298,15 +308,27 @@ fun BreezyLineChart(
             markerVisibilityListener = markerVisibilityListener,
             markerController = CartesianMarkerController.rememberShowOnPress(consumeMoveEvents = true)
         ),
-        modelProducer = modelProducer,
-        modifier = modifier
+        model = remember(layerModel) { CartesianChartModel(layerModel) },
+        modifier = (if (extendIntoCardPadding) modifier.detailsChartEndPadding() else modifier)
             .height(max(LINE_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
-        scrollState = rememberVicoScrollState(scrollEnabled = false),
-        animateIn = SettingsManager.getInstance(context).isElementsAnimationEnabled
+        scrollState = rememberVicoScrollState(scrollEnabled = false)
     )
 }
 
+private class ForecastLineLayer(
+    lineProvider: LineProvider,
+    rangeProvider: CartesianLayerRangeProvider,
+) : LineCartesianLayer(lineProvider = lineProvider, rangeProvider = rangeProvider) {
+    override fun drawInternal(context: CartesianDrawingContext, model: LineCartesianLayerModel) {
+        context.canvas.withSave {
+            // Vico reserves space for half the stroke outside the plot. Keep it above the bottom axis.
+            context.canvas.clipRect(0f, 0f, context.canvasSize.width, context.layerBounds.bottom)
+            super.drawInternal(context, model)
+        }
+    }
+}
+
 private const val LINE_CHART_HEIGHT_MIN_DP = 100
-private const val LINE_THICKNESS_DP = 5f
+private const val LINE_THICKNESS_DP = 3f
 private const val LABEL_BACKGROUND_SHADOW_RADIUS_DP = 4
 private const val LABEL_BACKGROUND_SHADOW_SPREAD_DP = 2

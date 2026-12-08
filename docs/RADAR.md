@@ -4,7 +4,7 @@ The **Radar** card on the main weather screen shows recent precipitation from Li
 
 Radar and basemap credits are listed under **More → Data sources** at the bottom of the main weather screen.
 
-Use the homepage card settings to reorder or hide the card. The native map uses NEXRAD colors when LibreWXR offers that palette and stays oriented north. The expanded map’s source menu also offers Windy, Blitzortung, and WunderMap as in-app web maps.
+Use the homepage card settings to reorder or hide the card. The native map defaults to NEXRAD colors when LibreWXR offers that palette and stays oriented north. Changes to **Radar colors** apply to both the expanded map and the home card. The expanded map’s source menu also offers Windy, Blitzortung, and WunderMap as in-app web maps.
 
 See the [beta guide](radar-preview.md) for installation and [data attribution](radar-preview.md#data-and-attribution). For upstream radar development, see [Breezy Weather pull request #2928](https://github.com/breezy-weather/breezy-weather/pull/2928).
 

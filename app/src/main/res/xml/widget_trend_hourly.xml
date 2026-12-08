@@ -5,8 +5,10 @@
     android:minResizeWidth="@dimen/widget_grid_3"
     android:minResizeHeight="@dimen/widget_grid_1"
     android:updatePeriodMillis="0"
+    android:previewLayout="@layout/widget_picker_preview_trend_hourly"
     android:initialLayout="@layout/widget_remote"
     android:previewImage="@drawable/widget_trend_hourly"
     android:resizeMode="horizontal|vertical"
+    android:widgetFeatures="reconfigurable"
     android:configure="org.breezyweather.remoteviews.config.HourlyTrendWidgetConfigActivity"
     android:widgetCategory="home_screen|keyguard" />

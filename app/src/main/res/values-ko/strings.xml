@@ -148,15 +148,7 @@
     <string name="action_preview">미리보기</string>
     <string name="action_about">정보</string>
     <!-- widget -->
-    <string name="widget_day">오늘 날씨</string>
-    <string name="widget_week">주간 날씨</string>
-    <string name="widget_day_week">오늘 날씨 + 주간 날씨</string>
-    <string name="widget_clock_day_horizontal">시계 + 오늘 날씨 (가로)</string>
-    <string name="widget_clock_day_details">시계 + 오늘 날씨 (자세히)</string>
     <string name="widget_clock_day_vertical">시계 + 오늘 날씨 (세로)</string>
-    <string name="widget_clock_day_week">시계 + 오늘 날씨 + 주간 날씨</string>
-    <string name="widget_text">글자</string>
-    <string name="widget_trend_daily">일간 추이</string>
     <string name="widget_trend_hourly">시간별 추이</string>
     <string name="widget_refreshing">새로고침 중</string>
     <string name="widget_ellipsis">…</string>
@@ -653,8 +645,7 @@
     <string name="settings_debug_dump_crash_logs_saved">충돌 로그 저장 완료</string>
     <string name="notification_channel_crash_logs">충돌 로그</string>
     <string name="settings_debug_dump_crash_logs_tap_to_open">눌러서 열기</string>
-    <string name="widget_material_you_forecast">Material You – 예보</string>
-    <string name="widget_material_you_current">Material You – 현재</string>
+    <string name="widget_material_you_forecast">예보</string>
     <string name="widget_label_hide_header">헤더 숨김</string>
     <string name="widget_label_align_end">오른쪽 정렬</string>
     <string name="widget_custom_subtitle_keyword_caqi_description">현재 대기질 지수</string>

@@ -35,9 +35,8 @@ internal object BetaAppUpdate {
     const val EXTRA_VERSION = "version"
     const val EXTRA_AUTOMATIC = "automatic"
     const val EXTRA_CONFIRMATION = "confirmation"
-    private const val TAG_PREFIX = "windloop-beta-"
-    private const val REPOSITORY = "https://github.com/jsherminator18/windloop-weather"
-    private const val APK_NAME = "windloop-weather-beta.apk"
+    private val repositoryUrl = "https://github.com/${BuildConfig.GITHUB_ORG}/${BuildConfig.GITHUB_REPO}"
+    private const val TAG_PREFIX = BuildConfig.UPDATE_TAG_PREFIX
 
     val enabled: Boolean
         get() = BuildConfig.WINDLOOP_UPDATE_CHANNEL == "beta" &&
@@ -45,15 +44,17 @@ internal object BetaAppUpdate {
 
     fun isNewVersion(code: Int): Boolean = code in (BuildConfig.VERSION_CODE + 1)..2100000000
 
-    fun versionCode(release: Release): Int? = release.version.takeIf { enabled && it.startsWith(TAG_PREFIX) }
-        ?.removePrefix(TAG_PREFIX)?.toIntOrNull()?.takeIf { isNewVersion(it) && release.version == "$TAG_PREFIX$it" }
+    fun versionCode(release: Release): Int? = versionCode(release.version)
+
+    fun versionCode(tag: String): Int? = tag.takeIf { enabled && it.startsWith(TAG_PREFIX) }
+        ?.removePrefix(TAG_PREFIX)?.toIntOrNull()?.takeIf { isNewVersion(it) && tag == "$TAG_PREFIX$it" }
 
     fun canInstall(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
         context.packageManager.canRequestPackageInstalls()
 
-    fun releaseUrl(code: Int): String = "$REPOSITORY/releases/tag/$TAG_PREFIX$code"
+    fun releaseUrl(code: Int): String = "$repositoryUrl/releases/tag/$TAG_PREFIX$code"
 
-    fun apkUrl(code: Int): String = "$REPOSITORY/releases/download/$TAG_PREFIX$code/$APK_NAME"
+    fun apkUrl(code: Int): String = "$repositoryUrl/releases/download/$TAG_PREFIX$code/${BuildConfig.UPDATE_APK_NAME}"
 
     fun activityIntent(context: Context, code: Int): Intent = Intent(context, BetaAppUpdateActivity::class.java)
         .setData(Uri.fromParts("windloop-update", code.toString(), null))

@@ -17,12 +17,15 @@
 package org.breezyweather.ui.main.adapters.main
 
 import android.animation.Animator
+import android.annotation.SuppressLint
 import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
@@ -53,6 +56,7 @@ import org.breezyweather.ui.main.adapters.main.holder.SunViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.UvViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.VisibilityViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.WindViewHolder
+import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import org.breezyweather.ui.theme.weatherView.WeatherView
 import java.util.Calendar
@@ -73,19 +77,27 @@ class MainAdapter(
     private var mLocation: Location? = null
     private var mProvider: ResourceProvider? = null
     private val mViewTypeList: MutableList<Int> = mutableListOf()
-    private val mViewHasAnimatedList: MutableList<Boolean> = mutableListOf()
-    private var mPendingAnimatorList: MutableList<Animator>? = null
+    private val enteredViewTypes = mutableSetOf<Int>()
+    private var mPendingAnimatorList = mutableListOf<Animator>()
     private var mHeaderCurrentTemperatureTextHeight = 0
     private var mListAnimationEnabled = false
     private var mItemAnimationEnabled = false
+    private var forecastContentVersion = Any()
     private var selectedDailyTab: String? = null
     private var selectedHourlyTab: String? = null
+    private var refreshingOnAppOpen = false
     private val radarRefreshCount = mutableIntStateOf(0)
+    private val listScrolling = mutableStateOf(false)
+
+    fun setListScrolling(scrolling: Boolean) {
+        listScrolling.value = scrolling
+    }
 
     init {
         update(activity, host, weatherView, location, provider, listAnimationEnabled, itemAnimationEnabled)
     }
 
+    @SuppressLint("NotifyDataSetChanged")
     fun update(
         activity: MainActivity,
         host: RecyclerView,
@@ -94,15 +106,24 @@ class MainAdapter(
         provider: ResourceProvider,
         listAnimationEnabled: Boolean,
         itemAnimationEnabled: Boolean,
-    ) {
+    ): Boolean {
+        val updatingInPlace = location != null && mLocation?.formattedId == location.formattedId &&
+            mViewTypeList.isNotEmpty()
+        val previousViewTypes = if (updatingInPlace) mViewTypeList.toList() else emptyList()
+        val previousLocation = mLocation
+        val presentationChanged = mProvider !== provider ||
+            mListAnimationEnabled != listAnimationEnabled || mItemAnimationEnabled != itemAnimationEnabled
         mActivity = activity
         mHost = host
         mWeatherView = weatherView
         mLocation = location
+        forecastContentVersion = Any()
         mProvider = provider
         mViewTypeList.clear()
-        mViewHasAnimatedList.clear()
-        mPendingAnimatorList = mutableListOf()
+        if (!updatingInPlace) {
+            enteredViewTypes.clear()
+            mPendingAnimatorList = mutableListOf()
+        }
         mHeaderCurrentTemperatureTextHeight = -1
         mListAnimationEnabled = listAnimationEnabled
         mItemAnimationEnabled = itemAnimationEnabled
@@ -173,9 +194,58 @@ class MainAdapter(
             }
             mViewTypeList.add(ViewType.FOOTER)
         }
-        for (i in 0..mViewTypeList.size) {
-            mViewHasAnimatedList.add(false)
+        if (updatingInPlace) {
+            enteredViewTypes.retainAll(mViewTypeList.toSet())
+            val oldWeather = previousLocation?.weather
+            val newWeather = location?.weather
+            if (oldWeather != null && oldWeather.base.refreshTime != newWeather?.base?.refreshTime) {
+                enteredViewTypes.addAll(mViewTypeList - previousViewTypes.toSet())
+            }
+            val samePlace = previousLocation?.latitude == location?.latitude &&
+                previousLocation?.longitude == location?.longitude && previousLocation?.timeZone == location?.timeZone
+            val sameTheme = ThemeManager.isLightTheme(activity, previousLocation) ==
+                ThemeManager.isLightTheme(activity, location)
+            val sameChartContext = samePlace && sameTheme && oldWeather?.normals == newWeather?.normals
+            DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+                override fun getOldListSize(): Int = previousViewTypes.size
+
+                override fun getNewListSize(): Int = mViewTypeList.size
+
+                override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                    previousViewTypes[oldItemPosition] == mViewTypeList[newItemPosition]
+
+                override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                    if (presentationChanged || previousLocation === location) return false
+                    return when (mViewTypeList[newItemPosition]) {
+                        ViewType.RADAR -> samePlace && sameTheme
+                        ViewType.DAILY ->
+                            sameChartContext &&
+                                oldWeather?.dailyForecast == newWeather?.dailyForecast &&
+                                oldWeather?.todayIndex == newWeather?.todayIndex &&
+                                oldWeather?.hourlyForecast == newWeather?.hourlyForecast &&
+                                oldWeather?.current?.dailyForecast == newWeather?.current?.dailyForecast
+                        ViewType.HOURLY ->
+                            sameChartContext &&
+                                oldWeather?.nextHourlyForecast == newWeather?.nextHourlyForecast &&
+                                oldWeather?.current?.hourlyForecast == newWeather?.current?.hourlyForecast
+                        else -> false
+                    }
+                }
+
+                // Rebind the existing holder without RecyclerView's change crossfade.
+                override fun getChangePayload(oldItemPosition: Int, newItemPosition: Int): Any = WeatherChanged
+            }).dispatchUpdatesTo(this)
+        } else {
+            notifyDataSetChanged()
         }
+        return updatingInPlace
+    }
+
+    fun setRefreshingOnAppOpen(refreshing: Boolean) {
+        if (refreshingOnAppOpen == refreshing) return
+        refreshingOnAppOpen = refreshing
+        val headerPosition = mViewTypeList.indexOf(ViewType.HEADER)
+        if (headerPosition >= 0) notifyItemChanged(headerPosition, RefreshStatusChanged)
     }
 
     fun refreshRadar() {
@@ -184,7 +254,7 @@ class MainAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AbstractMainViewHolder =
         if (viewType == ViewType.RADAR) {
-            RadarViewHolder(parent, radarRefreshCount)
+            RadarViewHolder(parent, radarRefreshCount, listScrolling)
         } else {
             createWeatherHolder(parent, viewType)
                 ?: FooterViewHolder(ComposeView(parent.context)) { mViewTypeList.mapNotNull(::getCardDisplay) }
@@ -192,15 +262,17 @@ class MainAdapter(
 
     override fun onBindViewHolder(holder: AbstractMainViewHolder, position: Int) {
         mLocation?.let {
+            val shouldAnimate = getItemViewType(position) !in enteredViewTypes
             if (holder is AbstractMainCardViewHolder) {
                 if (holder is DailyViewHolder || holder is HourlyViewHolder) {
                     holder.onBindView(
                         mActivity,
                         mLocation!!,
                         mProvider!!,
-                        mListAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true,
-                        mItemAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true,
+                        mListAnimationEnabled && shouldAnimate,
+                        mItemAnimationEnabled && shouldAnimate,
                         if (holder is HourlyViewHolder) selectedHourlyTab else selectedDailyTab,
+                        forecastContentVersion,
                         if (holder is HourlyViewHolder) {
                             { tab -> selectedHourlyTab = tab }
                         } else {
@@ -212,8 +284,8 @@ class MainAdapter(
                         mActivity,
                         mLocation!!,
                         mProvider!!,
-                        mListAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true,
-                        mItemAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true
+                        mListAnimationEnabled && shouldAnimate,
+                        mItemAnimationEnabled && shouldAnimate
                     )
                 }
             } else {
@@ -221,17 +293,60 @@ class MainAdapter(
                     mActivity,
                     mLocation!!,
                     mProvider!!,
-                    mListAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true,
-                    mItemAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true
+                    mListAnimationEnabled && shouldAnimate,
+                    mItemAnimationEnabled && shouldAnimate
                 )
             }
-            mHost!!.post {
-                holder.checkEnterScreen(
-                    mHost!!,
-                    mPendingAnimatorList ?: ArrayList(),
-                    mListAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true
-                )
+            if (holder is HeaderViewHolder) holder.setRefreshing(refreshingOnAppOpen)
+            postEnterScreenCheck(holder)
+        }
+    }
+
+    private fun postEnterScreenCheck(holder: AbstractMainViewHolder) {
+        val host = mHost ?: return
+        host.post {
+            if (holder.itemView.isAttachedToWindow && holder.itemView.parent === host) {
+                checkEnterScreen(host, holder)
             }
+        }
+    }
+
+    private object WeatherChanged
+
+    private object RefreshStatusChanged
+
+    private object ChartThresholdsChanged
+
+    fun refreshChartThresholds() {
+        mViewTypeList.forEachIndexed { position, viewType ->
+            when (viewType) {
+                ViewType.DAILY, ViewType.HOURLY, ViewType.PRECIPITATION_NOWCAST ->
+                    notifyItemChanged(position, ChartThresholdsChanged)
+            }
+        }
+    }
+
+    override fun onBindViewHolder(holder: AbstractMainViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (holder is HeaderViewHolder && payloads.isNotEmpty() && payloads.all { it === RefreshStatusChanged }) {
+            holder.setRefreshing(refreshingOnAppOpen)
+            return
+        }
+        if (payloads.isNotEmpty() && payloads.all { it === ChartThresholdsChanged }) {
+            when (holder) {
+                is DailyViewHolder -> {
+                    holder.refreshChartThresholds()
+                    return
+                }
+                is HourlyViewHolder -> {
+                    holder.refreshChartThresholds()
+                    return
+                }
+            }
+        }
+        if (payloads.any { it === WeatherChanged }) {
+            holder.bindRefreshedContent { onBindViewHolder(holder, position) }
+        } else {
+            super.onBindViewHolder(holder, position, payloads)
         }
     }
 
@@ -239,22 +354,39 @@ class MainAdapter(
         holder.onRecycleView()
     }
 
+    override fun onViewAttachedToWindow(holder: AbstractMainViewHolder) {
+        postEnterScreenCheck(holder)
+    }
+
+    override fun onViewDetachedFromWindow(holder: AbstractMainViewHolder) {
+        holder.cancelEnterAnimation()
+    }
+
     override fun getItemCount() = mViewTypeList.size
 
     override fun getItemViewType(position: Int) = mViewTypeList[position]
 
     fun onScroll() {
-        for (i in 0 until itemCount) {
-            val holder = mHost!!.findViewHolderForAdapterPosition(i) as AbstractMainViewHolder?
-            holder?.checkEnterScreen(
-                mHost!!,
-                mPendingAnimatorList ?: ArrayList(),
-                mListAnimationEnabled && mViewHasAnimatedList.getOrElse(i) { null } != true
-            )?.let { hasAnimated ->
-                if (hasAnimated) {
-                    mViewHasAnimatedList[i] = true
-                }
-            }
+        val host = mHost ?: return
+        for (index in 0 until host.childCount) {
+            val holder = host.getChildViewHolder(host.getChildAt(index)) as? AbstractMainViewHolder ?: continue
+            checkEnterScreen(host, holder)
+        }
+    }
+
+    private fun checkEnterScreen(host: RecyclerView, holder: AbstractMainViewHolder) {
+        val position = holder.bindingAdapterPosition
+        if (holder.bindingAdapter !== this || position !in mViewTypeList.indices) return
+        val viewType = getItemViewType(position)
+        val flinging = host.scrollState == RecyclerView.SCROLL_STATE_SETTLING
+        if (holder.checkEnterScreen(
+                host,
+                mPendingAnimatorList,
+                mListAnimationEnabled && viewType !in enteredViewTypes,
+                flinging
+            )
+        ) {
+            enteredViewTypes.add(viewType)
         }
     }
 
@@ -284,7 +416,6 @@ class MainAdapter(
         }
 
         mViewTypeList.add(toPosition, mViewTypeList.removeAt(fromPosition))
-        mViewHasAnimatedList.add(toPosition, mViewHasAnimatedList.removeAt(fromPosition))
         notifyItemMoved(fromPosition, toPosition)
 
         // LogHelper.log(msg = "[Main screen Drag & Drop] Before: ${CardDisplay.toValue(cardDisplayList)}")
@@ -323,6 +454,13 @@ class MainAdapter(
     }
 
     private val itemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.Callback() {
+        override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+            if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
+                (viewHolder as? AbstractMainViewHolder)?.cancelEnterAnimation()
+            }
+            super.onSelectedChanged(viewHolder, actionState)
+        }
+
         override fun getMovementFlags(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {
             return makeMovementFlags(
                 if (viewHolder != blockedDragHolder && isDraggable(viewHolder.bindingAdapterPosition)) {

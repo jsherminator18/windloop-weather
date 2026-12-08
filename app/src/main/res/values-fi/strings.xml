@@ -187,15 +187,7 @@
     <string name="action_preview">Esikatsele</string>
     <string name="action_about">Tietoja</string>
     <!-- widget -->
-    <string name="widget_day">Päivittäinen</string>
-    <string name="widget_week">Viikottainen</string>
-    <string name="widget_day_week">Päivittäinen + viikottainen</string>
-    <string name="widget_clock_day_horizontal">Kello + päivittäinen (Vaakasuora tyyli)</string>
-    <string name="widget_clock_day_details">Kello + päivittäinen (Tiedot)</string>
     <string name="widget_clock_day_vertical">Kello + päivittäinen (Pystysuora tyyli)</string>
-    <string name="widget_clock_day_week">Kello + päivittäinen + viikottainen</string>
-    <string name="widget_text">Teksti</string>
-    <string name="widget_trend_daily">Päivittäinen kehityssuunta</string>
     <string name="widget_trend_hourly">Tuntikohtainen kehityssuunta</string>
     <string name="widget_multi_city">Monen kaupungin</string>
     <string name="widget_refreshing">Päivitetään</string>
@@ -447,7 +439,7 @@
     <string name="settings_weather_sources_summary">Oletuslähde uusille sijainneille, mukautetut API-avaimet, muut lähdeasetukset</string>
     <string name="common_weather_text_drizzle_freezing">Jäätävää tihkusadetta</string>
     <string name="common_weather_text_rain_snow_mixed_light">Kevyttä vesisateen ja lumen sekoitusta</string>
-    <string name="widget_material_you_forecast">Material You – Ennuste</string>
+    <string name="widget_material_you_forecast">Ennuste</string>
     <string name="settings_location_access_background_summaryOff">Ota käyttöön “Salli koko ajan”, jos haluat taustapäivityksiä nykyisen sijaintisi osalta.</string>
     <string name="settings_color_app">Seuraa sovellusta</string>
     <string name="common_weather_text_rain_snow_mixed_showers">Kuurottaista vesisateen ja lumen sekoitusta</string>
@@ -466,7 +458,6 @@
     <string name="openmeteo_weather_text_thunderstorm_with_heavy_hail">Ukkosmyrsky ja rajuja raekuuroja</string>
     <string name="common_weather_text_rain_snow_mixed_showers_light">Kuurottaista kevyttä vesisateen ja lumen sekoitusta</string>
     <string name="common_weather_text_drizzle_freezing_heavy">Rankkaa jäätävää tihkusadetta</string>
-    <string name="widget_material_you_current">Material You – Tämänhetkinen</string>
     <string name="common_weather_text_drizzle_heavy">Rankkaa tihkusadetta</string>
     <string name="common_weather_text_rain_moderate">Kohtalaista sadetta</string>
     <string name="common_weather_text_rain_snow_mixed_showers_heavy">Kuurottaista rankkaa vesisateen ja lumen sekoitusta</string>

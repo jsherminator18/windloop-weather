@@ -149,19 +149,10 @@
     <string name="action_preview">Предпросмотр</string>
     <string name="action_about">Информация</string>
     <!-- widget -->
-    <string name="widget_day">Подневной</string>
-    <string name="widget_week">Еженедельный</string>
-    <string name="widget_day_week">Ежедневный + Еженедельный</string>
-    <string name="widget_clock_day_horizontal">Время + Ежедневный (Горизонтальный)</string>
-    <string name="widget_clock_day_details">Время + Ежедневный (Подробно)</string>
     <string name="widget_clock_day_vertical">Время + Ежедневный (Вертикальный)</string>
-    <string name="widget_clock_day_week">Время + Ежедневный + Еженедельный</string>
-    <string name="widget_text">Текст</string>
-    <string name="widget_trend_daily">Подневная динамика</string>
     <string name="widget_trend_hourly">Почасовая динамика</string>
     <string name="widget_multi_city">Несколько городов</string>
-    <string name="widget_material_you_forecast">Material You – Прогноз</string>
-    <string name="widget_material_you_current">Material You – Текущая</string>
+    <string name="widget_material_you_forecast">Прогноз</string>
     <string name="widget_refreshing">Обновление</string>
     <string name="widget_ellipsis">…</string>
     <!-- settings -->

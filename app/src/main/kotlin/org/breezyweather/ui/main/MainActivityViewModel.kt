@@ -31,12 +31,14 @@ import com.google.maps.android.SphericalUtil
 import com.google.maps.android.model.LatLng
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runBlocking
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
 import org.breezyweather.background.updater.AppUpdateChecker
+import org.breezyweather.background.weather.WeatherUpdateNotifier
 import org.breezyweather.common.activities.BreezyViewModel
 import org.breezyweather.common.activities.livedata.BusLiveData
 import org.breezyweather.common.extensions.hasPermission
@@ -49,20 +51,15 @@ import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.location.model.isCloseTo
 import org.breezyweather.domain.settings.CurrentLocationStore
 import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.remoteviews.common.WidgetLocations
 import org.breezyweather.sources.RefreshHelper
 import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.main.utils.RefreshErrorType
 import org.breezyweather.ui.main.utils.StatementManager
 import java.util.Date
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-
-interface WeatherRequestCallback {
-    fun onCompleted(
-        location: Location,
-        errors: List<RefreshError> = emptyList(),
-    )
-}
 
 @HiltViewModel
 class MainActivityViewModel @Inject constructor(
@@ -75,7 +72,7 @@ class MainActivityViewModel @Inject constructor(
     private val weatherRepository: WeatherRepository,
     private val currentLocationStore: CurrentLocationStore,
     private val updateChecker: AppUpdateChecker,
-) : BreezyViewModel(application), WeatherRequestCallback {
+) : BreezyViewModel(application) {
 
     // flow
     private val _currentLocation: MutableStateFlow<DayNightLocation?> = MutableStateFlow(null)
@@ -103,6 +100,8 @@ class MainActivityViewModel @Inject constructor(
 
     private val _loading = MutableStateFlow(false)
     val loading = _loading.asStateFlow()
+    private val _refreshingOnAppOpen = MutableStateFlow(false)
+    val refreshingOnAppOpen = _refreshingOnAppOpen.asStateFlow()
     private val _indicator = MutableStateFlow(
         Indicator(
             total = 0,
@@ -118,11 +117,12 @@ class MainActivityViewModel @Inject constructor(
 
     private val _initCompleted = MutableStateFlow(false)
     val initCompleted = _initCompleted.asStateFlow()
-    private var updating = false
+    private var refreshJob: Job? = null
+    private var appOpenCheckJob: Job? = null
 
     // life cycle.
     fun init(formattedId: String? = null) {
-        onCleared()
+        cancelRequest()
 
         // init live data.
         // TODO: Not doing that causes blinking, to be investigated
@@ -134,7 +134,9 @@ class MainActivityViewModel @Inject constructor(
 
             current?.let {
                 _currentLocation.value = DayNightLocation(location = it)
+                WidgetLocations.rememberViewed(getApplication(), it)
             }
+            WidgetLocations.preserveExisting(getApplication(), validList)
             _validLocationList.value = validList
             postUpdate(validList)
 
@@ -152,7 +154,11 @@ class MainActivityViewModel @Inject constructor(
     }
 
     // update inner data.
-    private fun updateInnerData(location: Location, oldLocation: Location? = null) {
+    private fun updateInnerData(
+        location: Location,
+        oldLocation: Location? = null,
+        checkForRefresh: Boolean = true,
+    ) {
         val valid = validLocationList.value.toMutableList()
 
         for (i in valid.indices) {
@@ -162,7 +168,7 @@ class MainActivityViewModel @Inject constructor(
             }
         }
 
-        updateInnerData(valid)
+        updateInnerData(valid, checkForRefresh)
         postUpdate(validLocationList.value, arrayOf(location.formattedId))
     }
 
@@ -218,7 +224,7 @@ class MainActivityViewModel @Inject constructor(
         _dialogRefreshErrorDetails.value = visible
     }
 
-    private fun updateInnerData(newValid: List<Location>) {
+    private fun updateInnerData(newValid: List<Location>, checkForRefresh: Boolean = true) {
         // get valid locations and current index.
         var index: Int? = null
         if (newValid.size != validLocationList.value.size) {
@@ -260,24 +266,8 @@ class MainActivityViewModel @Inject constructor(
 
         _indicator.value = Indicator(total = newValid.size, index = index)
 
-        // check difference in valid locations.
-        if (newValid.isNotEmpty()) {
-            val diffInValidLocations = validLocationList.value != newValid
-            if (diffInValidLocations ||
-                (currentLocation.value?.location?.formattedId ?: "") != newValid[index].formattedId
-            ) {
-                // update current location.
-                setCurrentLocation(newValid[index])
-
-                _validLocationList.value = newValid
-            } else {
-                // update current location.
-                setCurrentLocation(newValid[index])
-            }
-        } else {
-            setCurrentLocation(null)
-            _validLocationList.value = newValid
-        }
+        _validLocationList.value = newValid
+        setCurrentLocation(newValid.getOrNull(index), checkForRefresh)
     }
 
     /**
@@ -287,9 +277,11 @@ class MainActivityViewModel @Inject constructor(
      * swapped, or removed locations. If you just want a refresh, leave null.
      */
     private fun postUpdate(locationList: List<Location>, updatedLocationIds: Array<String>? = null) {
+        viewModelScope.launchIO {
+            refreshHelper.updateWidgetIfNecessary(locationList)
+        }
         if (locationList.isNotEmpty()) {
             viewModelScope.launchIO {
-                refreshHelper.updateWidgetIfNecessary(getApplication(), locationList)
                 refreshHelper.updateNotificationIfNecessary(getApplication(), locationList)
                 refreshHelper.updateWallpaperIfNecessary(locationList)
 
@@ -309,82 +301,59 @@ class MainActivityViewModel @Inject constructor(
         postUpdate(locationList)
     }
 
-    private fun setCurrentLocation(location: Location?) {
+    private fun setCurrentLocation(location: Location?, checkForRefresh: Boolean = true) {
+        val locationChanged = currentLocation.value?.location?.formattedId != location?.formattedId
+        if (locationChanged && checkForRefresh) cancelRequest()
         _currentLocation.value = location?.let {
             DayNightLocation(location = it)
         }
         savedStateHandle[KEY_FORMATTED_ID] = location?.formattedId
+        if (locationChanged && location != null) {
+            WidgetLocations.rememberViewed(getApplication(), location)
+        }
 
-        checkToUpdateCurrentLocation()
+        if (checkForRefresh) checkToUpdateCurrentLocation()
     }
 
     fun locationListSize(): Int {
         return validLocationList.value.size
     }
 
-    /**
-     * Called on background thread
-     */
-    private fun onUpdateResult(
-        location: Location,
-        errors: List<RefreshError> = emptyList(),
-    ) {
-        snackbarError.postValue(errors)
-
-        updateInnerData(location)
-
-        _loading.value = false
-        updating = false
-    }
-
     private fun checkToUpdateCurrentLocation() {
-        // is not loading
-        if (!updating) {
-            // if already valid, just return.
-            if (currentLocationIsValid()) return
+        val location = currentLocation.value?.location ?: return
+        if (refreshJob?.isActive == true || currentLocationIsValid(location)) return
 
-            // If we don't have any location yet, just return
-            if (currentLocation.value?.location == null) {
-                updating = false
-                return
-            }
-
-            // if is not valid, we need:
-            // update if init completed.
-            // otherwise, mark a loading state and wait the init progress complete.
-            if (initCompleted.value) {
-                if (dialogRefreshErrorDetails.value) {
-                    // When refreshing, some of the errors shown in the dialog might be outdated. We should close it,
-                    // so users can directly see new errors if any occur.
-                    setRefreshErrorDetailsDialogVisible(false)
-                }
-                updateWithUpdatingChecking(
-                    triggeredByUser = false,
-                    checkPermissions = true
-                )
-            } else {
-                _loading.value = true
-                updating = false
-            }
-            return
+        if (initCompleted.value) {
+            setRefreshErrorDetailsDialogVisible(false)
+            updateWithUpdatingChecking(triggeredByUser = false, checkPermissions = true)
+        } else {
+            _loading.value = true
         }
-
-        // is loading, do nothing.
     }
 
-    private fun currentLocationIsValid(): Boolean {
-        val location = currentLocation.value?.location ?: return false
+    private fun currentLocationIsValid(location: Location, onAppOpen: Boolean = false): Boolean {
         val application = getApplication<Application>()
-        return !refreshHelper.weatherSourcesChanged(application, location) &&
-            location.weather?.isValid(SettingsManager.getInstance(application).updateInterval.validity) == true
+        if (refreshHelper.weatherSourcesChanged(application, location)) return false
+        val weather = location.weather ?: return false
+        val settings = SettingsManager.getInstance(application)
+        return if (onAppOpen) {
+            !settings.refreshWeatherOnAppOpen || weather.isValid(15.minutes)
+        } else {
+            weather.isValid(settings.updateInterval.validity)
+        }
     }
 
     // update.
     fun updateWithUpdatingChecking(
         triggeredByUser: Boolean,
         checkPermissions: Boolean,
+        onAppOpen: Boolean = false,
     ) {
-        if (updating) return
+        if (refreshJob?.isActive == true) {
+            // A pull gesture can start while the app-open refresh is running.
+            if (triggeredByUser) _loading.value = true
+            return
+        }
         val locationToCheck = currentLocation.value?.location
         if (locationToCheck == null) {
             _loading.value = true
@@ -407,7 +376,9 @@ class MainActivityViewModel @Inject constructor(
             )
             return
         }
-        _loading.value = true
+        val quiet = onAppOpen && locationToCheck.weather != null
+        _loading.value = !quiet
+        _refreshingOnAppOpen.value = quiet
 
         if (BuildConfig.FLAVOR != "freenet" && SettingsManager.getInstance(getApplication()).isAppUpdateCheckEnabled) {
             viewModelScope.launchIO {
@@ -419,62 +390,56 @@ class MainActivityViewModel @Inject constructor(
             }
         }
 
-        if (!checkPermissions) {
-            updating = true
-            SettingsManager.getInstance(getApplication())
-                .weatherManualUpdateLastTimestamp = Date().time
-            SettingsManager.getInstance(getApplication())
-                .weatherManualUpdateLastLocationId = locationToCheck.formattedId
-            viewModelScope.launchIO {
-                getWeather(
-                    getApplication(),
-                    locationToCheck,
-                    this@MainActivityViewModel
-                )
-            }
+        val missingPermissions = if (checkPermissions && locationToCheck.isCurrentPosition) {
+            getLocatePermissionList(getApplication()).filter { !getApplication<Application>().hasPermission(it) }
+        } else {
+            emptyList()
+        }
+        if (missingPermissions.isNotEmpty()) {
+            _refreshingOnAppOpen.value = false
+            locationPermissionsRequest.value = PermissionsRequest(missingPermissions, locationToCheck, triggeredByUser)
             return
         }
 
-        // check permissions.
-        val locationPermissionList: MutableList<String> = mutableListOf()
-        if (locationToCheck.isCurrentPosition) {
-            locationPermissionList.addAll(
-                getLocatePermissionList(getApplication())
-                    .filter { !(getApplication() as Application).hasPermission(it) }
-                    .toMutableList()
-            )
-        }
-        if (locationPermissionList.isEmpty()) {
-            // already got all permissions -> request data directly.
-            updating = true
-            SettingsManager.getInstance(getApplication())
-                .weatherManualUpdateLastTimestamp = Date().time
-            SettingsManager.getInstance(getApplication())
-                .weatherManualUpdateLastLocationId = locationToCheck.formattedId
-            viewModelScope.launchIO {
-                getWeather(
-                    getApplication(),
-                    locationToCheck,
-                    this@MainActivityViewModel
-                )
+        val settings = SettingsManager.getInstance(getApplication())
+        settings.weatherManualUpdateLastTimestamp = Date().time
+        settings.weatherManualUpdateLastLocationId = locationToCheck.formattedId
+        refreshJob = viewModelScope.launchUI {
+            try {
+                val (location, errors) = withIOContext { getWeather(getApplication(), locationToCheck) }
+                // The weather helper already combines successful readings with usable cached data.
+                val keptOldWeather = location.weather?.base?.refreshTime == locationToCheck.weather?.base?.refreshTime
+                if (!quiet || _loading.value || keptOldWeather) snackbarError.setValue(errors)
+                updateInnerData(location, oldLocation = locationToCheck, checkForRefresh = false)
+            } finally {
+                if (refreshJob === coroutineContext[Job]) {
+                    _loading.value = false
+                    _refreshingOnAppOpen.value = false
+                }
             }
-        } else {
-            updating = false
-            locationPermissionsRequest.value = PermissionsRequest(
-                locationPermissionList,
-                locationToCheck,
-                triggeredByUser
-            )
         }
     }
 
     fun cancelRequest() {
-        updating = false
+        appOpenCheckJob?.cancel()
+        refreshJob?.cancel()
         _loading.value = false
+        _refreshingOnAppOpen.value = false
     }
 
-    fun checkToUpdate() {
-        checkToUpdateCurrentLocation()
+    fun checkToUpdate(onAppOpen: Boolean = false) {
+        if (!onAppOpen) {
+            checkToUpdateCurrentLocation()
+            return
+        }
+        val location = currentLocation.value?.location ?: return
+        if (appOpenCheckJob?.isActive == true || refreshJob?.isActive == true) return
+        appOpenCheckJob = viewModelScope.launchUI {
+            val needsRefresh = withIOContext { !currentLocationIsValid(location, onAppOpen = true) }
+            if (needsRefresh && currentLocation.value?.location === location) {
+                updateWithUpdatingChecking(triggeredByUser = false, checkPermissions = true, onAppOpen = true)
+            }
+        }
     }
 
     fun updateLocationFromBackground(location: Location) {
@@ -689,6 +654,7 @@ class MainActivityViewModel @Inject constructor(
         updateInnerData(emptyList())
         viewModelScope.launchIO {
             locationRepository.deleteAll()
+            refreshHelper.updateWidgetIfNecessary(emptyList())
         }
     }
 
@@ -714,10 +680,6 @@ class MainActivityViewModel @Inject constructor(
     }
 
     // impl.
-
-    override fun onCompleted(location: Location, errors: List<RefreshError>) {
-        onUpdateResult(location, errors)
-    }
 
     // Repository
     suspend fun initLocations(): List<Location> {
@@ -745,12 +707,11 @@ class MainActivityViewModel @Inject constructor(
 
     fun getLocatePermissionList(context: Context) = refreshHelper.getPermissions(context)
 
-    suspend fun getWeather(
+    private suspend fun getWeather(
         context: Context,
         location: Location,
-        callback: WeatherRequestCallback,
-    ) {
-        try {
+    ): Pair<Location, List<RefreshError>> {
+        return try {
             val locationPositionErrors = if (location.isCurrentPosition) {
                 refreshHelper.updateCurrentCoordinates(context, false)
             } else {
@@ -770,23 +731,19 @@ class MainActivityViewModel @Inject constructor(
                         location.latitude != locationResult.location.latitude,
                     ignoreCaching
                 )
-                callback.onCompleted(
-                    locationResult.location.copy(weather = weatherResult.weather),
-                    locationPositionErrors + locationResult.errors + weatherResult.errors
-                )
+                val errors = locationPositionErrors + locationResult.errors + weatherResult.errors
+                if (weatherResult.hasFreshData && errors.isEmpty()) {
+                    WeatherUpdateNotifier(context).clearResolvedUpdateErrors(setOf(location.formattedId))
+                }
+                locationResult.location.copy(weather = weatherResult.weather) to errors
             } else {
-                callback.onCompleted(
-                    locationResult.location,
-                    locationPositionErrors + locationResult.errors
-                )
+                locationResult.location to (locationPositionErrors + locationResult.errors)
             }
-        } catch (e: Throwable) {
-            // Should never happen
-            e.printStackTrace()
-            callback.onCompleted(
-                location,
-                listOf(RefreshError(RefreshErrorType.DATA_REFRESH_FAILED))
-            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("BreezyWeather", "Could not refresh weather", e)
+            location to listOf(RefreshError(RefreshErrorType.DATA_REFRESH_FAILED))
         }
     }
 

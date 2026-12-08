@@ -136,7 +136,7 @@
     <string name="about_translators">Oversettere</string>
     <string name="about_contributors">Utviklere</string>
     <string name="notification_style_cities">Byer</string>
-    <string name="widget_material_you_forecast">Material You – Værvarsel</string>
+    <string name="widget_material_you_forecast">Værvarsel</string>
     <string name="pollen_mold">Mugg</string>
     <string name="common_weather_text_snow_light">Lett snø</string>
     <string name="common_weather_text_rain_snow_mixed_showers_heavy">Kraftige sluddbyger</string>
@@ -203,7 +203,6 @@
     <string name="settings_appearance_language_title">Språk</string>
     <string name="settings_units_precipitation">Nedbørsenhet</string>
     <string name="settings_main_background_animation_title">Bakgrunnsanimasjon</string>
-    <string name="widget_trend_daily">Daglig utvikling</string>
     <string name="settings_modules_notification_temp_icon_switch">Temperatur som indikatorikon</string>
     <string name="weather_kind_haze">Tørrdis</string>
     <string name="common_weather_text_drizzle_freezing">Underkjølt yr</string>
@@ -370,8 +369,6 @@
     <string name="widget_label_view_style">Visningsstil</string>
     <string name="widget_label_subtitle_data">Undertekst-data</string>
     <string name="widget_custom_subtitle_keyword_atd_description">Nåværende følt temperatur (°)</string>
-    <string name="widget_text">Tekst</string>
-    <string name="widget_clock_day_week">Klokke + Daglig + Ukentlig</string>
     <string name="widget_subtitle_data_feels_like">Følt temperatur</string>
     <string name="widget_subtitle_data_wind">Vind</string>
     <string name="widget_subtitle_data_aqi">Luftkvalitet</string>
@@ -380,14 +377,10 @@
     <string name="visibility">Sikt</string>
     <string name="widget_custom_subtitle_keyword_cw_description">Nåværende vær</string>
     <string name="widget_multi_city">Flere byer</string>
-    <string name="widget_day">Daglig</string>
     <string name="message_tap_again_to_exit">Trykk igjen for å avslutte</string>
     <string name="widget_custom_subtitle_keyword_ctd_description">Nåværende temperatur (°)</string>
     <string name="widget_label_clock_font">Skrifttype for klokke</string>
     <string name="widget_label_text_size">Tekststørrelse</string>
-    <string name="widget_clock_day_details">Klokke + Daglig (Detaljer)</string>
-    <string name="widget_week">Ukentlig</string>
-    <string name="widget_day_week">Daglig + Ukentlig</string>
     <string name="visibility_short">Sikt</string>
     <string name="widget_clock_day_vertical">Klokke + Daglig (Vertikal stil)</string>
     <string name="widget_custom_subtitle_keyword_ct_description">Nåværende temperatur (°C/°F)</string>
@@ -404,8 +397,6 @@
     <string name="widget_custom_subtitle_keyword_caqi_description">Nåværende luftkvalitetsindeks</string>
     <string name="widget_label_hide_subtitle">Skjul undertekst</string>
     <string name="widget_refreshing">Oppdaterer</string>
-    <string name="widget_material_you_current">Material You – Nåværende</string>
-    <string name="widget_clock_day_horizontal">Klokke + Daglig (Horisontal stil)</string>
     <string name="pressure_short">Trykk</string>
     <string name="widget_subtitle_data_time">Oppdateringstid</string>
     <string name="widget_label_text_color">Tekstfarge</string>

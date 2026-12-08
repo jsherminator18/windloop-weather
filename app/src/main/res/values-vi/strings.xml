@@ -176,18 +176,10 @@
     <string name="action_share">Chia sẻ</string>
     <string name="dialog_permissions_location_title">Truy cập thông tin vị trí</string>
     <string name="message_tap_again_to_exit">Bấm lại để thoát</string>
-    <string name="widget_day">Hàng ngày</string>
-    <string name="widget_week">Hàng tuần</string>
-    <string name="widget_day_week">Hàng ngày + Hàng tuần</string>
-    <string name="widget_clock_day_horizontal">Đồng hồ + Hàng ngày (Kiểu ngang)</string>
-    <string name="widget_clock_day_details">Đồng hồ + Hàng ngày (Chi tiết)</string>
     <string name="widget_clock_day_vertical">Đồng hồ + Hàng ngày (Kiểu dọc)</string>
-    <string name="widget_clock_day_week">Đồng hồ + Hàng ngày + Hàng tuần</string>
-    <string name="widget_trend_daily">Xu hướng hàng ngày</string>
     <string name="widget_trend_hourly">Xu hướng hàng giờ</string>
     <string name="widget_multi_city">Đa thành phố</string>
-    <string name="widget_material_you_forecast">Material You – Dự báo</string>
-    <string name="widget_material_you_current">Material You – Hiện tại</string>
+    <string name="widget_material_you_forecast">Dự báo</string>
     <string name="widget_refreshing">Đang làm mới</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">Kiểu xem</string>
@@ -196,7 +188,6 @@
     <string name="widget_label_hide_subtitle">Ẩn phụ đề</string>
     <string name="widget_label_subtitle_data">Dữ liệu phụ đề</string>
     <string name="widget_label_text_color">Màu chữ</string>
-    <string name="widget_text">Chữ</string>
     <string name="widget_label_text_size">Cỡ chữ</string>
     <string name="widget_label_clock_font">Phông đồng hồ</string>
     <string name="widget_subtitle_data_time">Thời gian làm mới</string>

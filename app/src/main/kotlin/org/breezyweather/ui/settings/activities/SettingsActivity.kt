@@ -40,6 +40,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
+import org.breezyweather.background.updater.AppUpdateChecker
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.bus.EventBus
 import org.breezyweather.common.extensions.hasPermission
@@ -49,6 +50,7 @@ import org.breezyweather.domain.settings.SettingsChangedMessage
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.RefreshHelper
 import org.breezyweather.sources.SourceManager
+import org.breezyweather.ui.settings.compose.AppUpdatesSettingsScreen
 import org.breezyweather.ui.settings.compose.AppearanceSettingsScreen
 import org.breezyweather.ui.settings.compose.BackgroundSettingsScreen
 import org.breezyweather.ui.settings.compose.DebugSettingsScreen
@@ -67,6 +69,8 @@ private const val PERMISSION_CODE_POST_NOTIFICATION = 0
 
 @AndroidEntryPoint
 class SettingsActivity : BreezyActivity() {
+
+    @Inject lateinit var appUpdateChecker: AppUpdateChecker
 
     @Inject lateinit var sourceManager: SourceManager
 
@@ -228,6 +232,13 @@ class SettingsActivity : BreezyActivity() {
                     updateInterval = remember { updateIntervalState }.value
                 )
             }
+            composable(SettingsScreenRouter.AppUpdates.route) {
+                AppUpdatesSettingsScreen(
+                    checkForUpdate = { appUpdateChecker.checkForUpdate(this@SettingsActivity, forceCheck = true) },
+                    hasNotificationPermission = hasNotificationPermission,
+                    onNavigateBack = { onBack() }
+                )
+            }
             composable(SettingsScreenRouter.Appearance.route) {
                 AppearanceSettingsScreen(
                     context = this@SettingsActivity,
@@ -240,9 +251,9 @@ class SettingsActivity : BreezyActivity() {
                 UnitSettingsScreen(
                     context = this@SettingsActivity,
                     onNavigateBack = { onBack() },
-                    updateWidgetIfNecessary = { context: Context ->
+                    updateWidgetIfNecessary = { _: Context ->
                         scope.launch {
-                            refreshHelper.updateWidgetIfNecessary(context)
+                            refreshHelper.updateWidgetIfNecessary()
                         }
                     },
                     updateNotificationIfNecessary = { context: Context ->
@@ -259,9 +270,9 @@ class SettingsActivity : BreezyActivity() {
                     cardDisplayList = remember { cardDisplayState }.value.toImmutableList(),
                     dailyTrendDisplayList = remember { dailyTrendDisplayState }.value.toImmutableList(),
                     hourlyTrendDisplayList = remember { hourlyTrendDisplayState }.value.toImmutableList(),
-                    updateWidgetIfNecessary = { context: Context ->
+                    updateWidgetIfNecessary = { _: Context ->
                         scope.launch {
-                            refreshHelper.updateWidgetIfNecessary(context)
+                            refreshHelper.updateWidgetIfNecessary()
                         }
                     }
                 )
@@ -283,9 +294,9 @@ class SettingsActivity : BreezyActivity() {
                     hasNotificationPermission = hasNotificationPermission,
                     notificationEnabled = remember { notificationEnabledState }.value,
                     postNotificationPermissionEnsurer = { postNotificationPermission(it) },
-                    updateWidgetIfNecessary = { context: Context ->
+                    updateWidgetIfNecessary = { _: Context ->
                         scope.launch {
-                            refreshHelper.updateWidgetIfNecessary(context)
+                            refreshHelper.updateWidgetIfNecessary()
                         }
                     },
                     updateNotificationIfNecessary = { context: Context ->
@@ -298,7 +309,8 @@ class SettingsActivity : BreezyActivity() {
                             refreshHelper.broadcastDataIfNecessary(context, sourceId)
                         }
                     },
-                    broadcastSources = sourceManager.getBroadcastSources()
+                    broadcastSources = sourceManager.getBroadcastSources(),
+                    widgetLocations = { refreshHelper.savedWidgetLocations() }
                 )
             }
             composable(SettingsScreenRouter.Location.route) {
@@ -315,7 +327,7 @@ class SettingsActivity : BreezyActivity() {
                         val locationId = intent.getStringExtra(KEY_WEATHER_SOURCES_LOCATION_ID)
                         val recommendationLocation by produceState<Location?>(null, locationId) {
                             val requestedLocation = locationId?.let {
-                                locationRepository.getLocation(it, withParameters = false)
+                                locationRepository.getLocation(it, withParameters = editOverrides)
                             }
                             value = if (editOverrides) {
                                 requestedLocation

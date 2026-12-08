@@ -16,33 +16,32 @@
 
 package org.breezyweather.ui.details.components
 
+import android.content.Context
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,8 +58,7 @@ import breezyweather.domain.weather.model.Daily
 import breezyweather.domain.weather.model.Hourly
 import breezyweather.domain.weather.model.Wind
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import kotlinx.collections.immutable.ImmutableList
@@ -72,6 +70,7 @@ import kotlinx.collections.immutable.toImmutableMap
 import org.breezyweather.R
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.formatMeasure
+import org.breezyweather.common.extensions.formatValue
 import org.breezyweather.common.extensions.getBeaufortScaleColor
 import org.breezyweather.common.extensions.getBeaufortScaleStrength
 import org.breezyweather.common.extensions.getColorResource
@@ -85,7 +84,6 @@ import org.breezyweather.common.utils.UnitUtils
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.drawableArrow
 import org.breezyweather.domain.weather.model.getDirection
-import org.breezyweather.domain.weather.model.getIndex
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
 import org.breezyweather.ui.common.charts.compose.IconCartesianMarker
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
@@ -96,7 +94,6 @@ import org.breezyweather.unit.speed.Speed.Companion.metersPerSecond
 import org.breezyweather.unit.speed.SpeedUnit
 import org.breezyweather.unit.speed.toSpeed
 import java.util.Date
-import kotlin.math.max
 
 @Composable
 fun DetailsWind(
@@ -116,15 +113,12 @@ fun DetailsWind(
             }
         }.toImmutableMap()
     }
-    var activeItem: Pair<Date, Wind>? by remember { mutableStateOf(null) }
-    val markerVisibilityListener = remember {
+    var selectedTime by remember(mappedValues) { mutableStateOf<Long?>(null) }
+    var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+    val markerVisibilityListener = remember(mappedValues) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
-                activeItem = targets.firstOrNull()?.let { target ->
-                    mappedValues.getOrElse(target.x.toLong()) { null }?.let {
-                        Pair(target.x.toLong().toDate(), it)
-                    }
-                }
+                selectedTime = targets.firstOrNull()?.x?.toLong()
             }
 
             override fun onUpdated(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
@@ -132,87 +126,132 @@ fun DetailsWind(
             }
 
             override fun onHidden(marker: CartesianMarker) {
-                activeItem = defaultValue
+                selectedTime = null
             }
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = dimensionResource(R.dimen.normal_margin),
-            vertical = dimensionResource(R.dimen.small_margin)
-        )
-    ) {
-        item {
-            WindHeader(location, daily, activeItem, defaultValue)
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        if (mappedValues.size >= DetailScreen.CHART_MIN_COUNT) {
-            item {
-                WindChart(location, mappedValues, daily, markerVisibilityListener)
-            }
-        } else {
-            item {
-                UnavailableChart(mappedValues.size)
-            }
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        // TODO: Daily summary
-        item {
-            DetailsSectionHeader(stringResource(R.string.wind_speed_about))
-        }
-        item {
-            DetailsCardText(stringResource(R.string.wind_speed_about_description))
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        item {
-            DetailsSectionHeader(stringResource(R.string.wind_strength_scale))
-        }
-        item {
-            WindScale()
-        }
-        bottomDetailsInset()
+    val daySamples = remember(location.timeZone, daily.date, hourlyList) {
+        forecastDaySamples(location, daily, hourlyList)
     }
-}
-
-@Composable
-fun WindHeader(
-    location: Location,
-    daily: Daily,
-    activeItem: Pair<Date, Wind>?,
-    defaultValue: Pair<Date, Wind>?,
-) {
+    val gustPeak = remember(daySamples) {
+        daySamples.filter { it.wind?.gusts?.value?.let { value -> value > 0 } == true }
+            .maxByOrNull { it.wind!!.gusts!! }
+    }
+    val speedPeak = remember(daySamples) {
+        daySamples.filter { it.wind?.speed != null }.maxByOrNull { it.wind!!.speed!! }
+    }
+    val gustSamples = remember(mappedValues) { mappedValues.filterValues { it.gusts != null }.toImmutableMap() }
+    val showGustLine = gustSamples.size >= DetailScreen.CHART_MIN_COUNT
     val context = LocalContext.current
+    val selection = selectedTime
+    val selectedWind = selection?.let(mappedValues::get)
+    val canShowChart = mappedValues.size >= DetailScreen.CHART_MIN_COUNT
 
-    if (activeItem != null) {
-        WindItem(
-            {
-                TextFixedHeight(
-                    text = activeItem.first.getFormattedTime(location, context, context.is12Hour),
-                    style = MaterialTheme.typography.labelMedium
-                )
-            },
-            activeItem.second
-        )
-    } else if (daily.day?.wind?.isValid == true || daily.night?.wind?.isValid == true) {
-        WindSummary(daily.day?.wind, daily.night?.wind)
-    } else {
-        WindItem(
-            {
-                TextFixedHeight(
-                    text = defaultValue?.first?.getFormattedTime(location, context, context.is12Hour) ?: "",
-                    style = MaterialTheme.typography.labelMedium
-                )
-            },
-            activeItem?.second
-        )
+    DetailsChartList(modifier) {
+        item {
+            DetailsChartCard {
+                val peakGustReading = gustPeak?.takeIf { selectedWind == null }?.let { peak ->
+                    stringResource(
+                        R.string.forecast_wind_peak_gust_reading,
+                        peak.wind!!.gusts!!.formatMeasure(context, unitWidth = UnitWidth.SHORT),
+                        peak.date.getFormattedTime(location, context, context.is12Hour)
+                    )
+                }
+                when {
+                    selection != null && selectedWind != null -> {
+                        val time = selection.toDate().getFormattedTime(location, context, context.is12Hour)
+                        val reading = selectedWind.speed!!.formatMeasure(context, unitWidth = UnitWidth.SHORT)
+                        val details = buildList {
+                            selectedWind.getDirection(context, short = false)?.let {
+                                add(if (selectedWind.degree == -1.0) it else stringResource(R.string.wind_origin, it))
+                            }
+                            selectedWind.gusts?.let {
+                                add(
+                                    stringResource(
+                                        R.string.forecast_reading_value,
+                                        stringResource(R.string.wind_gusts_short),
+                                        it.formatMeasure(context, unitWidth = UnitWidth.SHORT)
+                                    )
+                                )
+                            }
+                        }.joinToString(stringResource(R.string.dot_separator)).ifBlank { null }
+                        DetailsReading(time, reading, details)
+                    }
+                    speedPeak != null -> DetailsReading(
+                        stringResource(
+                            R.string.forecast_wind_peak_speed_time,
+                            speedPeak.date.getFormattedTime(location, context, context.is12Hour)
+                        ),
+                        speedPeak.wind!!.speed!!.formatMeasure(context, unitWidth = UnitWidth.SHORT),
+                        peakGustReading
+                    )
+                    canShowChart -> {
+                        // Boundary samples can make a chart even when no hour falls inside this day.
+                        val dailySpeed = (daily.day?.wind?.speed ?: daily.night?.wind?.speed)
+                        DetailsReading(
+                            defaultValue?.first?.getFormattedTime(location, context, context.is12Hour)
+                                ?: stringResource(R.string.wind),
+                            (defaultValue?.second?.speed ?: dailySpeed)?.formatMeasure(
+                                context,
+                                unitWidth = UnitWidth.SHORT
+                            )
+                                ?: stringResource(R.string.forecast_reading_unavailable),
+                            peakGustReading
+                        )
+                    }
+                    gustPeak != null -> DetailsReading(
+                        stringResource(
+                            R.string.forecast_wind_peak_gust_time,
+                            gustPeak.date.getFormattedTime(location, context, context.is12Hour)
+                        ),
+                        gustPeak.wind!!.gusts!!.formatMeasure(context, unitWidth = UnitWidth.SHORT)
+                    )
+                    daily.day?.wind != null || daily.night?.wind != null -> WindSummary(
+                        daily.day?.wind,
+                        daily.night?.wind
+                    )
+                    defaultValue != null -> DetailsReading(
+                        defaultValue.first.getFormattedTime(location, context, context.is12Hour),
+                        defaultValue.second.speed?.formatMeasure(context, unitWidth = UnitWidth.SHORT)
+                            ?: stringResource(R.string.forecast_reading_unavailable)
+                    )
+                }
+                DetailsChart(mappedValues.size) {
+                    WindChart(
+                        location,
+                        mappedValues,
+                        daily,
+                        if (showGustLine) gustSamples else persistentMapOf(),
+                        markerVisibilityListener
+                    )
+                    if (showGustLine) {
+                        val legendColor = colorResource(R.color.windStrength_bf3)
+                        DetailsChartLegend(
+                            stringResource(R.string.wind) to legendColor,
+                            stringResource(R.string.wind_gusts_short) to legendColor.copy(alpha = GUST_LINE_ALPHA)
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            DetailsMoreButton(showMore) { showMore = !showMore }
+        }
+        if (showMore) {
+            item {
+                DetailsSectionHeader(stringResource(R.string.wind_speed_about))
+            }
+            item {
+                DetailsCardText(stringResource(R.string.wind_speed_about_description))
+            }
+            item {
+                DetailsSectionHeader(stringResource(R.string.wind_strength_scale))
+            }
+            item {
+                WindScale()
+            }
+        }
     }
 }
 
@@ -282,7 +321,7 @@ private fun WindItem(
                     }
                 }
             },
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier
                 .clearAndSetSemantics {
                     wind?.speed?.let { speed ->
@@ -296,11 +335,12 @@ private fun WindItem(
                     }
                 }
         )
-        if (wind?.gusts != null && wind.speed != null && wind.gusts!! > wind.speed!!) {
+        val gusts = wind?.gusts
+        if (gusts != null) {
             TextFixedHeight(
                 text = stringResource(R.string.wind_gusts_short) +
                     stringResource(R.string.colon_separator) +
-                    wind.gusts!!.formatMeasure(context),
+                    gusts.formatMeasure(context),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 overflow = TextOverflow.StartEllipsis,
@@ -308,7 +348,7 @@ private fun WindItem(
                     .clearAndSetSemantics {
                         contentDescription = context.getString(R.string.wind_gusts_short) +
                             context.getString(R.string.colon_separator) +
-                            wind.gusts!!.formatMeasure(context, unitWidth = UnitWidth.LONG)
+                            gusts.formatMeasure(context, unitWidth = UnitWidth.LONG)
                     }
             )
         } else {
@@ -326,56 +366,98 @@ private fun WindChart(
     location: Location,
     mappedValues: ImmutableMap<Long, Wind>,
     daily: Daily,
+    gustSamples: ImmutableMap<Long, Wind>,
     markerVisibilityListener: CartesianMarkerVisibilityListener,
 ) {
     val context = LocalContext.current
 
     val speedUnit = SettingsManager.getInstance(context).getSpeedUnit(context)
+    val speedUnitLabel = speedUnit.windDetailsLabel(context)
     val step = speedUnit.chartStep
-    val maxY = remember(mappedValues) {
-        max(
-            15.0, // TODO: Make this a const
-            max(
-                mappedValues.values.maxOfOrNull { it.gusts?.inMetersPerSecond ?: 0.0 } ?: 0.0,
-                mappedValues.values.maxOf { it.speed!!.inMetersPerSecond }
-            )
-        ).metersPerSecond.toDouble(speedUnit).roundUpToNearestMultiplier(step)
+    val maxY = remember(mappedValues, gustSamples, speedUnit) {
+        maxOf(
+            step * 2.0,
+            mappedValues.values.maxOf { it.speed!!.toDouble(speedUnit) },
+            gustSamples.values.maxOfOrNull { it.gusts!!.toDouble(speedUnit) } ?: 0.0
+        ).roundUpToNearestMultiplier(step)
     }
     val iconColor = MaterialTheme.colorScheme.onSurface
     val iconSizePx = with(LocalDensity.current) { IconCartesianMarker.DEFAULT_ICON_SIZE.roundToPx() }
+    val configuration = LocalConfiguration.current
+    val arrows = remember(context, configuration, iconSizePx) { mutableMapOf<Int, ImageBitmap?>() }
 
-    val modelProducer = remember { CartesianChartModelProducer() }
-
-    LaunchedEffect(mappedValues) {
-        modelProducer.runTransaction {
-            lineModel {
+    val layerModel = remember(mappedValues, gustSamples, speedUnit) {
+        LineCartesianLayerModel.build {
+            series(
+                x = mappedValues.keys,
+                y = mappedValues.values.map { it.speed!!.toDouble(speedUnit) }
+            )
+            if (gustSamples.isNotEmpty()) {
                 series(
-                    x = mappedValues.keys,
-                    y = mappedValues.values.map { it.speed!!.toDouble(speedUnit) }
+                    x = gustSamples.keys,
+                    y = gustSamples.values.map { it.gusts!!.toDouble(speedUnit) }
                 )
-                if (mappedValues.values.any { it.gusts != null }) {
-                    series(
-                        x = mappedValues.keys,
-                        y = mappedValues.values.map {
-                            (it.gusts?.takeIf { g -> g > it.speed!! } ?: it.speed!!).toDouble(speedUnit)
-                        }
-                    )
-                }
             }
+        }
+    }
+
+    val windColors = remember(context, configuration, speedUnit) {
+        persistentMapOf(
+            104.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(128, 128, 128),
+            77.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(205, 202, 112),
+            51.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(219, 212, 135),
+            46.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(231, 215, 215),
+            36.0.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf12),
+            30.5.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf11),
+            26.4.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf10),
+            24.475.metersPerSecond.toDouble(speedUnit).toFloat() to Color(109, 97, 163),
+            22.55.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf9),
+            18.9.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf8),
+            17.175.metersPerSecond.toDouble(speedUnit).toFloat() to Color(129, 58, 78),
+            15.45.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf7),
+            13.85.metersPerSecond.toDouble(speedUnit).toFloat() to Color(159, 127, 58),
+            12.25.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf6),
+            9.3.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf5),
+            6.7.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf4),
+            4.4.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf3),
+            2.4.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf2),
+            1.0.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf1),
+            0.0.metersPerSecond.toDouble(speedUnit).toFloat() to
+                context.getColorResource(R.color.windStrength_bf0)
+        )
+    }
+    val colors = remember(windColors, gustSamples.isNotEmpty()) {
+        if (gustSamples.isEmpty()) {
+            persistentListOf(windColors)
+        } else {
+            val gustColors = windColors.mapValues { (_, color) -> color.copy(alpha = GUST_LINE_ALPHA) }.toImmutableMap()
+            persistentListOf(windColors, gustColors)
         }
     }
 
     BreezyLineChart(
         location = location,
-        modelProducer = modelProducer,
+        layerModel = layerModel,
         theDay = daily.date,
         maxY = maxY,
         topIconValues = remember(mappedValues) { mappedValues.keys.toImmutableList() },
         topIconTint = iconColor,
-        topIconProvider = remember(mappedValues, iconSizePx) {
+        topIconProvider = remember(mappedValues, context, configuration, iconSizePx) {
             { x: Long ->
-                mappedValues[x]?.let { wind ->
-                    wind.drawableArrow?.let { drawableArrow ->
+                mappedValues[x]?.drawableArrow?.let { drawableArrow ->
+                    arrows.getOrPut(drawableArrow) {
                         AppCompatResources.getDrawable(context, drawableArrow)?.let {
                             // Clear the vector's own baked-in `android:tint`
                             it.mutate()
@@ -386,81 +468,12 @@ private fun WindChart(
                 }
             }
         },
-        endAxisValueFormatter = { _, value, _ -> value.toSpeed(speedUnit).formatMeasure(context) },
-        colors = remember {
-            persistentListOf(
-                persistentMapOf(
-                    104.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(128, 128, 128),
-                    77.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(205, 202, 112),
-                    51.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(219, 212, 135),
-                    46.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(231, 215, 215),
-                    36.0.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf12),
-                    30.5.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf11),
-                    26.4.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf10),
-                    24.475.metersPerSecond.toDouble(speedUnit).toFloat() to Color(109, 97, 163),
-                    22.55.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf9),
-                    18.9.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf8),
-                    17.175.metersPerSecond.toDouble(speedUnit).toFloat() to Color(129, 58, 78),
-                    15.45.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf7),
-                    13.85.metersPerSecond.toDouble(speedUnit).toFloat() to Color(159, 127, 58),
-                    12.25.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf6),
-                    9.3.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf5),
-                    6.7.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf4),
-                    4.4.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf3),
-                    2.4.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf2),
-                    1.0.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf1),
-                    0.0.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf0)
-                ),
-                persistentMapOf(
-                    104.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(128, 128, 128, 160),
-                    77.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(205, 202, 112, 160),
-                    51.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(219, 212, 135, 160),
-                    46.0.metersPerSecond.toDouble(speedUnit).toFloat() to Color(231, 215, 215, 160),
-                    36.0.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf12).copy(alpha = 160f.div(255f)),
-                    30.5.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf11).copy(alpha = 160f.div(255f)),
-                    26.4.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf10).copy(alpha = 160f.div(255f)),
-                    24.475.metersPerSecond.toDouble(speedUnit).toFloat() to Color(109, 97, 163, 160),
-                    22.55.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf9).copy(alpha = 160f.div(255f)),
-                    18.9.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf8).copy(alpha = 160f.div(255f)),
-                    17.175.metersPerSecond.toDouble(speedUnit).toFloat() to Color(129, 58, 78, 160),
-                    15.45.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf7).copy(alpha = 160f.div(255f)),
-                    13.85.metersPerSecond.toDouble(speedUnit).toFloat() to Color(159, 127, 58, 160),
-                    12.25.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf6).copy(alpha = 160f.div(255f)),
-                    9.3.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf5).copy(alpha = 160f.div(255f)),
-                    6.7.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf4).copy(alpha = 160f.div(255f)),
-                    4.4.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf3).copy(alpha = 160f.div(255f)),
-                    2.4.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf2).copy(alpha = 160f.div(255f)),
-                    1.0.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf1).copy(alpha = 160f.div(255f)),
-                    0.0.metersPerSecond.toDouble(speedUnit).toFloat() to
-                        context.getColorResource(R.color.windStrength_bf0).copy(alpha = 160f.div(255f))
-                )
-            )
+        endAxisValueFormatter = { _, value, _ ->
+            "${value.toSpeed(speedUnit).formatValue(context)}\n$speedUnitLabel"
         },
+        endAxisLabelLineCount = 2,
+        colors = colors,
+        minY = 0.0,
         trendHorizontalLines = buildMap {
             if (maxY > 7.beaufort.toDouble(speedUnit)) {
                 put(7.beaufort.toDouble(speedUnit), 7.beaufort.getBeaufortScaleStrength(context)!!)
@@ -475,9 +488,8 @@ private fun WindChart(
     )
 }
 
-// TODO: Accessibility
 @Composable
-fun WindScale(
+private fun WindScale(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -512,11 +524,7 @@ fun WindScale(
                     modifier = Modifier.weight(1.5f)
                 )
                 Text(
-                    speedUnit.getDisplayName(
-                        context,
-                        context.currentLocale,
-                        useMeasureFormat = SettingsManager.getInstance(context).useMeasureFormat
-                    ),
+                    speedUnit.windDetailsLabel(context),
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.End,
                     modifier = Modifier.weight(1.5f)
@@ -578,3 +586,15 @@ fun WindScale(
         }
     }
 }
+
+private fun SpeedUnit.windDetailsLabel(context: Context): String = if (this == SpeedUnit.MILE_PER_HOUR) {
+    "mph"
+} else {
+    getDisplayName(
+        context,
+        context.currentLocale,
+        useMeasureFormat = SettingsManager.getInstance(context).useMeasureFormat
+    )
+}
+
+private const val GUST_LINE_ALPHA = 160f / 255f

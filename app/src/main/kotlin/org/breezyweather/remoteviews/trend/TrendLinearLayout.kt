@@ -58,10 +58,6 @@ class TrendLinearLayout @JvmOverloads constructor(
 
     @ColorInt
     private var mTextColor = 0
-    private var trendItemHeight = 0f
-    private var bottomMargin = 0f
-    private var trendMarginTop = 24f
-    private var trendMarginBottom = 36f
     private var chartLineSize = 1f
     private var textSize = 12f
     private var marginText = 2f
@@ -71,8 +67,6 @@ class TrendLinearLayout @JvmOverloads constructor(
         mPaint.setTypeface(getContext().getTypefaceFromTextAppearance(R.style.subtitle_text))
         mPaint.textSize = textSize
         setColor(true)
-        trendMarginTop = getContext().dpToPx(trendMarginTop.toInt().toFloat())
-        trendMarginBottom = getContext().dpToPx(trendMarginBottom.toInt().toFloat())
         textSize = getContext().dpToPx(textSize.toInt().toFloat())
         chartLineSize = getContext().dpToPx(chartLineSize.toInt().toFloat())
         marginText = getContext().dpToPx(marginText.toInt().toFloat())
@@ -89,16 +83,16 @@ class TrendLinearLayout @JvmOverloads constructor(
         mPaint.strokeWidth = chartLineSize
         mPaint.color = mLineColor
         canvas.drawLine(
-            0f,
+            paddingLeft.toFloat(),
             mHistoryTempYs[0],
-            measuredWidth.toFloat(),
+            (measuredWidth - paddingRight).toFloat(),
             mHistoryTempYs[0],
             mPaint
         )
         canvas.drawLine(
-            0f,
+            paddingLeft.toFloat(),
             mHistoryTempYs[1],
-            measuredWidth.toFloat(),
+            (measuredWidth - paddingRight).toFloat(),
             mHistoryTempYs[1],
             mPaint
         )
@@ -114,7 +108,7 @@ class TrendLinearLayout @JvmOverloads constructor(
                 valueWidth = UnitWidth.NARROW,
                 unitWidth = UnitWidth.NARROW
             ),
-            2 * marginText,
+            paddingLeft + 2 * marginText,
             mHistoryTempYs[0] - mPaint.fontMetrics.bottom - marginText,
             mPaint
         )
@@ -125,20 +119,20 @@ class TrendLinearLayout @JvmOverloads constructor(
                 valueWidth = UnitWidth.NARROW,
                 unitWidth = UnitWidth.NARROW
             ),
-            2 * marginText,
+            paddingLeft + 2 * marginText,
             mHistoryTempYs[1] - mPaint.fontMetrics.top + marginText,
             mPaint
         )
         mPaint.textAlign = Paint.Align.RIGHT
         canvas.drawText(
             context.getString(R.string.temperature_normal_short),
-            measuredWidth - 2 * marginText,
+            measuredWidth - paddingRight - 2 * marginText,
             mHistoryTempYs[0] - mPaint.fontMetrics.bottom - marginText,
             mPaint
         )
         canvas.drawText(
             context.getString(R.string.temperature_normal_short),
-            measuredWidth - 2 * marginText,
+            measuredWidth - paddingRight - 2 * marginText,
             mHistoryTempYs[1] - mPaint.fontMetrics.top + marginText,
             mPaint
         )
@@ -165,40 +159,25 @@ class TrendLinearLayout @JvmOverloads constructor(
         highestTemp: Float,
         lowestTemp: Float,
         unit: TemperatureUnit,
-        daily: Boolean,
     ) {
         mHistoryTemps = historyTemps
         mHighestTemp = highestTemp
         mLowestTemp = lowestTemp
         temperatureUnit = unit
-        if (daily) {
-            trendItemHeight = context.dpToPx(WidgetItemView.TREND_VIEW_HEIGHT_DIP_2X.toFloat())
-            bottomMargin = context.dpToPx(
-                (
-                    WidgetItemView.ICON_SIZE_DIP + WidgetItemView.ICON_MARGIN_DIP + WidgetItemView.MARGIN_VERTICAL_DIP
-                    ).toFloat()
-            )
-        } else {
-            trendItemHeight = context.dpToPx(WidgetItemView.TREND_VIEW_HEIGHT_DIP_1X.toFloat())
-            bottomMargin = context.dpToPx(WidgetItemView.MARGIN_VERTICAL_DIP.toFloat())
-        }
         invalidate()
     }
 
     private fun computeCoordinates() {
-        mHistoryTempYs = if (mHighestTemp != null && mLowestTemp != null) {
-            arrayOf(
-                computeSingleCoordinate(mHistoryTemps[0], mHighestTemp!!, mLowestTemp!!),
-                computeSingleCoordinate(mHistoryTemps[1], mHighestTemp!!, mLowestTemp!!)
-            )
+        val trend = (getChildAt(0) as? WidgetItemView)?.trendItemView
+        val highest = mHighestTemp
+        val lowest = mLowestTemp
+        mHistoryTempYs = if (trend != null && highest != null && lowest != null && highest > lowest) {
+            val top = trend.top + trend.marginTop
+            val bottom = trend.bottom - trend.marginBottom
+            mHistoryTemps.map { bottom - (bottom - top) * (it - lowest) / (highest - lowest) }.toTypedArray()
         } else {
             emptyArray()
         }
-    }
-
-    private fun computeSingleCoordinate(value: Float, max: Float, min: Float): Float {
-        val canvasHeight = trendItemHeight - trendMarginTop - trendMarginBottom
-        return (measuredHeight - bottomMargin - trendMarginBottom - canvasHeight * (value - min) / (max - min))
     }
 
     fun setKeyLineVisibility(visibility: Boolean) {

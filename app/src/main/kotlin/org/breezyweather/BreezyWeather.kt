@@ -180,17 +180,19 @@ class BreezyWeather : Application(), Configuration.Provider {
         get() = BuildConfig.FLAVOR != "freenet" &&
             BuildConfig.GITHUB_REPO.isNotEmpty() &&
             BuildConfig.GITHUB_ORG.isNotEmpty() &&
-            BuildConfig.GITHUB_RELEASE_PREFIX.isNotEmpty() &&
-            if (BuildConfig.GITHUB_ORG == "jsherminator18" && BuildConfig.GITHUB_REPO == "windloop-weather") {
-                BuildConfig.WINDLOOP_UPDATE_CHANNEL.isNotEmpty() && !BuildConfig.DEBUG
+            if (!BuildConfig.IS_BREEZY) {
+                BuildConfig.WINDLOOP_UPDATE_CHANNEL.isNotEmpty() && !BuildConfig.DEBUG &&
+                    (!BuildConfig.IS_WINDLOOP || isSignedByWindloop)
             } else {
-                (
-                    !BuildConfig.GITHUB_ORG.contains("breezy", ignoreCase = true) &&
-                        !BuildConfig.GITHUB_RELEASE_PREFIX.contains("breezy", ignoreCase = true) &&
-                        !BuildConfig.GITHUB_REPO.contains("breezy", ignoreCase = true)
-                    ) ||
-                    isSignedByBreezy ||
-                    debugMode
+                BuildConfig.GITHUB_RELEASE_PREFIX.isNotEmpty() && (
+                    (
+                        !BuildConfig.GITHUB_ORG.contains("breezy", ignoreCase = true) &&
+                            !BuildConfig.GITHUB_RELEASE_PREFIX.contains("breezy", ignoreCase = true) &&
+                            !BuildConfig.GITHUB_REPO.contains("breezy", ignoreCase = true)
+                        ) ||
+                        isSignedByBreezy ||
+                        debugMode
+                    )
             }
 
     /*
@@ -206,6 +208,12 @@ class BreezyWeather : Application(), Configuration.Provider {
             }
         }
 
+    private val isSignedByWindloop: Boolean by lazy {
+        AndroidSignatureFinder.getAndroidSignatures(packageName, packageManager).any {
+            it.replace(":", "").equals(BuildConfig.WINDLOOP_SIGNING_CERTIFICATE, ignoreCase = true)
+        }
+    }
+
     val isImpersonatingBreezyWeather: Boolean
         get() {
             return (
@@ -220,18 +228,26 @@ class BreezyWeather : Application(), Configuration.Provider {
      * Returns a User-Agent sources can use
      */
     val userAgent: String
-        get() {
-            return if (!getString(R.string.brand_name).contains("breezy", ignoreCase = true) ||
-                isSignedByBreezy ||
-                debugMode
-            ) {
-                "${getString(R.string.brand_name)}/${BuildConfig.VERSION_NAME} ${BuildConfig.REPORT_ISSUE}".trimEnd()
-            } else {
-                // Do not return anything if someone is trying to impersonate Breezy Weather
-                // or we would be made responsible for their app calls
-                ""
-            }
+        get() = userAgentWithContact(BuildConfig.REPORT_ISSUE)
+
+    val nwsUserAgent: String
+        get() = userAgentWithContact(
+            BuildConfig.NWS_CONTACT.takeIf { it.isNotEmpty() && isSignedByWindloop } ?: BuildConfig.REPORT_ISSUE
+        )
+
+    private fun userAgentWithContact(contact: String): String {
+        val brand = getString(R.string.brand_name)
+        val usesWindloopBrand = BuildConfig.IS_WINDLOOP || brand.equals("Windloop Weather", ignoreCase = true) ||
+            brand.equals("Windloop Weather Beta", ignoreCase = true)
+        if (usesWindloopBrand && !debugMode && !isSignedByWindloop) return ""
+        return if (!brand.contains("breezy", ignoreCase = true) || isSignedByBreezy || debugMode) {
+            "$brand/${BuildConfig.VERSION_NAME} $contact".trimEnd()
+        } else {
+            // Do not return anything if someone is trying to impersonate Breezy Weather
+            // or we would be made responsible for their app calls
+            ""
         }
+    }
 
     override val workManagerConfiguration
         get() = Configuration.Builder()

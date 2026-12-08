@@ -16,11 +16,8 @@
 
 package org.breezyweather.remoteviews.presenters
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.graphics.Color
-import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -28,36 +25,18 @@ import androidx.annotation.IdRes
 import androidx.annotation.IntRange
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
-import org.breezyweather.background.receiver.widget.WidgetMultiCityProvider
+import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
-import org.breezyweather.domain.weather.model.getTrendTemperature
 import org.breezyweather.remoteviews.Widgets
+import org.breezyweather.remoteviews.common.WidgetLayout
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
-import kotlin.math.roundToInt
+import org.breezyweather.unit.formatting.UnitWidth
 
 object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
-
-    fun updateWidgetView(
-        context: Context,
-        locationList: List<Location>,
-    ) {
-        val config = getWidgetConfig(context, context.getString(R.string.sp_widget_multi_city))
-        val views = getRemoteViews(
-            context,
-            locationList,
-            config.cardStyle,
-            config.cardAlpha,
-            config.textColor,
-            config.textSize
-        )
-        AppWidgetManager.getInstance(context).updateAppWidget(
-            ComponentName(context, WidgetMultiCityProvider::class.java),
-            views
-        )
-    }
 
     fun getRemoteViews(
         context: Context,
@@ -65,8 +44,10 @@ object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
         cardStyle: String?,
         cardAlpha: Int,
         textColor: String?,
-        textSize: Int,
+        size: WidgetSize?,
     ): RemoteViews {
+        val fit = WidgetLayout.MULTI_CITY.fit(size, context.resources.configuration.fontScale)
+        val textSize = fit.textSize
         val provider = ResourcesProviderFactory.newInstance
         val settings = SettingsManager.getInstance(context)
         val temperatureUnit = settings.getTemperatureUnit(context)
@@ -102,38 +83,29 @@ object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
             locationList.getOrNull(i)?.let { location ->
                 views.setViewVisibility(cityId[0], View.VISIBLE)
                 views.setTextViewText(cityId[1], location.getPlace(context))
-                if (location.isDaylight) {
-                    location.weather?.dailyForecastStartingToday?.getOrNull(i)?.day?.weatherCode?.let {
-                        views.setViewVisibility(cityId[2], View.VISIBLE)
-                        views.setImageViewUri(
-                            cityId[2],
-                            ResourceHelper.getWidgetNotificationIconUri(
-                                provider,
-                                it,
-                                true,
-                                minimalIcon,
-                                color.minimalIconColor
-                            )
+                val current = location.weather?.current
+                current?.weatherCode?.let {
+                    views.setViewVisibility(cityId[2], View.VISIBLE)
+                    views.setContentDescription(cityId[2], current.weatherText)
+                    views.setImageViewUri(
+                        cityId[2],
+                        ResourceHelper.getWidgetNotificationIconUri(
+                            provider,
+                            it,
+                            location.isDaylight,
+                            minimalIcon,
+                            color.minimalIconColor
                         )
-                    } ?: views.setViewVisibility(cityId[2], View.INVISIBLE)
-                } else {
-                    location.weather?.dailyForecastStartingToday?.getOrNull(i)?.night?.weatherCode?.let {
-                        views.setViewVisibility(cityId[2], View.VISIBLE)
-                        views.setImageViewUri(
-                            cityId[2],
-                            ResourceHelper.getWidgetNotificationIconUri(
-                                provider,
-                                it,
-                                false,
-                                minimalIcon,
-                                color.minimalIconColor
-                            )
-                        )
-                    } ?: views.setViewVisibility(cityId[2], View.INVISIBLE)
-                }
+                    )
+                } ?: views.setViewVisibility(cityId[2], View.GONE)
                 views.setTextViewText(
                     cityId[3],
-                    location.weather?.today?.getTrendTemperature(context, temperatureUnit)
+                    current?.temperature?.temperature?.formatMeasure(
+                        context,
+                        temperatureUnit,
+                        valueWidth = UnitWidth.NARROW,
+                        unitWidth = UnitWidth.NARROW
+                    ) ?: context.getString(R.string.widget_ellipsis)
                 )
                 setOnClickPendingIntent(context, views, location, cityId[0], i)
             } ?: views.setViewVisibility(cityId[0], View.GONE)
@@ -141,19 +113,19 @@ object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
 
         if (color.textColor != Color.TRANSPARENT) {
             views.apply {
-                setTextColor(R.id.widget_multi_city_horizontal_title_1, color.textColor)
-                setTextColor(R.id.widget_multi_city_horizontal_title_2, color.textColor)
-                setTextColor(R.id.widget_multi_city_horizontal_title_3, color.textColor)
-                setTextColor(R.id.widget_multi_city_horizontal_content_1, color.textColor)
-                setTextColor(R.id.widget_multi_city_horizontal_content_2, color.textColor)
-                setTextColor(R.id.widget_multi_city_horizontal_content_3, color.textColor)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_1, secondary = true)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_2, secondary = true)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_title_3, secondary = true)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_content_1)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_content_2)
+                color.applyTextColor(this, R.id.widget_multi_city_horizontal_content_3)
             }
         }
-        if (textSize != 100) {
-            val titleSize = context.resources.getDimensionPixelSize(R.dimen.widget_title_text_size).toFloat()
+        run {
+            val titleSize = context.resources.getDimensionPixelSize(R.dimen.widget_subtitle_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
-            val contentSize = context.resources.getDimensionPixelSize(R.dimen.widget_content_text_size).toFloat()
+            val contentSize = context.resources.getDimensionPixelSize(R.dimen.widget_large_title_text_size).toFloat()
                 .times(textSize)
                 .div(100f)
             views.apply {
@@ -175,28 +147,12 @@ object MultiCityWidgetIMP : AbstractRemoteViewsPresenter() {
                     TypedValue.COMPLEX_UNIT_PX,
                     contentSize
                 )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // Introduced in Android 9, but remotable view method only since Android 12
-                    setInt(R.id.widget_multi_city_horizontal_title_1, "setLineHeight", titleSize.roundToInt())
-                    setInt(R.id.widget_multi_city_horizontal_title_2, "setLineHeight", titleSize.roundToInt())
-                    setInt(R.id.widget_multi_city_horizontal_title_3, "setLineHeight", titleSize.roundToInt())
-                    setInt(R.id.widget_multi_city_horizontal_content_1, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_multi_city_horizontal_content_2, "setLineHeight", contentSize.roundToInt())
-                    setInt(R.id.widget_multi_city_horizontal_content_3, "setLineHeight", contentSize.roundToInt())
-                }
             }
         }
         if (color.showCard) {
-            views.setImageViewResource(R.id.widget_multi_city_horizontal_card, getCardBackgroundId(color))
-            views.setInt(R.id.widget_multi_city_horizontal_card, "setImageAlpha", (cardAlpha / 100.0 * 255).toInt())
+            color.applyCard(views, R.id.widget_multi_city_horizontal_card, cardAlpha)
         }
         return views
-    }
-
-    fun isInUse(context: Context): Boolean {
-        val widgetIds = AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, WidgetMultiCityProvider::class.java))
-        return widgetIds != null && widgetIds.isNotEmpty()
     }
 
     private fun setOnClickPendingIntent(

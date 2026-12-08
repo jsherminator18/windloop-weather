@@ -55,6 +55,8 @@ import org.breezyweather.common.extensions.is12Hour
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+private const val CURRENT_RADAR_MAX_AGE_MILLIS = 20 * 60_000L
+
 internal class RadarTimelineState(
     urls: List<RadarUrl>,
     nowMillis: Long = System.currentTimeMillis(),
@@ -67,6 +69,12 @@ internal class RadarTimelineState(
     val lastIndex get() = frames.lastIndex
     val frame get() = frames.getOrNull(index)
     val playbackFrames get() = frames
+    var displayedFrame by mutableStateOf<RadarUrl?>(null)
+        internal set
+    private var currentTime by mutableStateOf(nowMillis)
+    val isDisplayingCurrent get() = displayedFrame?.let {
+        it == frames.lastOrNull() && currentTime - it.time.time in 0L until CURRENT_RADAR_MAX_AGE_MILLIS
+    } == true
 
     var buffering by mutableStateOf(false)
         internal set
@@ -81,6 +89,7 @@ internal class RadarTimelineState(
     }
 
     fun updateFrames(urls: List<RadarUrl>, nowMillis: Long) {
+        currentTime = nowMillis
         val observations = urls
             .filter { !it.isNowcast && it.time.time <= nowMillis }
             .distinctBy { it.time }
@@ -137,9 +146,12 @@ internal fun rememberRadarTimeline(urls: List<RadarUrl>, vararg keys: Any?): Rad
             var now = System.currentTimeMillis()
             while (true) {
                 timeline.updateFrames(urls, now)
-                val next = urls.asSequence()
+                val nextFrameTime = urls.asSequence()
                     .filter { !it.isNowcast && it.time.time > now }
-                    .minOfOrNull { it.time.time } ?: break
+                    .minOfOrNull { it.time.time }
+                val currentExpiry = timeline.playbackFrames.lastOrNull()?.time?.time
+                    ?.plus(CURRENT_RADAR_MAX_AGE_MILLIS)?.takeIf { it > now }
+                val next = listOfNotNull(nextFrameTime, currentExpiry).minOrNull() ?: break
                 delay(next - now)
                 now = System.currentTimeMillis()
             }
@@ -156,10 +168,10 @@ internal fun RadarTimeline(
     showCurrentLabel: Boolean = true,
     reserveSpace: Boolean = false,
 ) {
-    val frame = timeline.frame
-    if (frame == null && !reserveSpace) return
+    val frame = timeline.displayedFrame
+    if (timeline.frame == null && !reserveSpace) return
     val context = LocalContext.current
-    val visibility = if (frame == null) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier
+    val visibility = if (timeline.frame == null) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier
     val maxLines = if (reserveSpace) 1 else Int.MAX_VALUE
     Row(
         modifier = modifier.fillMaxWidth().then(visibility),
@@ -189,7 +201,7 @@ internal fun RadarTimeline(
                 Text(
                     when {
                         timeline.buffering -> stringResource(R.string.radar_buffering)
-                        showCurrentLabel && timeline.index == timeline.lastIndex ->
+                        showCurrentLabel && timeline.isDisplayingCurrent ->
                             stringResource(R.string.map_current)
                         else -> frame?.label.orEmpty()
                     },

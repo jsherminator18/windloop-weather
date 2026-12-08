@@ -42,6 +42,7 @@ class TextRelativeClock @JvmOverloads constructor(
 ) : TextView(context, attrs, defStyleAttr, defStyleRes) {
     private var mShouldRunTicker = false
     private var mDate = Date()
+    private var refreshIncomplete = false
     private val mTicker: Runnable = object : Runnable {
         override fun run() {
             removeCallbacks(this)
@@ -73,8 +74,9 @@ class TextRelativeClock @JvmOverloads constructor(
         runTicker()
     }
 
-    fun setDate(date: Date) {
+    fun setDate(date: Date, refreshIncomplete: Boolean = false) {
         mDate = date
+        this.refreshIncomplete = refreshIncomplete
         onTimeChanged()
     }
 
@@ -103,10 +105,19 @@ class TextRelativeClock @JvmOverloads constructor(
      */
     private fun onTimeChanged() {
         val relativeTimeFormatted = mDate.getRelativeTime(context)
-        text = relativeTimeFormatted
-        contentDescription = context.getString(
+        val lastUpdatedDescription = context.getString(
             R.string.location_last_updated_x,
             relativeTimeFormatted.uncapitalize(context.currentLocale)
         )
+        text = if (refreshIncomplete) {
+            context.getString(R.string.main_weather_partial_refresh, relativeTimeFormatted)
+        } else {
+            relativeTimeFormatted
+        }
+        contentDescription = if (refreshIncomplete) {
+            context.getString(R.string.main_weather_partial_refresh, lastUpdatedDescription)
+        } else {
+            lastUpdatedDescription
+        }
     }
 }

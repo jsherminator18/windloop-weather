@@ -229,7 +229,6 @@
     <string name="dialog_time_picker_select_time">Vali aeg</string>
     <string name="dialog_permissions_location_background_content">Selleks, et lubada Androidile teadaoleva kõige värskema praeguse asukoha taustal toimuvat ilmateate värskendamist, peate seadistama asukoha kasutamise õiguse väärtuseks „Luba kogu aeg“. Kui te seda ei tee, värskendatakse ilmateadet esiplaanil viimaste hangitud koordinaatide alusel, mis võivad olla vananenud.</string>
     <string name="message_source_not_installed_error_content">Muutke selle asukoha ilmastikuallikaid või kustutage ja lisage see asukoht uuesti.</string>
-    <string name="widget_day">Päevane</string>
     <string name="widget_subtitle_data_wind">Tuul</string>
     <string name="widget_live_wallpaper_day_night_type">Aeg</string>
     <string name="settings_section_general">Üldine</string>
@@ -248,7 +247,6 @@
     <string name="common_weather_text_drizzle_moderate">Mõõdukas tibutamine</string>
     <string name="common_weather_text_drizzle_heavy">Tugev tibutamine</string>
     <string name="message_server_unavailable_content">See on tavaliselt ajutine viga. Kui viga püsib, teatage probleemist GitHubis.</string>
-    <string name="widget_week">Nädalane</string>
     <string name="widget_label_hide_header">Peida pealkiri</string>
     <string name="widget_label_align_end">Joonda paremale</string>
     <string name="widget_custom_subtitle_keyword_cw_description">Praegune ilm</string>
@@ -335,14 +333,8 @@
     <string name="action_share">Jaga</string>
     <string name="message_parsing_error_title">Ilmastikuteavet ei õnnestunud parsida</string>
     <string name="message_server_unavailable_title">Server pole kättesaadav</string>
-    <string name="widget_clock_day_details">Kell + Päevane (üksikasjad)</string>
     <string name="message_tap_again_to_exit">Vajuta uuesti, et väljuda</string>
-    <string name="widget_day_week">Päevane + Nädalane</string>
-    <string name="widget_clock_day_week">Kell + Päevane + Nädalane</string>
-    <string name="widget_text">Tekst</string>
-    <string name="widget_trend_daily">Päevane prognoos</string>
-    <string name="widget_material_you_forecast">Material You – Prognoos</string>
-    <string name="widget_material_you_current">Material You – Praegune</string>
+    <string name="widget_material_you_forecast">Prognoos</string>
     <string name="widget_label_hide_subtitle">Peida subtiiter</string>
     <string name="widget_label_text_size">Tekstisuurus</string>
     <string name="widget_custom_subtitle_keyword_cwd_description">Praegune tuul</string>
@@ -490,7 +482,6 @@
     <string name="message_server_timeout">Taotlus aegus</string>
     <string name="message_parsing_error_content">Veenduge, et olete uuendanud rakenduse uusima versiooni peale. Server võib olla ajutiselt kättesaamatu, sellisel juhul proovige hiljem uuesti. Kui probleem püsib, siis kopeerige krahhilogi veasilumis-seadistustest ja teatage probleemist GitHubis.</string>
     <string name="message_source_not_installed_error_title">Allikas pole enam saadaval</string>
-    <string name="widget_clock_day_horizontal">Kell + Päevane (Horisontaalne stiil)</string>
     <string name="widget_multi_city">Mitme linnaga</string>
     <string name="widget_label_hide_alternate_calendar">Peida alternatiivne kalender</string>
     <string name="widget_subtitle_data_custom">Kohandatud</string>

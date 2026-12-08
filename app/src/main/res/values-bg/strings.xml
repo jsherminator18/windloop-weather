@@ -127,14 +127,7 @@
     <string name="dialog_permissions_location_background_title">Достъп до местоположение във фонов режим</string>
     <string name="message_network_unavailable">Мрежата е недостъпна</string>
     <string name="message_tap_again_to_exit">Докоснете отново, за да излезете</string>
-    <string name="widget_day">Ежедневно</string>
-    <string name="widget_week">Ежеседмично</string>
-    <string name="widget_day_week">Ежедневно + Седмично</string>
-    <string name="widget_clock_day_details">Часовник + Ежедневно (Подробности)</string>
-    <string name="widget_clock_day_week">Часовник + Ежедневно + Ежеседмично</string>
-    <string name="widget_text">Текст</string>
     <string name="widget_trend_hourly">Почасова тенденция</string>
-    <string name="widget_material_you_current">Material You – Текущ</string>
     <string name="widget_refreshing">Опресняване</string>
     <string name="widget_label_show_widget_card">Цвят на фона</string>
     <string name="widget_label_show_widget_card_alpha">Прозрачност</string>
@@ -168,10 +161,8 @@
     <string name="location_search_no_results_advice">Уверете се, че заявката за търсене е написана правилно и не е твърде специфична. Можете също да опитате да използвате друг източник за търсене на местоположение, който може да даде различни резултати.</string>
     <string name="dialog_permissions_location_content">За да използвате тази функция, трябва да дадете на приложението разрешение за достъп до текущото ви местоположение. То ще бъде споделено само с избраните метеорологични източници. Ако сте променили решението си, можете да отмените процеса и да добавите фиксирано местоположение ръчно.</string>
     <string name="dialog_permissions_location_background_content">За да разрешите опресняването на времето във фонов режим за най-новото текущо местоположение, известно от Android, трябва да зададете разрешение за местоположение на „Разрешаване през цялото време“. Ако не го направите, времето ще се опреснява въз основа на най-новите извлечени координати на преден план, които може да са остарели.</string>
-    <string name="widget_clock_day_horizontal">Часовник + Ежедневно (хоризонтален стил)</string>
     <string name="widget_clock_day_vertical">Часовник + Ежедневно (вертикален стил)</string>
-    <string name="widget_material_you_forecast">Material You – Прогноза</string>
-    <string name="widget_trend_daily">Ежедневна тенденция</string>
+    <string name="widget_material_you_forecast">Прогноза</string>
     <string name="widget_multi_city">Мулти град</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">Преглед на стил</string>

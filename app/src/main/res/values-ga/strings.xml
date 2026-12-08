@@ -216,11 +216,7 @@
     <string name="message_parsing_error_title">Theip ar pharsáil sonraí aimsire</string>
     <string name="message_source_not_installed_error_content">Athraigh na foinsí aimsire don suíomh seo, nó scrios agus cuir an suíomh seo leis arís.</string>
     <string name="message_tap_again_to_exit">Tapáil arís chun scoir</string>
-    <string name="widget_day">Gach lá</string>
-    <string name="widget_week">Seachtainiúil</string>
-    <string name="widget_day_week">Gach Lá + Seachtainiúil</string>
     <string name="message_parsing_error_content">Déan cinnte go ndearna tú nuashonrú ar an leagan is déanaí den aip. B’fhéidir nach mbeidh an freastalaí ar fáil go sealadach, sa chás sin, bain triail eile as níos déanaí. Má leanann an fhadhb ar aghaidh, dumpáil loga tuairteála ó shocruithe dífhabhtaithe, agus tuairiscigh saincheist ar GitHub.</string>
-    <string name="widget_clock_day_horizontal">Clog + Laethúil (stíl chothrománach)</string>
     <string name="widget_trend_hourly">Treocht in aghaidh na huaire</string>
     <string name="widget_multi_city">Ilchathair</string>
     <string name="widget_refreshing">Athnuachan</string>
@@ -235,8 +231,7 @@
     <string name="widget_label_align_end">Ailínigh ar dheis</string>
     <string name="widget_subtitle_data_time">Athnuaigh an t-am</string>
     <string name="widget_subtitle_data_aqi">Cáilíocht an aeir</string>
-    <string name="widget_material_you_forecast">Ábhar Tú – Réamhaisnéis</string>
-    <string name="widget_material_you_current">Ábhar Tú – Reatha</string>
+    <string name="widget_material_you_forecast">Réamhaisnéis</string>
     <string name="widget_subtitle_data_wind">Gaoth</string>
     <string name="widget_subtitle_data_feels_like">Mothaíonn sé cosúil le teocht</string>
     <string name="widget_custom_subtitle_explanation">Is féidir leat aon rud a ionchur, ach tabhair aird ar fhad an téacs. Más mian leat sonraí aimsire a lua, bain úsáid as $ chun tagairt a dhéanamh don eochairfhocal comhfhreagrach.\n\nMar shampla, taispeánfar “Is í an aimsir reatha: $cw$.” mar “Is í an aimsir reatha: Spéir ghlan”.</string>
@@ -535,11 +530,7 @@
     <string name="action_edit">Cuir in eagar</string>
     <string name="dialog_permissions_location_background_title">Suíomh rochtana sa chúlra</string>
     <string name="message_source_not_installed_error_title">Níl an fhoinse ar fáil a thuilleadh</string>
-    <string name="widget_clock_day_details">Clog + Gach Lá (Sonraí)</string>
     <string name="widget_clock_day_vertical">Clog + Laethúil (stíl ingearach)</string>
-    <string name="widget_clock_day_week">Clog + Laethúil + Seachtainiúil</string>
-    <string name="widget_text">Téacs</string>
-    <string name="widget_trend_daily">Treocht laethúil</string>
     <string name="widget_label_text_size">Méid an téacs</string>
     <string name="widget_label_clock_font">Cló an chloig</string>
     <string name="widget_label_hide_alternate_calendar">Folaigh féilire malartach</string>

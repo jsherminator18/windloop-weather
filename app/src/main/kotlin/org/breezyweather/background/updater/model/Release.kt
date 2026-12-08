@@ -36,6 +36,11 @@ data class Release(
     private val assets: List<String>,
     val title: String? = null,
 ) {
+    internal val versionLabel: String
+        get() {
+            if (BuildConfig.WINDLOOP_UPDATE_CHANNEL.isEmpty()) return title ?: version
+            return title?.substringAfterLast(' ')?.takeIf { taggedVersionName.matches(it) } ?: title ?: version
+        }
 
     /**
      * Get download link of latest release from the assets.
@@ -59,4 +64,8 @@ data class Release(
      * Assets class containing download url.
      */
     data class Assets(val downloadLink: String)
+
+    private companion object {
+        val taggedVersionName = Regex("""[0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]*)?""")
+    }
 }

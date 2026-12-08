@@ -16,12 +16,14 @@
 
 package org.breezyweather.ui.theme.weatherView
 
+import android.content.Context
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.reference.WeatherCode
 import org.breezyweather.BreezyWeather
 import org.breezyweather.R
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.ui.theme.weatherView.WeatherView.WeatherKindRule
+import org.breezyweather.unit.ratio.Ratio
 
 object WeatherViewController {
 
@@ -44,6 +46,28 @@ object WeatherViewController {
 
     @WeatherKindRule
     fun getWeatherKind(location: Location?): Int = getWeatherKind(location?.weather?.current?.weatherCode)
+
+    @WeatherKindRule
+    fun getBackgroundKind(
+        context: Context,
+        weatherCode: WeatherCode?,
+        weatherText: String?,
+        cloudCover: Ratio?,
+        daytime: Boolean,
+    ): Int {
+        backgroundPreviewKind(context)?.let { return it }
+        if (daytime && (weatherCode == WeatherCode.CLEAR || weatherCode == WeatherCode.PARTLY_CLOUDY)) {
+            val label = weatherText?.trim()
+            val explicitlyMostlySunny = label.equals("Mostly sunny", ignoreCase = true) ||
+                label.equals("Mostly clear", ignoreCase = true) ||
+                label.equals(context.getString(R.string.common_weather_text_mostly_clear), ignoreCase = true)
+            val percent = cloudCover?.inPercent
+            if (explicitlyMostlySunny || (percent != null && percent >= 12.5 && percent < 37.5)) {
+                return WeatherView.WEATHER_KIND_MOSTLY_SUNNY
+            }
+        }
+        return getWeatherKind(weatherCode)
+    }
 
     fun isDaylight(location: Location?): Boolean = location?.isDaylight ?: true
 

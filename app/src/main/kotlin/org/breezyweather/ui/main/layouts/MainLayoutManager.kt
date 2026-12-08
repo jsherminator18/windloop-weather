@@ -69,7 +69,7 @@ class MainLayoutManager(
             return 0
         }
 
-        return getChildAt(0)?.let { firstVisibleChild ->
+        return findViewByPosition(findFirstVisibleItemPosition())?.let { firstVisibleChild ->
             (0 until getPosition(firstVisibleChild)).sumOf {
                 childHeightMap[it] ?: 0
             } - firstVisibleChild.y.toInt()

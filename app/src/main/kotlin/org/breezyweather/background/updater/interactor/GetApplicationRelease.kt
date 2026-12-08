@@ -20,6 +20,7 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.breezyweather.background.updater.data.ReleaseService
 import org.breezyweather.background.updater.model.Release
+import org.breezyweather.domain.settings.AvailableAppUpdate
 import org.breezyweather.domain.settings.SettingsManager
 import java.util.Date
 import javax.inject.Inject
@@ -41,37 +42,30 @@ class GetApplicationRelease @Inject constructor(
     ): Result {
         val now = Date().time
 
-        val lastChecked = SettingsManager.getInstance(context).appUpdateCheckLastTimestamp
+        val settings = SettingsManager.getInstance(context)
+        val lastChecked = settings.appUpdateCheckLastTimestamp
 
         // Limit checks to once every day at most
         if (!arguments.forceCheck && now < lastChecked + 1.days.inWholeMilliseconds) {
             return Result.NoNewUpdate
         }
 
-        if (arguments.windloopChannel.isNotEmpty()) {
-            val release = service.latestWindloop(
+        val release = if (arguments.windloopChannel.isNotEmpty()) {
+            service.latestTagged(
                 arguments.org,
                 arguments.repository,
                 arguments.windloopChannel,
                 arguments.versionCode
             )
-            SettingsManager.getInstance(context).appUpdateCheckLastTimestamp = now
-            return release?.let { Result.NewUpdate(it) } ?: Result.NoNewUpdate
+        } else {
+            service.latest(arguments.org, arguments.repository).takeIf {
+                isNewVersion(arguments.versionName, it.version)
+            }
         }
 
-        val release = service.latest(arguments.org, arguments.repository)
-
-        SettingsManager.getInstance(context).appUpdateCheckLastTimestamp = now
-
-        // Check if latest version is different from current version
-        val isNewVersion = isNewVersion(
-            arguments.versionName,
-            release.version
-        )
-        return when {
-            isNewVersion -> Result.NewUpdate(release)
-            else -> Result.NoNewUpdate
-        }
+        settings.availableAppUpdate = release?.let { AvailableAppUpdate(it.releaseLink, it.versionLabel) }
+        settings.appUpdateCheckLastTimestamp = now
+        return release?.let { Result.NewUpdate(it) } ?: Result.NoNewUpdate
     }
 
     private fun isNewVersion(

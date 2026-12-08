@@ -60,12 +60,7 @@
     <string name="action_settings">Ayarlar</string>
     <string name="action_about">Hakkında</string>
     <!-- widget -->
-    <string name="widget_day">Günlük</string>
-    <string name="widget_week">Haftalık</string>
-    <string name="widget_day_week">Günlük + Haftalık</string>
-    <string name="widget_clock_day_horizontal">Saat + Günlük (Yatay görünüm)</string>
     <string name="widget_clock_day_vertical">Saat + Günlük (Dikey görünüm)</string>
-    <string name="widget_clock_day_week">Saat + Günlük + Haftalık</string>
     <string name="widget_refreshing">Yenileniyor</string>
     <string name="widget_ellipsis">…</string>
     <!-- settings -->
@@ -261,7 +256,6 @@
     <string name="location_swipe_to_delete">Bu öğeyi silmek için sola kaydırabilirsiniz</string>
     <string name="action_help">Yardım</string>
     <string name="widget_subtitle_data_custom">Özel</string>
-    <string name="widget_text">Metin</string>
     <string name="pollen_mold">Küf</string>
     <string name="ephemeris_moon_phase_waning_gibbous">Küçülen şişkin ay</string>
     <string name="ephemeris_moon_phase_waning_crescent">Küçülen hilal</string>
@@ -338,7 +332,6 @@
     <string name="notification_channel_alerts">Alarmlar</string>
     <string name="common_weather_text_snow_showers">Sağanak kar</string>
     <string name="common_weather_text_drizzle_heavy">Şiddetli çiseleme</string>
-    <string name="widget_clock_day_details">Saat + Günlük (Detaylar)</string>
     <string name="settings_weather_sources_per_location_summary">Bu konum için kullanılan hava durumu kaynaklarını yapılandırın</string>
     <string name="notification_style_cities">Şehirler</string>
     <string name="common_weather_text_snow_showers_heavy">Şiddetli kar yağışı</string>
@@ -355,7 +348,6 @@
     <string name="weather_api_limit_reached_title">API sorgu limitine ulaşıldı</string>
     <string name="weather_api_unauthorized_title">API erişimi reddedildi</string>
     <string name="location_results_by">%s tarafından konum sonuçları</string>
-    <string name="widget_material_you_current">Material You – Anlık</string>
     <string name="widget_label_align_end">Sağa yasla</string>
     <string name="widget_custom_subtitle_explanation">İstediğinizi yazabilirsiniz ama metin uzunluğuna dikkat edin. Hava durumu verilerini almak için referans vermek istiyorsanız $ kullanın.
 \n
@@ -412,9 +404,8 @@
     <string name="common_weather_text_rain_snow_mixed_showers">Karla karışık sağanak yağış</string>
     <string name="common_weather_text_rain_showers_light">Hafif sağanak yağış</string>
     <string name="common_weather_text_rain_showers">Sağanak yağmur</string>
-    <string name="widget_trend_daily">Günlük değişim</string>
     <string name="widget_trend_hourly">Saatlik değişim</string>
-    <string name="widget_material_you_forecast">Material You – Tahminler</string>
+    <string name="widget_material_you_forecast">Tahminler</string>
     <string name="widget_custom_subtitle_keyword_enter_description">Yeni Satır</string>
     <string name="widget_custom_subtitle_keyword_dd_description">Günlük açıklama</string>
     <string name="settings_weather_sources">Hava durumu kaynakları</string>

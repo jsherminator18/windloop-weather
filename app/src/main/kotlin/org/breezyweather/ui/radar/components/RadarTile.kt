@@ -30,7 +30,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,20 +48,19 @@ import org.breezyweather.unit.ratio.Ratio.Companion.fraction
 @Composable
 internal fun RadarTile(
     radarUiState: RadarUiState,
+    selectedType: String?,
+    onSelectType: (String) -> Unit,
+    selectedPalette: String?,
+    onSelectPalette: (String) -> Unit,
     dialogSettingsOpenState: Boolean,
     closeSettings: () -> Unit,
     isLightTheme: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val radarInfo = radarUiState.wrapper?.info.orEmpty()
-    var preferredType by remember { mutableStateOf<String?>(null) }
-    val selectedType = preferredType?.takeIf { it in radarInfo } ?: radarInfo.keys.firstOrNull()
     val selectedInfo = radarInfo[selectedType]
     val timeline = rememberRadarTimeline(selectedInfo?.url.orEmpty(), radarUiState.location?.formattedId, selectedType)
     val colorSchemes = selectedInfo?.colorSchemes.orEmpty()
-    var selectedColorScheme by remember(selectedInfo) {
-        mutableStateOf(selectedInfo?.preferredRadarPalette())
-    }
     var opacity by remember { mutableFloatStateOf(0.8f) }
     val context = LocalContext.current
 
@@ -83,7 +81,7 @@ internal fun RadarTile(
                 radarInfo.forEach { (key, info) ->
                     toggleableItem(
                         checked = selectedType == key,
-                        onCheckedChange = { preferredType = key },
+                        onCheckedChange = { onSelectType(key) },
                         label = info.name
                     )
                 }
@@ -92,7 +90,7 @@ internal fun RadarTile(
         RadarMap(
             location = radarUiState.location,
             timeline = timeline,
-            palette = selectedColorScheme,
+            palette = selectedPalette,
             opacity = opacity,
             isLightTheme = isLightTheme,
             modifier = Modifier.fillMaxWidth().weight(1f)
@@ -113,7 +111,7 @@ internal fun RadarTile(
             },
             text = {
                 Column {
-                    if (colorSchemes.isNotEmpty() && selectedColorScheme != null) {
+                    if (colorSchemes.isNotEmpty() && selectedPalette != null) {
                         Column(
                             modifier = Modifier.padding(dimensionResource(R.dimen.normal_margin))
                         ) {
@@ -122,15 +120,13 @@ internal fun RadarTile(
                                 summary = { _, value ->
                                     colorSchemes.firstOrNull { it.replacePath == value }?.name.orEmpty()
                                 },
-                                selectedKey = selectedColorScheme!!,
+                                selectedKey = selectedPalette,
                                 valueArray = colorSchemes.map { value -> value.replacePath }.toTypedArray(),
                                 nameArray = colorSchemes.map { value -> value.name }.toTypedArray(),
                                 withState = false,
                                 isFirst = true,
                                 isLast = true,
-                                onValueChanged = { newValue ->
-                                    selectedColorScheme = newValue
-                                }
+                                onValueChanged = onSelectPalette
                             )
                         }
                     }

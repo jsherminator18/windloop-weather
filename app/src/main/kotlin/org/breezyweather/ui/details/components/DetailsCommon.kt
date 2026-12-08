@@ -17,49 +17,62 @@
 package org.breezyweather.ui.details.components
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -69,13 +82,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Daily
+import breezyweather.domain.weather.model.Hourly
 import kotlinx.coroutines.launch
 import org.breezyweather.R
+import org.breezyweather.common.extensions.isMotionReduced
 import org.breezyweather.common.extensions.pxToDp
 import org.breezyweather.common.extensions.spToPx
+import org.breezyweather.common.extensions.toCalendarWithTimeZone
+import org.breezyweather.common.extensions.toTimezoneSpecificHour
+import org.breezyweather.common.options.appearance.DetailScreen
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
+import java.util.Calendar
 import kotlin.math.roundToInt
 
 @Composable
@@ -135,35 +157,26 @@ fun DetailsItem(
 }
 
 @Composable
-fun UnavailableChart(
-    size: Int,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
+internal fun DetailsUnavailable(title: String, supportingText: String? = null) {
+    val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = dimensionResource(R.dimen.small_margin))
+            .padding(vertical = dimensionResource(R.dimen.small_margin))
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth(0.5f)
-                .clearAndSetSemantics {} // Chart is not read by screen readers, so just ignore the info message
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_about),
-                contentDescription = null
-            )
-            Text(
-                text = if (size == 0) {
-                    stringResource(R.string.chart_no_hourly_data)
-                } else {
-                    stringResource(R.string.chart_not_enough_hourly_data)
-                },
-                style = MaterialTheme.typography.bodySmall
-            )
+        Icon(
+            painter = painterResource(R.drawable.ic_about),
+            contentDescription = null,
+            tint = secondaryColor,
+            modifier = Modifier.size(20.dp)
+        )
+        Column {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            if (supportingText != null) {
+                Text(supportingText, style = MaterialTheme.typography.bodyMedium, color = secondaryColor)
+            }
         }
     }
 }
@@ -174,6 +187,7 @@ fun DaytimeLabel(
 ) {
     TextFixedHeight(
         text = stringResource(R.string.daytime),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.labelMedium,
         modifier = modifier
     )
@@ -210,6 +224,7 @@ fun NighttimeLabelWithInfo(
         ) {
             Text(
                 text = stringResource(R.string.nighttime),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1
             )
@@ -233,7 +248,8 @@ fun DetailsSectionHeader(
         section = {
             Text(
                 text = sectionName,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .padding(
                         bottom = if (subtitle == null) dimensionResource(R.dimen.small_margin) else 0.dp
@@ -267,7 +283,8 @@ fun DetailsSectionHeader(
         section = {
             Text(
                 text = sectionName,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .padding(
                         bottom = if (subtitle == null) dimensionResource(R.dimen.small_margin) else 0.dp
@@ -307,13 +324,144 @@ internal fun DetailsSectionHeader(
 }
 
 @Composable
-fun DetailsSectionDivider(
+internal fun DetailsChartList(
     modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit,
 ) {
-    HorizontalDivider(
+    val spacing = dimensionResource(R.dimen.small_margin)
+    val scope = rememberCoroutineScope()
+    val limit = with(LocalDensity.current) { 24.dp.toPx() }
+    val effect = remember(scope, limit) { DetailsOverscrollEffect(scope, limit) }
+        .takeUnless { LocalContext.current.isMotionReduced }
+    LazyColumn(
         modifier = modifier
-            .padding(vertical = dimensionResource(R.dimen.normal_margin))
+            .fillMaxSize()
+            .clipToBounds()
+            .graphicsLayer { translationY = effect?.offset ?: 0f },
+        contentPadding = PaddingValues(
+            start = dimensionResource(R.dimen.normal_margin),
+            top = spacing,
+            end = dimensionResource(R.dimen.normal_margin),
+            // Keep the last card scrollable above the floating chart button.
+            bottom = 72.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing),
+        overscrollEffect = effect
+    ) {
+        content()
+        item(key = "bottom_inset") {
+            Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        }
+    }
+}
+
+@Composable
+internal fun DetailsChartCard(
+    title: String? = null,
+    endPadding: Dp = dimensionResource(R.dimen.normal_margin),
+    content: @Composable () -> Unit,
+) {
+    val padding = dimensionResource(R.dimen.normal_margin)
+    Material3ExpressiveCardListItem(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = padding, top = padding, end = endPadding, bottom = padding),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
+        ) {
+            if (title != null) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+internal fun DetailsChart(sampleCount: Int, chart: @Composable () -> Unit) {
+    if (sampleCount >= DetailScreen.CHART_MIN_COUNT) {
+        chart()
+    } else {
+        DetailsUnavailable(
+            title = stringResource(R.string.forecast_hourly_chart_unavailable),
+            supportingText = stringResource(
+                if (sampleCount == 0) R.string.chart_no_hourly_data else R.string.chart_not_enough_hourly_data
+            )
+        )
+    }
+}
+
+internal fun forecastDaySamples(location: Location, daily: Daily, samples: List<Hourly>): List<Hourly> {
+    val start = daily.date.toTimezoneSpecificHour(location.timeZone, 0)
+    val end = start.toCalendarWithTimeZone(location.timeZone).apply {
+        add(Calendar.DAY_OF_MONTH, 1)
+    }.time.toTimezoneSpecificHour(location.timeZone, 0)
+    return samples.filter { it.date >= start && it.date < end }
+}
+
+@Composable
+internal fun DetailsReading(label: String, value: String, supportingText: String? = null) {
+    // Reserve the same space for the daily summary and every hourly reading.
+    val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
+    TextFixedHeight(
+        label,
+        style = MaterialTheme.typography.labelLarge,
+        color = secondaryColor,
+        overflow = TextOverflow.Ellipsis
     )
+    TextFixedHeight(value, style = MaterialTheme.typography.headlineMedium, overflow = TextOverflow.Ellipsis)
+    Text(
+        supportingText.orEmpty(),
+        style = MaterialTheme.typography.bodyMedium,
+        color = secondaryColor,
+        minLines = 2,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+internal fun DetailsMoreButton(
+    expanded: Boolean,
+    @StringRes label: Int = R.string.forecast_more_details,
+    onClick: () -> Unit,
+) {
+    val state = stringResource(if (expanded) R.string.label_expanded else R.string.label_collapsed)
+    TextButton(onClick = onClick, modifier = Modifier.semantics { stateDescription = state }) {
+        Text(stringResource(label))
+        Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
+    }
+}
+
+@Composable
+internal fun DetailsChartLegend(vararg entries: Pair<String, Color>) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.normal_margin)),
+        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
+    ) {
+        entries.forEach { (label, color) ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(16.dp)
+                        .height(3.dp)
+                        .background(color, MaterialTheme.shapes.extraSmall)
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -441,18 +589,4 @@ fun TextFixedHeight(
         onTextLayout,
         style
     )
-}
-
-/**
- * Add an inset of top + bottom padding + fab menu size
- * Currently top + bottom padding is applied twice due to an upstream bug, but we only apply the top padding once on
- *  our side (hence the * 3 multiplier)
- */
-fun LazyListScope.bottomDetailsInset(modifier: Modifier = Modifier) {
-    item(key = "bottom_inset") {
-        Column(modifier = modifier) {
-            Spacer(modifier = Modifier.height(16.dp * 3 + 56.dp))
-            Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-        }
-    }
 }

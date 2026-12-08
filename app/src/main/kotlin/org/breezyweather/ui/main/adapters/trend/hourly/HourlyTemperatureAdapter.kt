@@ -30,6 +30,7 @@ import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.getCalendarMonth
 import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.options.appearance.DetailScreen
+import org.breezyweather.domain.weather.model.WindTrendLabel
 import org.breezyweather.domain.weather.model.getContentDescription
 import org.breezyweather.domain.weather.model.getTrendLabel
 import org.breezyweather.ui.common.widgets.trend.TrendRecyclerView
@@ -63,11 +64,13 @@ class HourlyTemperatureAdapter(
     } else {
         emptyList()
     }
+    private val hasPrecipitationOverlay = precipitationChances.any { it != null }
     private var mHighestTemperature: Float? = null
     private var mLowestTemperature: Float? = null
 
     inner class ViewHolder(itemView: View) : AbsHourlyTrendAdapter.ViewHolder(itemView) {
-        private val mPolylineAndHistogramView = PolylineAndHistogramView(itemView.context)
+        private val mPolylineAndHistogramView =
+            PolylineAndHistogramView(itemView.context, hasPrecipitationOverlay = hasPrecipitationOverlay)
 
         init {
             hourlyItem.chartItemView = mPolylineAndHistogramView
@@ -86,7 +89,7 @@ class HourlyTemperatureAdapter(
                     .append(hourly.weatherText)
             }
             val windLabel = windLabels[position]
-            hourlyItem.setWindLabel(if (hasWindLabels) windLabel.orEmpty() else null)
+            hourlyItem.setWindLabel(if (hasWindLabels) (windLabel ?: WindTrendLabel.Empty) else null)
             hourly.wind?.takeIf { windLabel != null }?.let {
                 talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
                     .append(activity.getString(R.string.wind))
@@ -150,7 +153,7 @@ class HourlyTemperatureAdapter(
             mPolylineAndHistogramView.setTextColors(
                 activity.getThemeColor(R.attr.colorTitleText),
                 activity.getThemeColor(R.attr.colorBodyText),
-                activity.getThemeColor(R.attr.colorPrecipitationProbability)
+                ThemeManager.getRainChartColor(itemView.context)
             )
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 0.2f else 0.5f)
             hourlyItem.contentDescription = talkBackBuilder.toString()

@@ -195,19 +195,10 @@
     <string name="action_preview">Pratinjau</string>
     <string name="action_about">Tentang</string>
     <!-- widget -->
-    <string name="widget_day">Harian</string>
-    <string name="widget_week">Mingguan</string>
-    <string name="widget_day_week">Harian + Mingguan</string>
-    <string name="widget_clock_day_horizontal">Jam + Harian (Gaya horizontal)</string>
-    <string name="widget_clock_day_details">Jam + Harian (Detail)</string>
     <string name="widget_clock_day_vertical">Jam + Harian (Gaya vertikal)</string>
-    <string name="widget_clock_day_week">Jam + Harian + Mingguan</string>
-    <string name="widget_text">Teks</string>
-    <string name="widget_trend_daily">Tren harian</string>
     <string name="widget_trend_hourly">Tren per jam</string>
     <string name="widget_multi_city">Multi-kota</string>
-    <string name="widget_material_you_forecast">Material You – Prakiraan</string>
-    <string name="widget_material_you_current">Material You – Saat ini</string>
+    <string name="widget_material_you_forecast">Prakiraan</string>
     <string name="widget_refreshing">Menunggu</string>
     <string name="widget_ellipsis">…</string>
     <!-- settings -->

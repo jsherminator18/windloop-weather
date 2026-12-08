@@ -15,7 +15,7 @@
         style="@style/widget_large_title_text"
         android:layout_centerInParent="true"
         android:layout_width="match_parent"
-        android:layout_margin="12dp"
+        android:layout_marginHorizontal="6dp"
         android:includeFontPadding="false"
         android:text="@string/widget_ellipsis"
         android:textColor="?android:attr/textColorPrimary"

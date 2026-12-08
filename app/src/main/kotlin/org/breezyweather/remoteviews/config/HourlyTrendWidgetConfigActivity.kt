@@ -18,71 +18,59 @@ package org.breezyweather.remoteviews.config
 
 import android.view.View
 import android.widget.RemoteViews
-import breezyweather.data.location.LocationRepository
-import breezyweather.data.weather.WeatherRepository
-import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.R
+import org.breezyweather.remoteviews.common.WidgetAppearance
+import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.remoteviews.presenters.HourlyTrendWidgetIMP
-import javax.inject.Inject
 
 /**
  * Hourly trend widget config activity.
  */
 @AndroidEntryPoint
 class HourlyTrendWidgetConfigActivity : AbstractWidgetConfigActivity() {
-    var locationNow: Location? = null
-        private set
-
-    @Inject
-    lateinit var locationRepository: LocationRepository
-
-    @Inject
-    lateinit var weatherRepository: WeatherRepository
-
-    override suspend fun initLocations() {
-        val location = locationRepository.getFirstLocation(withParameters = false)
-        locationNow = location?.copy(
-            weather = weatherRepository.getWeatherByLocationId(
-                location.formattedId,
-                withDaily = true, // isDaylight
-                withHourly = true,
-                withMinutely = false,
-                withAlerts = false,
-                withNormals = true // Threshold lines
-            )
-        )
-    }
-
     override fun initData() {
         super.initData()
-        val cardStyles = resources.getStringArray(R.array.widget_card_styles)
-        val cardStyleValues = resources.getStringArray(R.array.widget_card_style_values)
         cardStyleValueNow = "auto"
-        this.cardStyles = arrayOf(cardStyles[1], cardStyles[2], cardStyles[3])
-        this.cardStyleValues = arrayOf(cardStyleValues[1], cardStyleValues[2], cardStyleValues[3])
     }
 
     override fun initView() {
         super.initView()
         mCardStyleContainer?.visibility = View.VISIBLE
         mCardAlphaContainer?.visibility = View.VISIBLE
+        mTextColorContainer?.visibility = View.VISIBLE
+        val labels = listOf(
+            getString(R.string.settings_main_hourly_trends_title),
+            getString(R.string.settings_main_daily_trends_title)
+        )
+        val row = findViewById<View>(R.id.widget_config_trend_mode)
+        row.visibility = View.VISIBLE
+        bindDropdown(row, getString(R.string.widget_trends), labels, if (dailyTrend) 1 else 0) { selection ->
+            val daily = selection == 1
+            if (dailyTrend != daily) {
+                dailyTrend = daily
+                updateHostView()
+            }
+        }
     }
 
-    override fun updateWidgetView() {
-        HourlyTrendWidgetIMP.updateWidgetView(this, locationNow)
-    }
+    override val defaultPreviewSize get() = WidgetSize(250f, 72f)
 
-    override val remoteViews: RemoteViews
-        get() {
-            return HourlyTrendWidgetIMP.getRemoteViews(
+    internal override fun previewRenderer(size: WidgetSize, appearance: WidgetAppearance): () -> RemoteViews {
+        val location = previewLocations.firstOrNull()
+        return {
+            HourlyTrendWidgetIMP.getRemoteViews(
                 this,
-                locationNow,
-                resources.displayMetrics.widthPixels,
-                this.cardStyleValueNow,
-                cardAlpha
+                location,
+                size.widthPx,
+                appearance.background,
+                appearance.opacity,
+                appearance.textColor,
+                height = size.heightPx,
+                daily = appearance.dailyTrend
             )
         }
+    }
 
     override val configStoreName: String
         get() {

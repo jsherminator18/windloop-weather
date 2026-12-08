@@ -18,21 +18,19 @@ package org.breezyweather.ui.details.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,9 +49,8 @@ import breezyweather.domain.weather.model.Hourly
 import breezyweather.domain.weather.model.PrecipitationDuration
 import breezyweather.domain.weather.model.PrecipitationProbability
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
-import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.data.ColumnCartesianLayerModel
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import com.patrykandpatrick.vico.compose.common.Fill
@@ -70,7 +67,6 @@ import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.roundUpToNearestMultiplier
 import org.breezyweather.common.extensions.toDate
-import org.breezyweather.common.options.appearance.DetailScreen
 import org.breezyweather.common.utils.UnitUtils
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.charts.compose.BreezyBarChart
@@ -91,6 +87,8 @@ fun DetailsPrecipitation(
     location: Location,
     hourlyList: ImmutableList<Hourly>,
     daily: Daily,
+    showChance: Boolean,
+    onShowChanceChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val mappedQuantityValues = remember(hourlyList) {
@@ -101,10 +99,10 @@ fun DetailsPrecipitation(
             }
         }.toImmutableMap()
     }
-    var activeQuantityItem: Pair<Date, Precipitation>? by remember {
+    var activeQuantityItem: Pair<Date, Precipitation>? by remember(mappedQuantityValues, showChance) {
         mutableStateOf(null)
     }
-    val quantityMarkerVisibilityListener = remember {
+    val quantityMarkerVisibilityListener = remember(mappedQuantityValues, showChance) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeQuantityItem = targets.firstOrNull()?.let { target ->
@@ -132,8 +130,10 @@ fun DetailsPrecipitation(
             }
         }.toImmutableMap()
     }
-    var activeProbabilityItem: Pair<Date, Ratio>? by remember { mutableStateOf(null) }
-    val probabilityMarkerVisibilityListener = remember {
+    var activeProbabilityItem: Pair<Date, Ratio>? by remember(mappedProbabilityValues, showChance) {
+        mutableStateOf(null)
+    }
+    val probabilityMarkerVisibilityListener = remember(mappedProbabilityValues, showChance) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 activeProbabilityItem = targets.firstOrNull()?.let { target ->
@@ -153,103 +153,94 @@ fun DetailsPrecipitation(
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = dimensionResource(R.dimen.normal_margin),
-            vertical = dimensionResource(R.dimen.small_margin)
-        )
-    ) {
+    val dayAmount = daily.day?.precipitation
+    val nightAmount = daily.night?.precipitation
+    val dayChance = daily.day?.precipitationProbability
+    val nightChance = daily.night?.precipitationProbability
+    val hasAmount = dayAmount?.total != null || nightAmount?.total != null || mappedQuantityValues.isNotEmpty()
+    val hasChance = dayChance?.total != null || nightChance?.total != null || mappedProbabilityValues.isNotEmpty()
+    val dayDuration = daily.day?.precipitationDuration
+    val nightDuration = daily.night?.precipitationDuration
+    val hasDuration = (dayDuration?.total?.inWholeMinutes ?: 0) > 0 ||
+        (nightDuration?.total?.inWholeMinutes ?: 0) > 0
+    val hasAmountBreakdown = listOfNotNull(dayAmount, nightAmount).any {
+        listOfNotNull(it.rain, it.snow, it.ice, it.thunderstorm).any { amount -> amount.value > 0 }
+    }
+    val hasChanceBreakdown = listOfNotNull(dayChance, nightChance).any {
+        listOfNotNull(it.rain, it.snow, it.ice, it.thunderstorm).any { chance -> chance.value > 0 }
+    }
+    var showMore by rememberSaveable(daily.date.time) { mutableStateOf(false) }
+    val chanceSelected = hasChance && (showChance || !hasAmount)
+    val hasBreakdown = if (chanceSelected) hasChanceBreakdown else hasAmountBreakdown
+
+    DetailsChartList(modifier) {
         item {
-            PrecipitationHeader(location, daily, activeQuantityItem)
-        }
-        item {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-        }
-        if (mappedQuantityValues.size >= DetailScreen.CHART_MIN_COUNT) {
-            item {
-                PrecipitationChart(location, mappedQuantityValues, daily, quantityMarkerVisibilityListener)
-            }
-        } else {
-            item {
-                UnavailableChart(mappedQuantityValues.size)
-            }
-        }
-        item {
-            PrecipitationDetails(daily.day?.precipitation, daily.night?.precipitation)
-        }
-        if (daily.day?.precipitationProbability != null ||
-            daily.night?.precipitationProbability != null ||
-            mappedProbabilityValues.isNotEmpty()
-        ) {
-            item {
-                DetailsSectionDivider()
-            }
-            item {
-                Text(
-                    text = stringResource(R.string.precipitation_probability),
-                    style = MaterialTheme.typography.headlineSmall
-                )
-            }
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.small_margin)))
-            }
-            item {
-                PrecipitationProbabilityHeader(location, daily, activeProbabilityItem)
-            }
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.normal_margin)))
-            }
-            if (mappedProbabilityValues.size >= DetailScreen.CHART_MIN_COUNT) {
-                item {
-                    PrecipitationProbabilityChart(
-                        location,
-                        mappedProbabilityValues,
-                        daily,
-                        probabilityMarkerVisibilityListener
-                    )
+            DetailsChartCard {
+                if (chanceSelected) {
+                    PrecipitationProbabilityHeader(location, daily, activeProbabilityItem)
+                } else if (hasAmount) {
+                    PrecipitationHeader(location, daily, activeQuantityItem)
                 }
-            } else {
-                item {
-                    UnavailableChart(mappedProbabilityValues.size)
+                if (hasAmount && hasChance) {
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = chanceSelected,
+                            onClick = { onShowChanceChange(true) },
+                            shape = SegmentedButtonDefaults.itemShape(0, 2),
+                            label = { Text(stringResource(R.string.forecast_precipitation_chance)) }
+                        )
+                        SegmentedButton(
+                            selected = !chanceSelected,
+                            onClick = { onShowChanceChange(false) },
+                            shape = SegmentedButtonDefaults.itemShape(1, 2),
+                            label = { Text(stringResource(R.string.forecast_precipitation_amount)) }
+                        )
+                    }
+                }
+                if (chanceSelected) {
+                    DetailsChart(mappedProbabilityValues.size) {
+                        PrecipitationProbabilityChart(
+                            location,
+                            mappedProbabilityValues,
+                            daily,
+                            probabilityMarkerVisibilityListener
+                        )
+                    }
+                } else {
+                    DetailsChart(mappedQuantityValues.size) {
+                        PrecipitationChart(location, mappedQuantityValues, daily, quantityMarkerVisibilityListener)
+                    }
                 }
             }
-            // TODO: Short explanation
+        }
+        if (hasBreakdown || hasDuration) {
             item {
-                PrecipitationProbabilityDetails(
-                    daily.day?.precipitationProbability,
-                    daily.night?.precipitationProbability
-                )
+                DetailsMoreButton(showMore) { showMore = !showMore }
+            }
+            if (showMore && hasBreakdown) {
+                item {
+                    DetailsChartCard {
+                        if (chanceSelected) {
+                            PrecipitationProbabilityDetails(dayChance, nightChance)
+                        } else {
+                            PrecipitationDetails(dayAmount, nightAmount)
+                        }
+                    }
+                }
+            }
+            if (showMore && hasDuration) {
+                item {
+                    DetailsChartCard(title = stringResource(R.string.precipitation_duration)) {
+                        PrecipitationDurationSummary(dayDuration, nightDuration)
+                    }
+                }
             }
         }
-        if ((daily.day?.precipitationDuration?.total?.inWholeMinutes ?: 0) > 0 ||
-            (daily.night?.precipitationDuration?.total?.inWholeMinutes ?: 0) > 0
-        ) {
-            item {
-                DetailsSectionDivider()
-            }
-            item {
-                Text(
-                    text = stringResource(R.string.precipitation_duration),
-                    style = MaterialTheme.typography.headlineSmall
-                )
-            }
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.small_margin)))
-            }
-            item {
-                PrecipitationDurationSummary(
-                    daily.day?.precipitationDuration,
-                    daily.night?.precipitationDuration
-                )
-            }
-        }
-        bottomDetailsInset()
     }
 }
 
 @Composable
-fun PrecipitationHeader(
+private fun PrecipitationHeader(
     location: Location,
     daily: Daily,
     activeItem: Pair<Date, Precipitation>?,
@@ -315,12 +306,17 @@ private fun PrecipitationSummary(
                 .weight(1f)
                 .semantics { isTraversalGroup = true }
         ) {
-            daytimePrecipitation?.total?.let {
-                PrecipitationItem(
-                    header = { DaytimeLabel() },
-                    precipitation = it
-                )
-            }
+            val dayTotal = daytimePrecipitation?.total
+            PrecipitationItem(
+                header = {
+                    if (dayTotal != null) {
+                        DaytimeLabel()
+                    } else {
+                        TextFixedHeight("", style = MaterialTheme.typography.labelMedium)
+                    }
+                },
+                precipitation = dayTotal
+            )
         }
         Column(
             modifier = Modifier
@@ -356,22 +352,18 @@ internal fun PrecipitationChart(
         ).millimeters.toDouble(precipitationUnit).roundUpToNearestMultiplier(step)
     }
 
-    val modelProducer = remember { CartesianChartModelProducer() }
-
-    LaunchedEffect(mappedValues) {
-        modelProducer.runTransaction {
-            columnModel {
-                series(
-                    x = mappedValues.keys,
-                    y = mappedValues.values.map { it.toDouble(precipitationUnit) }
-                )
-            }
+    val layerModel = remember(mappedValues, precipitationUnit) {
+        ColumnCartesianLayerModel.build {
+            series(
+                x = mappedValues.keys,
+                y = mappedValues.values.map { it.toDouble(precipitationUnit) }
+            )
         }
     }
 
     BreezyBarChart(
         location = location,
-        modelProducer = modelProducer,
+        layerModel = layerModel,
         theDay = daily.date,
         maxY = maxY,
         endAxisValueFormatter = { _, value, _ ->
@@ -506,7 +498,7 @@ fun DailyPrecipitationDetail(
 }
 
 @Composable
-fun PrecipitationProbabilityHeader(
+private fun PrecipitationProbabilityHeader(
     location: Location,
     daily: Daily,
     activeItem: Pair<Date, Ratio>?,
@@ -588,7 +580,7 @@ private fun PrecipitationProbabilitySummary(
 }
 
 @Composable
-internal fun PrecipitationProbabilityChart(
+private fun PrecipitationProbabilityChart(
     location: Location,
     mappedValues: ImmutableMap<Long, Ratio>,
     daily: Daily,
@@ -598,22 +590,18 @@ internal fun PrecipitationProbabilityChart(
 
     val maxY = 100.0
 
-    val modelProducer = remember { CartesianChartModelProducer() }
-
-    LaunchedEffect(mappedValues) {
-        modelProducer.runTransaction {
-            lineModel {
-                series(
-                    x = mappedValues.keys,
-                    y = mappedValues.values.map { it.inPercent }
-                )
-            }
+    val layerModel = remember(mappedValues) {
+        LineCartesianLayerModel.build {
+            series(
+                x = mappedValues.keys,
+                y = mappedValues.values.map { it.inPercent }
+            )
         }
     }
 
     BreezyLineChart(
         location = location,
-        modelProducer = modelProducer,
+        layerModel = layerModel,
         theDay = daily.date,
         maxY = maxY,
         endAxisValueFormatter = { _, value, _ -> value.percent.formatPercent(context) },
@@ -632,7 +620,7 @@ internal fun PrecipitationProbabilityChart(
 }
 
 @Composable
-internal fun PrecipitationProbabilityDetails(
+private fun PrecipitationProbabilityDetails(
     daytimePrecProb: PrecipitationProbability?,
     nighttimePrecProb: PrecipitationProbability?,
 ) {

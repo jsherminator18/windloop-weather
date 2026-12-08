@@ -112,18 +112,10 @@
     <string name="message_parsing_error_content">Проверете дали сте ја ажурирале на најновата верзија на апликацијата. Серверот можеби е привремено недостапен, во тој случај, обидете се повторно подоцна. Ако проблемот продолжи, ве молиме исфрлете го дневникот за падови од поставките за отстранување грешки и пријавете проблем на GitHub.</string>
     <string name="message_source_not_installed_error_title">Изворот повеќе не е достапен</string>
     <string name="message_tap_again_to_exit">Допрете повторно за да излезете</string>
-    <string name="widget_day">Дневно</string>
-    <string name="widget_week">Неделно</string>
-    <string name="widget_day_week">Дневно + Неделно</string>
-    <string name="widget_clock_day_horizontal">Часовник + Дневен (хоризонтален стил)</string>
-    <string name="widget_clock_day_details">Часовник + Дневен (Детали)</string>
     <string name="widget_clock_day_vertical">Часовник + Дневен (вертикален стил)</string>
-    <string name="widget_clock_day_week">Часовник + Дневен + Неделен</string>
-    <string name="widget_trend_daily">Дневен тренд</string>
     <string name="widget_trend_hourly">Тренд на час</string>
     <string name="widget_multi_city">Мулти Град</string>
-    <string name="widget_material_you_forecast">Материјал Вие – Прогноза</string>
-    <string name="widget_material_you_current">Материјал Вие – Актуелен</string>
+    <string name="widget_material_you_forecast">Прогноза</string>
     <string name="widget_refreshing">Освежувачки</string>
     <string name="widget_ellipsis">…</string>
     <string name="widget_label_view_style">Погледнете го стилот</string>
@@ -248,7 +240,6 @@
     <string name="dialog_permissions_location_title">Пристапете до информациите за локацијата</string>
     <string name="message_network_unavailable">Мрежата е недостапна</string>
     <string name="message_server_timeout">Времето на барањето истече</string>
-    <string name="widget_text">Текст</string>
     <string name="widget_label_align_end">Порамни крајот</string>
     <string name="widget_subtitle_data_wind">Ветер</string>
     <string name="widget_custom_subtitle_keyword_cw_description">Тековно време</string>

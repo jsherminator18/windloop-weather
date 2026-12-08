@@ -81,7 +81,7 @@ body:
     attributes:
       label: Other details
       placeholder: |
-        Additional details and attachments. If you have a refresh issue, please include here if you use current location (with the location service used) or manually added location, and export crash log from Settings > Debug.
+        Additional details and attachments. For refresh issues, say whether you use your current location or a saved location. If you use your current location, include the location service. To share a crash log, open Settings → About → Debug → Share crash logs.
 
   - type: checkboxes
     id: acknowledgements

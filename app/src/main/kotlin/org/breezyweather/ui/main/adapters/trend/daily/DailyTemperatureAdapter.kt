@@ -30,6 +30,7 @@ import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.getCalendarMonth
 import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.options.appearance.DetailScreen
+import org.breezyweather.domain.weather.model.WindTrendLabel
 import org.breezyweather.domain.weather.model.getContentDescription
 import org.breezyweather.domain.weather.model.getTrendLabel
 import org.breezyweather.ui.common.widgets.trend.TrendRecyclerView
@@ -68,11 +69,26 @@ class DailyTemperatureAdapter(
     } else {
         emptyList()
     }
+    private val precipitationTrends = if (showPrecipitationProbability) {
+        buildDailyPrecipitationTrends(
+            location.weather!!.dailyForecast,
+            location.weather!!.hourlyForecast,
+            precipitationChances,
+            location.timeZone
+        )
+    } else {
+        emptyList()
+    }
+    private val hasPrecipitationOverlay = precipitationTrends.any { it != null }
     private var mHighestTemperature: Float? = null
     private var mLowestTemperature: Float? = null
 
     inner class ViewHolder(itemView: View) : AbsDailyTrendAdapter.ViewHolder(itemView) {
-        private val mPolylineAndHistogramView = PolylineAndHistogramView(itemView.context, hasTopPolylineLabel = true)
+        private val mPolylineAndHistogramView = PolylineAndHistogramView(
+            itemView.context,
+            hasTopPolylineLabel = true,
+            hasPrecipitationOverlay = hasPrecipitationOverlay
+        )
 
         init {
             dailyItem.chartItemView = mPolylineAndHistogramView
@@ -86,8 +102,8 @@ class DailyTemperatureAdapter(
             val dayWindLabel = dayWindLabels[position]
             val nightWindLabel = nightWindLabels[position]
             dailyItem.setWindLabels(
-                if (hasDayWindLabels) dayWindLabel.orEmpty() else null,
-                if (hasNightWindLabels) nightWindLabel.orEmpty() else null
+                if (hasDayWindLabels) (dayWindLabel ?: WindTrendLabel.Empty) else null,
+                if (hasNightWindLabels) (nightWindLabel ?: WindTrendLabel.Empty) else null
             )
             daily.day?.let { day ->
                 talkBackBuilder.append(activity.getString(org.breezyweather.unit.R.string.locale_separator))
@@ -167,11 +183,7 @@ class DailyTemperatureAdapter(
                 p?.takeIf { it.value > 0 }?.formatPercent(activity, UnitWidth.NARROW),
                 100f,
                 0f,
-                precipitationTrend = p?.let {
-                    (position - 1..position + 1).map { index ->
-                        precipitationChances.getOrNull(index)?.inPercent?.toFloat()?.coerceIn(0f, 100f)
-                    }
-                }
+                detailedPrecipitationTrend = precipitationTrends.getOrNull(position)
             )
             val themeColors = ThemeManager
                 .getInstance(itemView.context)
@@ -195,7 +207,7 @@ class DailyTemperatureAdapter(
             mPolylineAndHistogramView.setTextColors(
                 activity.getThemeColor(R.attr.colorTitleText),
                 activity.getThemeColor(R.attr.colorBodyText),
-                activity.getThemeColor(R.attr.colorPrecipitationProbability)
+                ThemeManager.getRainChartColor(itemView.context)
             )
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 0.2f else 0.5f)
             dailyItem.setNightIconDrawable(

@@ -52,6 +52,7 @@ class MaterialWeatherThemeDelegate : WeatherThemeDelegate {
             } else {
                 MeteorShowerImplementor.themeColor
             }
+            WeatherView.WEATHER_KIND_MOSTLY_SUNNY -> SunImplementor.themeColor
             WeatherView.WEATHER_KIND_CLOUD -> CloudImplementor.getThemeColor(CloudImplementor.TYPE_CLOUD, daytime)
             WeatherView.WEATHER_KIND_CLOUDY -> CloudImplementor.getThemeColor(CloudImplementor.TYPE_CLOUDY, daytime)
             WeatherView.WEATHER_KIND_FOG -> CloudImplementor.getThemeColor(CloudImplementor.TYPE_FOG, daytime)

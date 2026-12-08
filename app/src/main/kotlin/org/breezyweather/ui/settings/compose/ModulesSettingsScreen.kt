@@ -17,6 +17,8 @@
 package org.breezyweather.ui.settings.compose
 
 import android.app.WallpaperManager
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -26,14 +28,23 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import breezyweather.domain.location.model.Location
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.launch
 import org.breezyweather.R
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.plus
@@ -41,30 +52,10 @@ import org.breezyweather.common.options.NotificationStyle
 import org.breezyweather.common.options.WidgetWeekIconMode
 import org.breezyweather.common.source.BroadcastSource
 import org.breezyweather.common.utils.helpers.SnackbarHelper
+import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.settings.SourceConfigStore
-import org.breezyweather.remoteviews.config.ClockDayDetailsWidgetConfigActivity
-import org.breezyweather.remoteviews.config.ClockDayHorizontalWidgetConfigActivity
-import org.breezyweather.remoteviews.config.ClockDayVerticalWidgetConfigActivity
-import org.breezyweather.remoteviews.config.ClockDayWeekWidgetConfigActivity
-import org.breezyweather.remoteviews.config.DailyTrendWidgetConfigActivity
-import org.breezyweather.remoteviews.config.DayWeekWidgetConfigActivity
-import org.breezyweather.remoteviews.config.DayWidgetConfigActivity
-import org.breezyweather.remoteviews.config.HourlyTrendWidgetConfigActivity
-import org.breezyweather.remoteviews.config.MultiCityWidgetConfigActivity
-import org.breezyweather.remoteviews.config.TextWidgetConfigActivity
-import org.breezyweather.remoteviews.config.WeekWidgetConfigActivity
-import org.breezyweather.remoteviews.presenters.ClockDayDetailsWidgetIMP
-import org.breezyweather.remoteviews.presenters.ClockDayHorizontalWidgetIMP
-import org.breezyweather.remoteviews.presenters.ClockDayVerticalWidgetIMP
-import org.breezyweather.remoteviews.presenters.ClockDayWeekWidgetIMP
-import org.breezyweather.remoteviews.presenters.DailyTrendWidgetIMP
-import org.breezyweather.remoteviews.presenters.DayWeekWidgetIMP
-import org.breezyweather.remoteviews.presenters.DayWidgetIMP
-import org.breezyweather.remoteviews.presenters.HourlyTrendWidgetIMP
-import org.breezyweather.remoteviews.presenters.MultiCityWidgetIMP
-import org.breezyweather.remoteviews.presenters.TextWidgetIMP
-import org.breezyweather.remoteviews.presenters.WeekWidgetIMP
+import org.breezyweather.remoteviews.common.WidgetLocations
 import org.breezyweather.remoteviews.presenters.notification.WidgetNotificationIMP
 import org.breezyweather.ui.common.composables.AnimatedVisibilitySlideVertically
 import org.breezyweather.ui.common.widgets.Material3Scaffold
@@ -97,9 +88,25 @@ fun ModulesSettingsScreen(
     updateNotificationIfNecessary: (Context) -> Unit,
     broadcastDataIfNecessary: (Context, String) -> Unit,
     broadcastSources: ImmutableList<BroadcastSource>,
+    widgetLocations: suspend () -> List<Location>,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = generateCollapsedScrollBehavior()
+
+    val scope = rememberCoroutineScope()
+    var widgetsInUse by remember { mutableStateOf<List<Pair<AppWidgetProviderInfo, Int>>>(emptyList()) }
+    var savedLocations by remember { mutableStateOf<Map<String, Location>>(emptyMap()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        scope.launch {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val manager = AppWidgetManager.getInstance(context)
+                widgetsInUse = manager.getInstalledProvidersForPackage(context.packageName, null)
+                    .flatMap { info -> manager.getAppWidgetIds(info.provider).map { info to it } }
+                savedLocations =
+                    if (widgetsInUse.isEmpty()) emptyMap() else widgetLocations().associateBy(Location::formattedId)
+            }
+        }
+    }
 
     Material3Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -185,58 +192,38 @@ fun ModulesSettingsScreen(
             smallSeparatorItem()
             sectionFooterItem(R.string.settings_modules_section_general)
 
-            val widgetsInUse = buildList {
-                if (DayWidgetIMP.isInUse(context)) {
-                    add(Pair(R.string.widget_day, DayWidgetConfigActivity::class.java))
-                }
-                if (WeekWidgetIMP.isInUse(context)) {
-                    add(Pair(R.string.widget_week, WeekWidgetConfigActivity::class.java))
-                }
-                if (DayWeekWidgetIMP.isInUse(context)) {
-                    add(Pair(R.string.widget_day_week, DayWeekWidgetConfigActivity::class.java))
-                }
-                if (ClockDayHorizontalWidgetIMP.isInUse(context)) {
-                    add(Pair(R.string.widget_clock_day_horizontal, ClockDayHorizontalWidgetConfigActivity::class.java))
-                }
-                if (ClockDayDetailsWidgetIMP.isInUse(context)) {
-                    add(Pair(R.string.widget_clock_day_details, ClockDayDetailsWidgetConfigActivity::class.java))
-                }
-                if (ClockDayVerticalWidgetIMP.isInUse(context)) {
-                    add(Pair(R.string.widget_clock_day_vertical, ClockDayVerticalWidgetConfigActivity::class.java))
-                }
-                if (ClockDayWeekWidgetIMP.isInUse(context)) {
-                    add(Pair(R.string.widget_clock_day_week, ClockDayWeekWidgetConfigActivity::class.java))
-                }
-                if (TextWidgetIMP.isInUse(context)) {
-                    add(Pair(R.string.widget_text, TextWidgetConfigActivity::class.java))
-                }
-                if (DailyTrendWidgetIMP.isInUse(context)) {
-                    add(Pair(R.string.widget_trend_daily, DailyTrendWidgetConfigActivity::class.java))
-                }
-                if (HourlyTrendWidgetIMP.isInUse(context)) {
-                    add(Pair(R.string.widget_trend_hourly, HourlyTrendWidgetConfigActivity::class.java))
-                }
-                if (MultiCityWidgetIMP.isInUse(context)) {
-                    add(Pair(R.string.widget_multi_city, MultiCityWidgetConfigActivity::class.java))
-                }
-            }
             if (widgetsInUse.isNotEmpty()) {
                 largeSeparatorItem()
                 sectionHeaderItem(R.string.settings_modules_section_widgets_in_use)
-                widgetsInUse.forEachIndexed { index, widget ->
-                    clickablePreferenceItem(widget.first) {
+                widgetsInUse.forEachIndexed { index, (info, widgetId) ->
+                    item(key = "widget:$widgetId") {
+                        val locationIds = WidgetLocations.read(context, info.provider, widgetId).orEmpty()
+                        val names = locationIds.map { id ->
+                            val location = savedLocations[id]
+                            when {
+                                location == null -> stringResource(R.string.widget_location_removed)
+                                location.isCurrentPosition -> stringResource(R.string.location_current)
+                                else -> location.getPlace(context)
+                            }
+                        }
                         PreferenceViewWithCard(
-                            title = stringResource(it),
-                            summary = stringResource(R.string.settings_modules_configure_widget_summary),
+                            title = info.loadLabel(context.packageManager),
+                            summary = names.joinToString(
+                                stringResource(org.breezyweather.unit.R.string.locale_separator)
+                            )
+                                .ifEmpty { stringResource(R.string.widget_choose_location) },
                             isFirst = index == 0,
                             isLast = index == widgetsInUse.lastIndex
                         ) {
-                            context.startActivity(Intent(context, widget.second))
+                            info.configure?.let {
+                                context.startActivity(
+                                    Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).setComponent(it)
+                                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                                )
+                            }
                         }
                     }
-                    if (index != widgetsInUse.lastIndex) {
-                        smallSeparatorItem()
-                    }
+                    if (index != widgetsInUse.lastIndex) smallSeparatorItem()
                 }
                 sectionFooterItem(R.string.settings_modules_section_widgets_in_use)
             }

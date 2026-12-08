@@ -5,10 +5,11 @@ set -euo pipefail
 : "${RELEASE_TAG:?Release tag is required}"
 : "${RELEASE_CHANNEL:?Release channel is required}"
 : "${RELEASE_ASSET:?Release APK is required}"
+: "${RELEASE_APP_LABEL:?The APK must supply its app label}"
 : "${RELEASE_VERSION:?The APK must supply a version name}"
 
 flags=()
-title="Windloop Weather $RELEASE_VERSION"
+title="$RELEASE_APP_LABEL $RELEASE_VERSION"
 
 releases=$(gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100")
 if [[ "$RELEASE_CHANNEL" == beta ]]; then
@@ -18,7 +19,6 @@ if [[ "$RELEASE_CHANNEL" == beta ]]; then
     fi
     version_code=${BASH_REMATCH[1]}
     flags=(--prerelease --latest=false)
-    title="Windloop Weather Beta $RELEASE_VERSION"
     beta_tags=$(jq -r '.[][] | select(.prerelease and (.draft | not)) | .tag_name' <<< "$releases")
     obsolete=()
     while IFS= read -r tag; do
