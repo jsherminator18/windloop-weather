@@ -44,12 +44,6 @@ Windloop builds on Breezy Weather with integrated weather radar, redesigned fore
 - [Weather updates and caching](docs/UPDATES.md)
 - [Contributing](CONTRIBUTING.md)
 
-## Feedback and issues
-
-Have a suggestion, found a bug, or encountered a problem with a weather source? Visit the [GitHub issue tracker](https://github.com/jsherminator18/windloop-weather/issues).
-
-For troubleshooting and information on reporting issues, see the [help guide](HELP.md).
-
 ## Credits and license
 
 Windloop Weather is based on [Breezy Weather](https://github.com/breezy-weather/breezy-weather) and builds on the work of its developers and contributors.
