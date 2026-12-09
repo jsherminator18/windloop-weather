@@ -26,13 +26,14 @@ Open the APK on your Android device to install it. Stable, Beta, and official Br
 Windloop builds on Breezy Weather with integrated weather radar, redesigned forecasts and widgets, and improvements to the everyday weather experience.
 
 - **Integrated weather radar.** Interactive, animated LibreWXR radar directly on the main weather screen, with historical precipitation playback, timeline scrubbing, short-term nowcasting where available, customizable radar colors, and a full-screen map. [Radar guide](docs/RADAR.md)
+- **Automatic weather refresh on app open.** Weather data can be automatically refreshed when opening the app if the last update was more than 15 minutes ago.
 - **Redesigned daily forecasts.** Explore individual days through a swipeable forecast experience that brings familiar weather cards, animated backgrounds, and detailed conditions to each day's forecast.
-- **Enhanced weather charts.** Redesigned interactive charts with horizontally scrollable hourly data, precipitation probability trends, wind direction indicators, improved readability, and reorganized weather details, including dedicated Sun and Moon cards.
-- **Expanded animated weather backgrounds.** New scenes for mostly sunny, overcast, fog, and haze conditions, with distinct visuals, natural movement, and tilt-responsive animations.
-- **Reimagined home screen widgets.** Five adaptive widget designs — Current Weather, Forecast, Trends, Clock + Daily, and Multi City — with responsive layouts, Material You and transparent backgrounds, independent location selection, and configurable hourly and daily forecasts. [Widget guide](HELP.md#widgets)
-- **Smarter weather source management.** Centralized provider preferences, automatic selection based on geographic coverage, travel-aware defaults, and individual location overrides. More detailed attribution shows where individual weather readings come from. [Weather sources](docs/SOURCES.md)
+- **Enhanced weather charts.** Redesigned interactive charts with scrollable hourly data, precipitation probability trends, wind direction indicators, improved readability, and reorganized weather details.
+- **Expanded animated weather backgrounds.** New scenes for mostly sunny, overcast, fog, and haze conditions.
+- **Reimagined home screen widgets.** Five adaptive widget designs — Current Weather, Forecast, Trends, Clock + Daily, and Multi City — with responsive layouts, Material You and transparent backgrounds, and independent location selection. [Widget guide](HELP.md#widgets)
+- **Smarter weather source management.** Global provider preferences with individual location overrides. [Weather sources](docs/SOURCES.md)
 - **Smoother everyday experience.** Improved scrolling, animations, navigation, chart performance, and radar loading, along with unobtrusive weather refreshes that keep existing forecasts visible while new data loads.
-- **Independent release channels and in-app updates.** Stable and Beta versions can be installed alongside each other and Breezy Weather, with configurable update checks, notifications, and installation options.
+- **In-app updates.** Updates can be installed without leaving the app, with configurable update checks, notifications, and silent installation options.
 
 ## Documentation
 
