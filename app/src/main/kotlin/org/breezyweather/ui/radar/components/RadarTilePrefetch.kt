@@ -47,11 +47,9 @@ import kotlin.math.roundToInt
 import kotlin.math.tan
 import kotlin.time.Instant
 
-internal const val PRIORITY_FRAME_COUNT = 3
-internal const val MAX_TRACKED_TILES_PER_FRAME = 96
 private const val MAX_PREFETCH_ZOOM = 12
 private const val MAX_PREFETCH_REQUESTS = 48
-private const val RADAR_TILE_CACHE_BYTES = 64L * 1024 * 1024
+private const val RADAR_TILE_CACHE_BYTES = 16L * 1024 * 1024
 
 // Route the live map and speculative requests through the same HTTP cache.
 internal class LibreWxrTileProvider private constructor(context: Context) : MapResourceProvider {
@@ -59,8 +57,8 @@ internal class LibreWxrTileProvider private constructor(context: Context) : MapR
         .cache(Cache(File(context.cacheDir, "librewxr-tiles"), RADAR_TILE_CACHE_BYTES))
         .build()
 
-    // Home previews share a runtime. Expanded maps use their own delivery tracking.
-    val runtime by lazy { createMapRuntime { resourceProvider = this@LibreWxrTileProvider } }
+    // Share the map runtime across tiles and the full-screen radar, like MapLibre's default runtime.
+    val runtime = createMapRuntime { resourceProvider = this@LibreWxrTileProvider }
 
     override fun accepts(request: MapResourceRequest): Boolean =
         request.kind == MapResourceKind.Tile && isLibreWxrRadarUrl(request.url)
@@ -68,13 +66,11 @@ internal class LibreWxrTileProvider private constructor(context: Context) : MapR
     override suspend fun load(request: MapResourceLoadRequest): MapResourceLoad =
         fetch(request.url, cacheOnly = request.loadingMethod == MapResourceLoadRequest.LoadingMethod.CacheOnly)
 
-    suspend fun cached(url: String): MapResourceLoad = fetch(url, cacheOnly = true)
-
     suspend fun prefetch(frameUrls: List<String>, tiles: List<RadarTileCoordinate>) {
         val radarFrames = frameUrls.filter(::isLibreWxrRadarUrl)
-        // Warm the current and next two frames before spending the budget on the rest of the loop.
-        val urls = radarFrames.chunked(PRIORITY_FRAME_COUNT).asSequence()
-            .flatMap { group -> tiles.asSequence().flatMap { tile -> group.asSequence().map(tile::resolve) } }
+        // Cover each nearby spot across the loop before fetching the next spot.
+        val urls = tiles.asSequence()
+            .flatMap { tile -> radarFrames.asSequence().map(tile::resolve) }
             .take(MAX_PREFETCH_REQUESTS)
         for (url in urls) {
             if (fetch(url) is MapResourceLoad.Failed) return
@@ -154,23 +150,6 @@ internal data class RadarTileCoordinate(val zoom: Int, val x: Int, val y: Int) {
         .replace("{y}", y.toString())
 }
 
-internal fun visibleRadarTiles(bounds: VisibleBounds, center: Position, mapZoom: Double): List<RadarTileCoordinate> {
-    val zoom = mapZoom.roundToInt() + 1
-    if (zoom !in 0..22) return emptyList()
-    val worldSize = 1 shl zoom
-    val west = tileX(unwrapLongitude(bounds.west, center.longitude), zoom)
-    val east = tileX(unwrapLongitude(bounds.east, center.longitude), zoom)
-    val north = tileY(bounds.north, zoom)
-    val south = tileY(bounds.south, zoom)
-    // For very wide views defer to the renderer's full-frame signal.
-    if (east < west || (east - west + 1L) * (south - north + 1L) > MAX_TRACKED_TILES_PER_FRAME) return emptyList()
-    return buildList {
-        for (x in west..east) {
-            for (y in north..south) add(RadarTileCoordinate(zoom, Math.floorMod(x, worldSize), y))
-        }
-    }
-}
-
 internal fun nearbyRadarTiles(bounds: VisibleBounds, center: Position, mapZoom: Double): List<RadarTileCoordinate> {
     // MapLibre rounds the covering zoom for 256-pixel raster tiles, one level above its 512-pixel camera scale.
     val zoom = mapZoom.roundToInt() + 1
@@ -207,8 +186,7 @@ internal fun nearbyRadarTiles(bounds: VisibleBounds, center: Position, mapZoom: 
     val closer = List(4) { index ->
         RadarTileCoordinate(zoom + 1, closerX + index % 2, closerY + index / 2)
     }
-    // Include the center at the next zoom even when a long loop would exhaust the budget on panning.
-    return closer + nearby
+    return nearby + closer
 }
 
 private fun unwrapLongitude(longitude: Double, around: Double): Double =
