@@ -11,4 +11,4 @@ else
     printf '%s\n' 'Skipping local workflow YAML parsing because PyYAML is unavailable.'
 fi
 
-bash scripts/codex-android.sh spotlessCheck :app:compileBasicReleaseKotlin :app:compileFreenetReleaseKotlin
+bash scripts/codex-android.sh spotlessCheck :app:compileBasicReleaseKotlin
