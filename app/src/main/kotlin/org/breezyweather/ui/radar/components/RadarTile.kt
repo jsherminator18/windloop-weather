@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import breezyweather.domain.radar.model.RadarInfo
 import org.breezyweather.R
 import org.breezyweather.common.extensions.formatPercent
+import org.breezyweather.sources.lorenz.LorenzAtlas
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.radar.RadarUiState
 import org.breezyweather.ui.settings.preference.composables.ListPreferenceViewWithCard
@@ -85,16 +86,32 @@ internal fun RadarTile(
     val timeline = rememberRadarTimeline(selectedInfo?.url.orEmpty(), radarUiState.location?.formattedId, selectedType)
 
     Column(modifier = modifier.fillMaxSize()) {
-        RadarMap(
-            mapCamera = mapCamera,
-            location = radarUiState.location,
-            timeline = timeline,
-            palette = selectedPalette,
-            opacity = opacity,
-            isLightTheme = isLightTheme,
-            modifier = Modifier.fillMaxWidth().weight(1f)
+        val mapModifier = Modifier.fillMaxWidth().weight(1f)
+        if (selectedType == LorenzAtlas.ID) {
+            DarkSkyMap(
+                mapCamera = mapCamera,
+                location = requireNotNull(radarUiState.location),
+                opacity = opacity,
+                isLightTheme = isLightTheme,
+                modifier = mapModifier
+            )
+        } else {
+            RadarMap(
+                mapCamera = mapCamera,
+                location = radarUiState.location,
+                timeline = timeline,
+                palette = selectedPalette,
+                opacity = opacity,
+                isLightTheme = isLightTheme,
+                modifier = mapModifier
+            )
+        }
+        RadarTimeline(
+            timeline,
+            radarUiState.location,
+            showCurrentLabel = selectedType == "radar",
+            reserveSpace = true
         )
-        RadarTimeline(timeline, radarUiState.location, showCurrentLabel = selectedType == "radar")
     }
 }
 

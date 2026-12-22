@@ -326,6 +326,13 @@ class SettingsManager private constructor(
         _radarPalette.value = palette
     }
 
+    fun mapLayerOpacity(layer: String, defaultOpacity: Float): Float =
+        config.getFloat("map_layer_opacity:$layer", defaultOpacity)
+
+    fun setMapLayerOpacity(layer: String, opacity: Float) {
+        config.edit().putFloat("map_layer_opacity:$layer", opacity).apply()
+    }
+
     // unit.
     var temperatureUnit: TemperatureUnit?
         set(value) {

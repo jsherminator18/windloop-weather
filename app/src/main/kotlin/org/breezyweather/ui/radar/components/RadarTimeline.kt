@@ -72,12 +72,9 @@ internal class RadarTimelineState(
     var displayedFrame by mutableStateOf<RadarUrl?>(null)
         internal set
     private var currentTime by mutableStateOf(nowMillis)
-    val isDisplayingCurrent get() = displayedFrame?.let {
+    val isCurrentFrame get() = (displayedFrame ?: frame)?.let {
         it == frames.lastOrNull() && currentTime - it.time.time in 0L until CURRENT_RADAR_MAX_AGE_MILLIS
     } == true
-
-    var buffering by mutableStateOf(false)
-        internal set
 
     var index by mutableIntStateOf(0)
         private set
@@ -215,12 +212,9 @@ internal fun RadarTimeline(
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    when {
-                        timeline.buffering -> stringResource(R.string.radar_buffering)
-                        showCurrentLabel && timeline.isDisplayingCurrent ->
-                            stringResource(R.string.map_current)
-                        else -> frame?.label.orEmpty()
-                    },
+                    stringResource(
+                        if (showCurrentLabel && timeline.isCurrentFrame) R.string.map_current else R.string.map_past
+                    ),
                     modifier = if (reserveSpace) Modifier.weight(1f) else Modifier,
                     maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis

@@ -70,7 +70,7 @@ internal fun DarkSkyMap(
                             maxZoom = 6
                             attributionHtml = "<a href='${LorenzAtlas.INFO_URL}'>David Lorenz</a>"
                         },
-                        opacity = const(atlasOpacity(opacity, isLightTheme))
+                        opacity = const(opacity)
                     )
                 }
                 if (location.isUsable) RadarLocationDot(center, isLightTheme)
@@ -97,16 +97,5 @@ internal fun DarkSkyMap(
                 }
             }
         }
-    }
-}
-
-// The atlas colours the whole map. At the shared 80% default, use a lighter touch
-// on the dark basemap to keep roads visible. Preserve both slider endpoints.
-private fun atlasOpacity(value: Float, isLightTheme: Boolean): Float {
-    val atDefault = if (isLightTheme) 0.4f else 0.3f
-    return if (value <= 0.8f) {
-        value * atDefault / 0.8f
-    } else {
-        1f - (1f - value) * (1f - atDefault) / 0.2f
     }
 }

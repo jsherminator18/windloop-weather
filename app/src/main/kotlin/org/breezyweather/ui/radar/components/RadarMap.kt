@@ -239,26 +239,20 @@ internal fun RadarMap(
         LaunchedEffect(timeline, timeline.playing, playbackUrls, palette, lifecycle) {
             if (timeline.playing) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                    try {
-                        fun ready(frame: RadarUrl) =
-                            !mapState.isCameraMoving && frame.withRadarPalette(palette) in loaded
+                    fun ready(frame: RadarUrl) =
+                        !mapState.isCameraMoving && frame.withRadarPalette(palette) in loaded
 
-                        while (timeline.playing) {
-                            if (!timeline.hasReadyPair(::ready)) {
-                                timeline.buffering = true
-                                withTimeoutOrNull(PLAYBACK_BUFFER_MILLIS) {
-                                    snapshotFlow { timeline.hasReadyPair(::ready) }.first { it }
-                                }
-                                timeline.recoverPair(::ready)
-                                if (!timeline.hasReadyPair(::ready)) continue
+                    while (timeline.playing) {
+                        if (!timeline.hasReadyPair(::ready)) {
+                            withTimeoutOrNull(PLAYBACK_BUFFER_MILLIS) {
+                                snapshotFlow { timeline.hasReadyPair(::ready) }.first { it }
                             }
-                            timeline.buffering = false
-                            delay(PLAYBACK_FRAME_MILLIS)
-                            // Recheck after the delay in case the camera moved.
-                            if (timeline.hasReadyPair(::ready)) timeline.advance(::ready)
+                            timeline.recoverPair(::ready)
+                            if (!timeline.hasReadyPair(::ready)) continue
                         }
-                    } finally {
-                        timeline.buffering = false
+                        delay(PLAYBACK_FRAME_MILLIS)
+                        // Recheck after the delay in case the camera moved.
+                        if (timeline.hasReadyPair(::ready)) timeline.advance(::ready)
                     }
                 }
             }

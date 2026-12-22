@@ -57,7 +57,6 @@ import org.breezyweather.sources.librewxr.LibreWxrService
 import org.breezyweather.sources.lorenz.LorenzAtlas
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.insets.BWCenterAlignedTopAppBar
-import org.breezyweather.ui.radar.components.DarkSkyMap
 import org.breezyweather.ui.radar.components.MapSettingsDialog
 import org.breezyweather.ui.radar.components.RadarMapTabs
 import org.breezyweather.ui.radar.components.RadarTile
@@ -71,7 +70,7 @@ import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
  * TODO:
  * - Add onboarding screen (tile selector, radar source selector)
  * - Add configuration for tiles (change URL)
- * - Save configuration (opacity (global), color scheme (source-specific), preferred type radar/sattelite (source-specific))
+ * - Save the color scheme and preferred map layer per source
  */
 @Composable
 internal fun RadarScreen(
@@ -82,7 +81,6 @@ internal fun RadarScreen(
     val radarUiState by radarViewModel.uiState.collectAsState()
 
     var settingsOpen by remember { mutableStateOf(false) }
-    var opacity by rememberSaveable { mutableFloatStateOf(0.8f) }
     var expanded by remember { mutableStateOf(false) }
 
     val activity = LocalActivity.current
@@ -109,6 +107,10 @@ internal fun RadarScreen(
     val selectedType = preferredType?.takeIf { it in tabs } ?: tabs.keys.firstOrNull()
     val showDarkSky = selectedType == LorenzAtlas.ID
     val hasMapSettings = showDarkSky || radarUiState.wrapper != null
+    var opacity by remember(settings, selectedType) {
+        val defaultOpacity = if (showDarkSky) 0.5f else 0.8f
+        mutableFloatStateOf(selectedType?.let { settings.mapLayerOpacity(it, defaultOpacity) } ?: defaultOpacity)
+    }
     val selectedInfo = radarInfo[selectedType]
     val savedPalette by settings.radarPalette.collectAsStateWithLifecycle()
     val selectedPalette = selectedInfo?.preferredRadarPalette(savedPalette)
@@ -126,13 +128,16 @@ internal fun RadarScreen(
     }
 
     BreezyWeatherTheme(!isLightTheme) {
-        if (settingsOpen && hasMapSettings) {
+        if (settingsOpen && hasMapSettings && selectedType != null) {
             MapSettingsDialog(
                 selectedInfo = selectedInfo,
                 selectedPalette = selectedPalette,
                 onSelectPalette = settings::setRadarPalette,
                 opacity = opacity,
-                onOpacityChange = { opacity = it },
+                onOpacityChange = {
+                    opacity = it
+                    settings.setMapLayerOpacity(selectedType, it)
+                },
                 closeSettings = { settingsOpen = false }
             )
         }
@@ -207,14 +212,7 @@ internal fun RadarScreen(
                 if (tabs.size > 1) {
                     RadarMapTabs(tabs, selectedType) { type -> preferredType = type }
                 }
-                if (showDarkSky) {
-                    DarkSkyMap(
-                        mapCamera = mapCamera,
-                        location = requireNotNull(radarUiState.location),
-                        opacity = opacity,
-                        isLightTheme = isLightTheme
-                    )
-                } else if (radarUiState.wrapper != null) {
+                if (hasMapSettings) {
                     RadarTile(
                         mapCamera = mapCamera,
                         radarUiState = radarUiState,
