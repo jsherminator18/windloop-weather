@@ -11,7 +11,7 @@ Windloop Weather is a personal Android fork of [Breezy Weather](https://github.c
 In Codex Cloud, use a checkout of the [`beta` branch](https://github.com/jsherminator18/windloop-weather/tree/beta). Run these commands from the checkout root.
 
 - `bash scripts/codex-android.sh --setup-only` provisions the pinned Java and Android SDK toolchain and checks Gradle availability. Dependencies and toolchain downloads require network access on a fresh environment.
-- `bash scripts/check-radar-preview.sh` checks formatting and shell script syntax, parses the workflow YAML when PyYAML is available, and compiles Kotlin for Standard and Freenet.
+- `bash scripts/check-android.sh` checks formatting and shell script syntax, parses the workflow YAML when PyYAML is available, and compiles Kotlin for Standard and Freenet.
 - `bash scripts/package-radar-preview.sh` builds and verifies a Standard APK at `app/build/outputs/apk/basic/release/weather-fork-beta.apk`. The local test signing key stays in the Android tool directory for subsequent builds.
 
 Enable the tracked pre-push hook in each clone with `git config --local core.hooksPath .githooks`. It checks a clean checkout of the beta commit being pushed. GitHub Actions packages and signs the beta and verifies that the APK includes the Radar tile labels and both toolbar layouts. The workflow checks live tile delivery separately because it depends on external services. [Beta workflow](https://github.com/jsherminator18/windloop-weather/actions/workflows/radar-preview.yml)
