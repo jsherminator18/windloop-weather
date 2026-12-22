@@ -39,6 +39,7 @@ import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.sources.lorenz.LorenzAtlas
 import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.RasterLayer
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.rememberMapState
@@ -49,6 +50,7 @@ import org.maplibre.spatialk.geojson.Position
 internal fun DarkSkyMap(
     mapCamera: WeatherMapCamera,
     location: Location,
+    opacity: Float,
     isLightTheme: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -60,15 +62,17 @@ internal fun DarkSkyMap(
                 baseStyle = radarBaseStyle(isLightTheme),
                 initialCameraPosition = mapCamera.initialPosition(center)
             ) {
-                RasterLayer(
-                    id = LorenzAtlas.id,
-                    source = rememberRasterTileSource(tiles = listOf(LorenzAtlas.TILES), tileSize = 1024) {
-                        // Lorenz's Leaflet map uses native zoom 8 with a URL zoom offset of -2.
-                        maxZoom = 6
-                        attributionHtml = "<a href='${LorenzAtlas.INFO_URL}'>David Lorenz</a>"
-                    },
-                    opacity = const(0.5f)
-                )
+                Anchor.Below(predicate = { it.type == "symbol" && it.sourceLayer == "place" }) {
+                    RasterLayer(
+                        id = LorenzAtlas.ID,
+                        source = rememberRasterTileSource(tiles = listOf(LorenzAtlas.TILES), tileSize = 1024) {
+                            // Lorenz's Leaflet map uses native zoom 8 with a URL zoom offset of -2.
+                            maxZoom = 6
+                            attributionHtml = "<a href='${LorenzAtlas.INFO_URL}'>David Lorenz</a>"
+                        },
+                        opacity = const(atlasOpacity(opacity, isLightTheme))
+                    )
+                }
                 if (location.isUsable) RadarLocationDot(center, isLightTheme)
             }
             LaunchedEffect(mapCamera, state) { mapCamera.track(state) }
@@ -93,5 +97,16 @@ internal fun DarkSkyMap(
                 }
             }
         }
+    }
+}
+
+// The atlas colours the whole map. At the shared 80% default, use a lighter touch
+// on the dark basemap to keep roads visible. Preserve both slider endpoints.
+private fun atlasOpacity(value: Float, isLightTheme: Boolean): Float {
+    val atDefault = if (isLightTheme) 0.4f else 0.3f
+    return if (value <= 0.8f) {
+        value * atDefault / 0.8f
+    } else {
+        1f - (1f - value) * (1f - atDefault) / 0.2f
     }
 }

@@ -50,7 +50,7 @@ class LibreWxrService @Inject constructor(
     @ApplicationContext context: Context,
     @Named("JsonClient") val client: Retrofit.Builder,
 ) : HttpSource(), RadarTileSource, ConfigurableSource {
-    override val id = "librewxr"
+    override val id = ID
     override val name = "LibreWXR"
     override val continent = SourceContinent.WORLDWIDE
     override val privacyPolicyUrl = "https://librewxr.net/terms"
@@ -191,6 +191,7 @@ class LibreWxrService @Inject constructor(
     }
 
     companion object {
+        const val ID = "librewxr"
         private const val METADATA_CACHE_MS = 120_000L
         private const val LIBREWXR_BASE_URL = "https://api.librewxr.net/"
     }

@@ -321,10 +321,10 @@ class FooterViewHolder(
                                 )
                             }
                             if (BuildConfig.FLAVOR != "freenet") {
-                                item(key = LorenzAtlas.id) {
+                                item(key = LorenzAtlas.ID) {
                                     ListItem(
                                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                        headlineContent = { Text(LorenzAtlas.name) },
+                                        headlineContent = { Text(LorenzAtlas.NAME) },
                                         supportingContent = {
                                             val credit = stringResource(R.string.dark_sky_atlas)
                                             Text(

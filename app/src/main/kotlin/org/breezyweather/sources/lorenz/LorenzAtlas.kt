@@ -16,12 +16,9 @@
 
 package org.breezyweather.sources.lorenz
 
-import org.breezyweather.common.source.NonFreeNetSource
-import org.breezyweather.common.source.RadarSource
-
-object LorenzAtlas : RadarSource, NonFreeNetSource {
-    override val id = "lorenz_atlas"
-    override val name = "Dark Sky"
+internal object LorenzAtlas {
+    const val ID = "lorenz_atlas"
+    const val NAME = "Dark Sky"
 
     const val INFO_URL = "https://djlorenz.github.io/astronomy/lp/"
     const val TILES = "https://djlorenz.github.io/astronomy/image_tiles/tiles2025/tile_{z}_{x}_{y}.png"

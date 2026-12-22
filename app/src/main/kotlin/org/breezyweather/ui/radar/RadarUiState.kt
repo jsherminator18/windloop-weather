@@ -23,7 +23,6 @@ import org.breezyweather.common.source.RadarSource
 data class RadarUiState(
     val location: Location? = null,
     val isLoading: Boolean = true,
-    val showDarkSky: Boolean = false,
     val wrapper: RadarWrapper? = null,
     val webViewUrl: String? = null,
     val allowedDomains: Array<String>? = null,
