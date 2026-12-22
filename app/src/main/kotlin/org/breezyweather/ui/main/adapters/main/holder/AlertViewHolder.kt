@@ -53,7 +53,7 @@ import breezyweather.domain.weather.model.Alert
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.utils.helpers.IntentHelper
-import org.breezyweather.domain.weather.model.getFormattedDates
+import org.breezyweather.domain.weather.model.getFormattedDateTime
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.compose.themeRipple
@@ -102,7 +102,7 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     ) {
         val activity = LocalActivity.current
         val context = LocalContext.current
-        val timing = alert.getFormattedDates(location, context, labelSingleEndpoint = true)
+        val timing = alert.getFormattedDateTime(location, context, labelSingleEndpoint = true)
         ListItem(
             modifier = modifier
                 .clickable(
@@ -125,7 +125,7 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                     style = MaterialTheme.typography.titleMedium
                 )
             },
-            supportingContent = timing.takeIf { it.isNotEmpty() }?.let {
+            supportingContent = timing?.let {
                 {
                     Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -174,18 +174,18 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                             style = MaterialTheme.typography.titleMedium
                         )
                     },
-                    supportingContent = currentAlert.startDate?.let {
+                    supportingContent = currentAlert.getFormattedDateTime(location, context)?.let { dateTime ->
                         {
                             Text(
-                                currentAlert.getFormattedDates(location, context),
+                                dateTime,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .clearAndSetSemantics {
-                                        contentDescription = currentAlert.getFormattedDates(
+                                        contentDescription = currentAlert.getFormattedDateTime(
                                             location,
                                             context,
                                             full = true
-                                        )
+                                        ) ?: dateTime
                                     }
                             )
                         }

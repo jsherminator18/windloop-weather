@@ -61,7 +61,7 @@ import org.breezyweather.R
 import org.breezyweather.common.actionmodecallback.BreezySelectionContainer
 import org.breezyweather.common.extensions.plus
 import org.breezyweather.common.extensions.setSystemBarStyle
-import org.breezyweather.domain.weather.model.getFormattedDates
+import org.breezyweather.domain.weather.model.getFormattedDateTime
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.generateCollapsedScrollBehavior
@@ -155,20 +155,19 @@ internal fun AlertScreen(
                                             style = MaterialTheme.typography.titleMedium
                                         )
                                     }
-                                    alert.getFormattedDates(alertUiState.location!!, context)
-                                        .takeUnless { dates -> dates.isEmpty() }
-                                        ?.let { dates ->
+                                    alert.getFormattedDateTime(alertUiState.location!!, context)
+                                        ?.let { dateTime ->
                                             Text(
-                                                text = dates,
+                                                text = dateTime,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 style = MaterialTheme.typography.labelMedium,
                                                 modifier = Modifier
                                                     .clearAndSetSemantics {
-                                                        contentDescription = alert.getFormattedDates(
+                                                        contentDescription = alert.getFormattedDateTime(
                                                             alertUiState.location!!,
                                                             context,
                                                             full = true
-                                                        )
+                                                        ) ?: dateTime
                                                     }
                                             )
                                         }

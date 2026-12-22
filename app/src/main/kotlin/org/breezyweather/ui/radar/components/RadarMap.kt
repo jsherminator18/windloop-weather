@@ -188,9 +188,10 @@ internal fun RadarMap(
                 when {
                     event is MapEvent.CameraMoveStarted -> {
                         tiles.coverage.reset()
-                        loaded = emptySet()
+                        // Keep buffered layers cycling while MapLibre fills the new viewport.
+                        if (!timeline.playing) loaded = emptySet()
                     }
-                    event == MapEvent.CameraMoved -> loaded = emptySet()
+                    event == MapEvent.CameraMoved && !timeline.playing -> loaded = emptySet()
                     mapState.isCameraMoving -> Unit
                     event == MapEvent.Idle || event is MapEvent.FrameRendered -> {
                         if (loaded == frames && !tiles.coverage.hasFailures) return@collect
@@ -240,8 +241,7 @@ internal fun RadarMap(
         LaunchedEffect(timeline, timeline.playing, playbackUrls, palette, lifecycle) {
             if (timeline.playing) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                    fun ready(frame: RadarUrl) =
-                        !mapState.isCameraMoving && frame.withRadarPalette(palette) in loaded
+                    fun ready(frame: RadarUrl) = frame.withRadarPalette(palette) in loaded
 
                     while (timeline.playing) {
                         if (!timeline.hasReadyPair(::ready)) {
@@ -252,7 +252,7 @@ internal fun RadarMap(
                             if (!timeline.hasReadyPair(::ready)) continue
                         }
                         delay(PLAYBACK_FRAME_MILLIS)
-                        // Recheck after the delay in case the camera moved.
+                        // A tile failure can invalidate a frame during the delay.
                         if (timeline.hasReadyPair(::ready)) timeline.advance(::ready)
                     }
                 }
