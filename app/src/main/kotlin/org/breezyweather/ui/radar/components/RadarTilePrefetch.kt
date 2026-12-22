@@ -49,7 +49,8 @@ import kotlin.time.Instant
 
 private const val MAX_PREFETCH_ZOOM = 12
 private const val MAX_PREFETCH_REQUESTS = 48
-private const val RADAR_TILE_CACHE_BYTES = 16L * 1024 * 1024
+private const val PREFETCH_FRAME_BATCH = 3
+private const val RADAR_TILE_CACHE_BYTES = 64L * 1024 * 1024
 
 // Route the live map and speculative requests through the same HTTP cache.
 internal class LibreWxrTileProvider private constructor(context: Context) : MapResourceProvider {
@@ -66,13 +67,9 @@ internal class LibreWxrTileProvider private constructor(context: Context) : MapR
     override suspend fun load(request: MapResourceLoadRequest): MapResourceLoad =
         fetch(request.url, cacheOnly = request.loadingMethod == MapResourceLoadRequest.LoadingMethod.CacheOnly)
 
-    suspend fun prefetch(frameUrls: List<String>, tiles: List<RadarTileCoordinate>) {
+    suspend fun prefetch(frameUrls: List<String>, current: String?, tiles: List<RadarTileCoordinate>) {
         val radarFrames = frameUrls.filter(::isLibreWxrRadarUrl)
-        // Cover each nearby spot across the loop before fetching the next spot.
-        val urls = tiles.asSequence()
-            .flatMap { tile -> radarFrames.asSequence().map(tile::resolve) }
-            .take(MAX_PREFETCH_REQUESTS)
-        for (url in urls) {
+        for (url in radarPrefetchUrls(radarFrames, current, tiles)) {
             if (fetch(url) is MapResourceLoad.Failed) return
         }
     }
@@ -148,6 +145,19 @@ internal data class RadarTileCoordinate(val zoom: Int, val x: Int, val y: Int) {
         .replace("{z}", zoom.toString())
         .replace("{x}", x.toString())
         .replace("{y}", y.toString())
+}
+
+internal fun radarPrefetchUrls(
+    frames: List<String>,
+    current: String?,
+    tiles: List<RadarTileCoordinate>,
+): Sequence<String> {
+    val start = frames.indexOf(current).coerceAtLeast(0)
+    val ordered = frames.drop(start) + frames.take(start)
+    // Warm the current and next two frames across nearby tiles before spending requests on later frames.
+    return ordered.asSequence().chunked(PREFETCH_FRAME_BATCH)
+        .flatMap { batch -> tiles.asSequence().flatMap { tile -> batch.asSequence().map(tile::resolve) } }
+        .take(MAX_PREFETCH_REQUESTS)
 }
 
 internal fun nearbyRadarTiles(bounds: VisibleBounds, center: Position, mapZoom: Double): List<RadarTileCoordinate> {

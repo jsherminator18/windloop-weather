@@ -160,8 +160,8 @@ internal fun RadarMap(
                 }
             }
         }
-        val prefetchUrls = if (timeline.playing) playbackUrls.asReversed() else listOfNotNull(requested)
-        LaunchedEffect(mapState, prefetchUrls, lifecycle) {
+        val prefetchUrls = if (timeline.playing) playbackUrls else listOfNotNull(requested)
+        LaunchedEffect(mapState, prefetchUrls, timeline, palette, lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 snapshotFlow {
                     if (mapState.isCameraMoving || loaded.isEmpty()) {
@@ -175,7 +175,9 @@ internal fun RadarMap(
                 }.collectLatest { tiles ->
                     if (tiles.isNotEmpty()) {
                         delay(300)
-                        tileProvider.prefetch(prefetchUrls, tiles)
+                        // Sample once per idle period so advancing the loop never restarts downloads.
+                        val current = timeline.frame?.withRadarPalette(palette)
+                        tileProvider.prefetch(prefetchUrls, current, tiles)
                     }
                 }
             }
