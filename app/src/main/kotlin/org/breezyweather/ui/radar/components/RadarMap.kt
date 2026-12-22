@@ -16,12 +16,14 @@
 
 package org.breezyweather.ui.radar.components
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +66,7 @@ import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val DEFAULT_RADAR_PALETTE = "6"
 private const val MAP_STARTUP_TIMEOUT_MILLIS = 5_000L
@@ -127,8 +130,18 @@ internal fun RadarMap(
             add(displayed)
             add(requested)
         }.filterNotNull().distinct()
+        val tiles = remember(tileProvider) { RadarPlaybackTiles(tileProvider) }
+        DisposableEffect(tiles) {
+            onDispose { tiles.runtime.close() }
+        }
+        val priority = if (timeline.playing) {
+            playbackOrder(playbackUrls, requested).take(PRIORITY_FRAME_COUNT)
+        } else {
+            listOfNotNull(requested)
+        }
+        SideEffect { tiles.priorityFrames = priority }
         val mapState = rememberMapState(
-            runtime = tileProvider.runtime,
+            runtime = tiles.runtime,
             baseStyle = style,
             initialCameraPosition = CameraPosition(center = center, zoom = RADAR_MAP_INITIAL_ZOOM)
         ) {
@@ -140,28 +153,50 @@ internal fun RadarMap(
                         // A nonzero opacity lets the engine fetch tiles before the frame is shown.
                         opacity = const(if (url == displayed) opacity else 0.001f),
                         opacityTransition = TransitionOptions(duration = Duration.ZERO),
-                        fadeDuration = const(Duration.ZERO)
+                        // Fade from each frame's own parent tiles, never between timestamps.
+                        fadeDuration = const(160.milliseconds)
                     )
                 }
             }
             if (location?.isUsable == true) RadarLocationDot(center, isLightTheme)
         }
-        LaunchedEffect(mapState, buffered) {
-            loaded = loaded.intersect(buffered.toSet())
+        LaunchedEffect(mapState) {
+            snapshotFlow { mapState.isCameraMoving }.collect { tiles.moving = it }
+        }
+        LaunchedEffect(mapState, buffered, timeline, palette) {
+            val frames = buffered.toSet()
+            tiles.coverage.retain(frames)
+            loaded = loaded.intersect(frames)
+            var lastCheck = 0L
+            var needsCoverage = true
             mapState.events.collect { event ->
-                when {
-                    event is MapEvent.CameraMoveStarted -> loaded = emptySet()
-                    event == MapEvent.Idle ||
-                        (event is MapEvent.FrameRendered && event.stats?.mode == RenderStats.Mode.Full) -> {
-                        if (buffered.all { mapState.style.layers[radarLayerId(it)] != null }) {
-                            loaded = buffered.toSet()
-                        }
+                if (event is MapEvent.CameraMoveStarted || event == MapEvent.CameraMoved) {
+                    needsCoverage = true
+                }
+                val full = event == MapEvent.Idle ||
+                    (event is MapEvent.FrameRendered && event.stats?.mode == RenderStats.Mode.Full)
+                if (full) {
+                    if (loaded == frames || buffered.all { mapState.style.layers[radarLayerId(it)] != null }) {
+                        loaded = frames
+                        needsCoverage = false
+                    }
+                } else if (needsCoverage && event is MapEvent.FrameRendered) {
+                    // Limit work on the render path while the camera moves. A slow frame or
+                    // basemap tile should not stall frames that already cover this viewport.
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastCheck < 100) return@collect
+                    lastCheck = now
+                    val bounds = mapState.getVisibleBounds() ?: return@collect
+                    val camera = mapState.cameraPosition
+                    val visible = visibleRadarTiles(bounds, camera.center, camera.zoom)
+                    loaded = buffered.filterTo(mutableSetOf()) { url ->
+                        tiles.coverage.covers(url, visible) &&
+                            (url in loaded || mapState.style.layers[radarLayerId(url)] != null)
                     }
                 }
             }
         }
-        val prefetchUrls = if (timeline.playing) playbackUrls.asReversed() else listOfNotNull(requested)
-        LaunchedEffect(mapState, prefetchUrls, lifecycle) {
+        LaunchedEffect(mapState, buffered, timeline, palette, lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 snapshotFlow {
                     if (mapState.isCameraMoving || loaded.isEmpty()) {
@@ -172,10 +207,16 @@ internal fun RadarMap(
                             ?.let { nearbyRadarTiles(it, camera.center, camera.zoom) }
                             .orEmpty()
                     }
-                }.collectLatest { tiles ->
-                    if (tiles.isNotEmpty()) {
+                }.collectLatest { nearby ->
+                    if (nearby.isNotEmpty()) {
                         delay(300)
-                        tileProvider.prefetch(prefetchUrls, tiles)
+                        val current = timeline.frame?.withRadarPalette(palette)
+                        val order = if (timeline.playing) {
+                            playbackOrder(playbackUrls, current)
+                        } else {
+                            listOfNotNull(current)
+                        }
+                        tileProvider.prefetch(order, nearby)
                     }
                 }
             }
@@ -185,14 +226,14 @@ internal fun RadarMap(
         LaunchedEffect(requestedFrame, canShowRequested) {
             if (canShowRequested) displayedFrame = requestedFrame
         }
-        LaunchedEffect(timeline, timeline.playing, palette, lifecycle) {
+        LaunchedEffect(timeline, timeline.playing, playbackUrls, palette, lifecycle) {
             if (timeline.playing) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     try {
-                        if (!playbackStarted && !loaded.containsAll(playbackUrls)) {
+                        if (!playbackStarted && loaded.size < 2) {
                             timeline.buffering = true
                             withTimeoutOrNull(PLAYBACK_START_BUFFER_MILLIS) {
-                                snapshotFlow { loaded.containsAll(playbackUrls) }.first { it }
+                                snapshotFlow { loaded.size >= 2 }.first { it }
                             }
                             timeline.buffering = false
                         }
