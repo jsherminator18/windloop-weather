@@ -49,7 +49,8 @@ import kotlin.time.Instant
 
 private const val MAX_PREFETCH_ZOOM = 12
 private const val MAX_PREFETCH_REQUESTS = 48
-private const val PREFETCH_FRAME_BATCH = 3
+internal const val PRIORITY_FRAME_COUNT = 3
+internal const val MAX_TRACKED_TILES_PER_FRAME = 96
 private const val RADAR_TILE_CACHE_BYTES = 64L * 1024 * 1024
 
 // Route the live map and speculative requests through the same HTTP cache.
@@ -58,14 +59,16 @@ internal class LibreWxrTileProvider private constructor(context: Context) : MapR
         .cache(Cache(File(context.cacheDir, "librewxr-tiles"), RADAR_TILE_CACHE_BYTES))
         .build()
 
-    // Share the map runtime across tiles and the full-screen radar, like MapLibre's default runtime.
-    val runtime = createMapRuntime { resourceProvider = this@LibreWxrTileProvider }
+    // Home previews share a runtime. Each expanded map tracks its own deliveries.
+    val runtime by lazy { createMapRuntime { resourceProvider = this@LibreWxrTileProvider } }
 
     override fun accepts(request: MapResourceRequest): Boolean =
         request.kind == MapResourceKind.Tile && isLibreWxrRadarUrl(request.url)
 
     override suspend fun load(request: MapResourceLoadRequest): MapResourceLoad =
         fetch(request.url, cacheOnly = request.loadingMethod == MapResourceLoadRequest.LoadingMethod.CacheOnly)
+
+    suspend fun cached(url: String): MapResourceLoad = fetch(url, cacheOnly = true)
 
     suspend fun prefetch(frameUrls: List<String>, current: String?, tiles: List<RadarTileCoordinate>) {
         val radarFrames = frameUrls.filter(::isLibreWxrRadarUrl)
@@ -112,6 +115,9 @@ internal class LibreWxrTileProvider private constructor(context: Context) : MapR
 
     private fun Response.toTile(): MapResourceLoad {
         val bytes = body.bytes().takeIf { it.isNotEmpty() } ?: return MapResourceLoad.NoContent()
+        if (!isRadarPng(bytes)) {
+            return MapResourceLoad.Failed(MapResourceError.Server, "Invalid LibreWXR radar tile")
+        }
         val freshness = cacheControl
         val expiresAt = if (freshness.maxAgeSeconds >= 0) {
             (headers.getDate("Date")?.time ?: receivedResponseAtMillis) + freshness.maxAgeSeconds * 1_000L
@@ -140,6 +146,17 @@ internal fun isLibreWxrRadarUrl(url: String): Boolean = url.toHttpUrlOrNull()?.l
     it.isHttps && it.host == "api.librewxr.net" && it.encodedPath.startsWith("/v2/radar/")
 } == true
 
+// Reject HTML error pages, wrong-size images and truncated responses before
+// counting a delivery. Transparent 256px tiles are valid observations.
+internal fun isRadarPng(bytes: ByteArray): Boolean {
+    if (bytes.size < 57) return false
+    val data = java.nio.ByteBuffer.wrap(bytes)
+    return data.getLong(0) == 0x89504E470D0A1A0AuL.toLong() &&
+        data.getInt(8) == 13 && data.getInt(12) == 0x49484452 &&
+        data.getInt(16) == 256 && data.getInt(20) == 256 &&
+        data.getLong(bytes.size - 8) == 0x49454E44AE426082L
+}
+
 internal data class RadarTileCoordinate(val zoom: Int, val x: Int, val y: Int) {
     fun resolve(template: String): String = template
         .replace("{z}", zoom.toString())
@@ -152,12 +169,30 @@ internal fun radarPrefetchUrls(
     current: String?,
     tiles: List<RadarTileCoordinate>,
 ): Sequence<String> {
-    val start = frames.indexOf(current).coerceAtLeast(0)
-    val ordered = frames.drop(start) + frames.take(start)
+    val ordered = playbackOrder(frames, current)
     // Warm the current and next two frames across nearby tiles before spending requests on later frames.
-    return ordered.asSequence().chunked(PREFETCH_FRAME_BATCH)
+    return ordered.asSequence().chunked(PRIORITY_FRAME_COUNT)
         .flatMap { batch -> tiles.asSequence().flatMap { tile -> batch.asSequence().map(tile::resolve) } }
         .take(MAX_PREFETCH_REQUESTS)
+}
+
+internal fun visibleRadarTiles(bounds: VisibleBounds, center: Position, mapZoom: Double): List<RadarTileCoordinate> {
+    // Unwrapping both ends of a world-wide view can collapse them into one column.
+    if (!mapZoom.isFinite() || abs(bounds.east - bounds.west) >= 360.0) return emptyList()
+    val zoom = mapZoom.roundToInt() + 1
+    if (zoom !in 0..22) return emptyList()
+    val worldSize = 1 shl zoom
+    val west = tileX(unwrapLongitude(bounds.west, center.longitude), zoom)
+    val east = tileX(unwrapLongitude(bounds.east, center.longitude), zoom)
+    val north = tileY(bounds.north, zoom)
+    val south = tileY(bounds.south, zoom)
+    // For very wide views defer to the renderer's full-frame signal.
+    if (east < west || (east - west + 1L) * (south - north + 1L) > MAX_TRACKED_TILES_PER_FRAME) return emptyList()
+    return buildList {
+        for (x in west..east) {
+            for (y in north..south) add(RadarTileCoordinate(zoom, Math.floorMod(x, worldSize), y))
+        }
+    }
 }
 
 internal fun nearbyRadarTiles(bounds: VisibleBounds, center: Position, mapZoom: Double): List<RadarTileCoordinate> {
@@ -196,7 +231,7 @@ internal fun nearbyRadarTiles(bounds: VisibleBounds, center: Position, mapZoom: 
     val closer = List(4) { index ->
         RadarTileCoordinate(zoom + 1, closerX + index % 2, closerY + index / 2)
     }
-    return nearby + closer
+    return closer + nearby
 }
 
 private fun unwrapLongitude(longitude: Double, around: Double): Double =

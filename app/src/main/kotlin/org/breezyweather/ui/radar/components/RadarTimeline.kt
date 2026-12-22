@@ -125,6 +125,22 @@ internal class RadarTimelineState(
         selectedTime = frames[index].time.time.takeUnless { index == lastIndex }
     }
 
+    fun hasReadyPair(isReady: (RadarUrl) -> Boolean): Boolean =
+        canPlay && pairReadyAt(index, isReady)
+
+    private fun pairReadyAt(start: Int, isReady: (RadarUrl) -> Boolean): Boolean =
+        isReady(frames[start]) && isReady(frames[(start + 1) % frames.size])
+
+    // After a timeout, recover from a single missing observation only if playback
+    // can resume with two adjacent frames. Never scan ahead across a large gap.
+    fun recoverPair(isReady: (RadarUrl) -> Boolean) {
+        if (!playing || hasReadyPair(isReady)) return
+        val step = if (isReady(frames[index])) 2 else 1
+        if (step > lastIndex) return
+        val start = (index + step) % frames.size
+        if (pairReadyAt(start, isReady)) index = start
+    }
+
     fun advance(isReady: (RadarUrl) -> Boolean) {
         if (!playing) return
         for (step in 1..lastIndex) {

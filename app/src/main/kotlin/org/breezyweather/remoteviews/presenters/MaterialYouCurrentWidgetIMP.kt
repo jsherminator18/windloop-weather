@@ -17,14 +17,11 @@
 package org.breezyweather.remoteviews.presenters
 
 import android.content.Context
-import android.graphics.Typeface
 import android.os.Build
-import android.text.TextPaint
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import breezyweather.domain.location.model.Location
-import kotlin.math.roundToInt
 import org.breezyweather.R
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.common.options.NotificationTextColor
@@ -38,6 +35,7 @@ import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.temperature.Temperature
+import kotlin.math.roundToInt
 
 class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
 
@@ -133,35 +131,16 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
                 R.id.widget_compact_current_range_gap,
                 if (high != null && low != null) View.VISIBLE else View.GONE
             )
-            // Balance the unused end of the fixed column without changing either row's size or alignment.
-            val metrics = context.resources.displayMetrics
-            val paint = TextPaint()
-            paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, rangeTextSize, metrics)
-            val gap = if (high != null && low != null) 6 * density else 0f
-            val rangeWidth = paint.measureText(high.orEmpty()) + gap + paint.measureText(low.orEmpty())
-            paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            // Match the height limit of the auto-sized, single-line temperature without font padding.
-            paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 46f, metrics)
-            val lineHeight = paint.descent() - paint.ascent()
-            val currentWidth = paint.measureText(currentTemperature) *
-                minOf(1f, temperatureHeight * density / lineHeight)
-            val unused = (temperatureWidth * density - maxOf(currentWidth, rangeWidth)).coerceAtLeast(0f)
-            // Keep the original fixed views inside the launcher's available width.
-            val iconWidth = if (weatherCode != null) iconSize + 4f else 0f
-            val space = (size.widthPx - (temperatureWidth + iconWidth) * density).coerceAtLeast(0f)
-            val offset = minOf(unused, space)
-            val edge = minOf(4 * density, (space - offset) / 2)
-            val start = (edge + offset).roundToInt()
-            val end = edge.roundToInt()
+            // Let the root's center gravity position the entire group, independent of the temperature text.
+            val iconWidth = if (weatherCode != null) {
+                (iconSize * density).roundToInt() + (4 * density).roundToInt()
+            } else {
+                0
+            }
+            val space = (size.widthPx - iconWidth - (temperatureWidth * density).roundToInt()).coerceAtLeast(0)
+            val horizontal = minOf((4 * density).roundToInt(), space / 2)
             val vertical = (2 * density).roundToInt()
-            val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-            views.setViewPadding(
-                R.id.widget_compact_current,
-                if (rtl) end else start,
-                vertical,
-                if (rtl) start else end,
-                vertical
-            )
+            views.setViewPadding(R.id.widget_compact_current, horizontal, vertical, horizontal, vertical)
             views.setOnClickPendingIntent(
                 R.id.widget_compact_current,
                 getWeatherPendingIntent(
