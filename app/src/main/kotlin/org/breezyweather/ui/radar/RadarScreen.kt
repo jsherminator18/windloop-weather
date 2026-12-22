@@ -50,8 +50,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.breezyweather.R
 import org.breezyweather.common.extensions.setSystemBarStyle
 import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.sources.lorenz.LorenzAtlas
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.insets.BWCenterAlignedTopAppBar
+import org.breezyweather.ui.radar.components.DarkSkyMap
 import org.breezyweather.ui.radar.components.RadarTile
 import org.breezyweather.ui.radar.components.RadarWebView
 import org.breezyweather.ui.radar.components.preferredRadarPalette
@@ -169,7 +171,14 @@ internal fun RadarScreen(
                 )
             }
         ) {
-            if (radarUiState.wrapper != null) {
+            if (radarUiState.showDarkSky) {
+                DarkSkyMap(
+                    location = requireNotNull(radarUiState.location),
+                    isLightTheme = isLightTheme,
+                    onOpenAtlas = { uriHandler.openUri(LorenzAtlas.INFO_URL) },
+                    modifier = Modifier.padding(it)
+                )
+            } else if (radarUiState.wrapper != null) {
                 RadarTile(
                     radarUiState = radarUiState,
                     selectedType = selectedType,

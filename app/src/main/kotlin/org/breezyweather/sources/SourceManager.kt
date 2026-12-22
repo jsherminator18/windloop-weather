@@ -100,6 +100,7 @@ import org.breezyweather.sources.jma.JmaService
 import org.breezyweather.sources.knmi.KnmiService
 import org.breezyweather.sources.lhmt.LhmtService
 import org.breezyweather.sources.librewxr.LibreWxrService
+import org.breezyweather.sources.lorenz.LorenzAtlas
 import org.breezyweather.sources.lvgmc.LvgmcService
 import org.breezyweather.sources.meteoam.MeteoAmService
 import org.breezyweather.sources.meteolux.MeteoLuxService
@@ -321,8 +322,9 @@ class SourceManager @Inject constructor(
     )
 
     private val radarSourceList = persistentListOf(
-        blitzortungService,
         libreWxrService,
+        LorenzAtlas,
+        blitzortungService,
         windyService,
         wunderMapService
     )

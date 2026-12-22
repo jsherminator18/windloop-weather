@@ -38,6 +38,7 @@ import org.breezyweather.common.source.RadarWebViewSource
 import org.breezyweather.common.source.RemovedSource
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.SourceManager
+import org.breezyweather.sources.lorenz.LorenzAtlas
 import javax.inject.Inject
 
 @HiltViewModel
@@ -105,6 +106,7 @@ class RadarViewModel @Inject constructor(
         val radarSource = sourceManager.getRadarSourceOrDefault(SettingsManager.getInstance(context).radarSource)
         _uiState.value = _uiState.value.copy(
             isLoading = true,
+            showDarkSky = false,
             wrapper = null,
             webViewUrl = null,
             allowedDomains = null,
@@ -112,6 +114,9 @@ class RadarViewModel @Inject constructor(
         )
 
         when (radarSource) {
+            LorenzAtlas -> {
+                _uiState.value = _uiState.value.copy(isLoading = false, showDarkSky = true)
+            }
             is RadarTileSource -> {
                 val wrapper = radarSource.getRadarInfo(context)?.let { result ->
                     result.copy(info = result.info.filterValues { it.url.isNotEmpty() })

@@ -559,6 +559,9 @@
     <string name="action_change_radar_source">Change radar source</string>
     <string name="message_radar_unavailable">Radar data is unavailable.</string>
     <!-- Radar screen -->
+    <string name="dark_sky_atlas">David Lorenz · Light Pollution Atlas 2025</string>
+    <string name="dark_sky_description">Modelled sky brightness overhead · 65°S to 75°N</string>
+    <string name="dark_sky_error">Some map data could not be loaded.</string>
     <string name="radar_title">Weather map</string>
     <!-- Button shown in the weather selection dialog -->
     <!-- Labels -->

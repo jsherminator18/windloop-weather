@@ -91,7 +91,7 @@ internal fun RadarUrl.withRadarPalette(palette: String?): String = url.replace(
 
 internal const val RADAR_MAP_INITIAL_ZOOM = 7.5
 
-private val northUp = MapInteractions {
+internal val northUp = MapInteractions {
     camera {
         rotate { enabled = false }
         pitch { enabled = false }
