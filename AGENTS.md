@@ -14,5 +14,5 @@ Windloop Weather is an Android fork of [Breezy Weather](https://github.com/breez
 
 ## Validation and privacy
 
-- For Android changes, run `bash scripts/check-radar-preview.sh` and relevant tests. Review the diff and report any checks you could not run.
+- For Android changes, run `bash scripts/check-android.sh` and relevant tests. Review the diff and report any checks you could not run.
 - Keep personal information, credentials, API secrets, and signing keys out of Git.

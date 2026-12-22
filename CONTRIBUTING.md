@@ -7,7 +7,7 @@ For changes that belong in the original app, see the [Breezy Weather contributio
 ## Prepare a pull request
 
 1. Fork Windloop Weather and create a branch from `beta` for development changes. Stable releases are built from `main`. [Build and release guide](docs/radar-preview.md)
-2. Build and test the affected feature. Run `bash scripts/check-radar-preview.sh` to check formatting, shell syntax, and Kotlin compilation for the Standard and Freenet build flavors.
+2. Build and test the affected feature. Run `bash scripts/check-android.sh` to check formatting, shell syntax, and Kotlin compilation for the Standard and Freenet build flavors.
 3. Describe what changed and how you verified it in your pull request. Include screenshots for visible changes and link any related issue.
 
 ## Add a weather source
