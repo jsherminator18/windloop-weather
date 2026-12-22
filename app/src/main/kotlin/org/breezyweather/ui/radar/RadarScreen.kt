@@ -55,6 +55,7 @@ import org.breezyweather.ui.common.widgets.insets.BWCenterAlignedTopAppBar
 import org.breezyweather.ui.radar.components.DarkSkyMap
 import org.breezyweather.ui.radar.components.RadarTile
 import org.breezyweather.ui.radar.components.RadarWebView
+import org.breezyweather.ui.radar.components.WeatherMapCamera
 import org.breezyweather.ui.radar.components.preferredRadarPalette
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
@@ -82,6 +83,7 @@ internal fun RadarScreen(
     val settings = remember(context) { SettingsManager.getInstance(context) }
     var selectedSource by remember(settings) { mutableStateOf(settings.radarSource) }
     var retryCount by remember { mutableIntStateOf(0) }
+    val mapCamera = remember(radarUiState.location?.formattedId) { WeatherMapCamera() }
     val radarInfo = radarUiState.wrapper?.info.orEmpty()
     var preferredType by remember(selectedSource) { mutableStateOf<String?>(null) }
     val selectedType = preferredType?.takeIf { it in radarInfo } ?: radarInfo.keys.firstOrNull()
@@ -170,12 +172,14 @@ internal fun RadarScreen(
         ) {
             if (radarUiState.showDarkSky) {
                 DarkSkyMap(
+                    mapCamera = mapCamera,
                     location = requireNotNull(radarUiState.location),
                     isLightTheme = isLightTheme,
                     modifier = Modifier.padding(it)
                 )
             } else if (radarUiState.wrapper != null) {
                 RadarTile(
+                    mapCamera = mapCamera,
                     radarUiState = radarUiState,
                     selectedType = selectedType,
                     onSelectType = { preferredType = it },

@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.sources.lorenz.LorenzAtlas
-import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.layers.RasterLayer
 import org.maplibre.compose.map.MapEvent
@@ -48,6 +47,7 @@ import org.maplibre.spatialk.geojson.Position
 
 @Composable
 internal fun DarkSkyMap(
+    mapCamera: WeatherMapCamera,
     location: Location,
     isLightTheme: Boolean,
     modifier: Modifier = Modifier,
@@ -58,7 +58,7 @@ internal fun DarkSkyMap(
         key(center, isLightTheme, retry) {
             val state = rememberMapState(
                 baseStyle = radarBaseStyle(isLightTheme),
-                initialCameraPosition = CameraPosition(center = center, zoom = RADAR_MAP_INITIAL_ZOOM)
+                initialCameraPosition = mapCamera.initialPosition(center)
             ) {
                 RasterLayer(
                     id = LorenzAtlas.id,
@@ -71,6 +71,7 @@ internal fun DarkSkyMap(
                 )
                 if (location.isUsable) RadarLocationDot(center, isLightTheme)
             }
+            LaunchedEffect(mapCamera, state) { mapCamera.track(state) }
             var failed by remember { mutableStateOf(false) }
             LaunchedEffect(state) {
                 state.events.collect { event ->

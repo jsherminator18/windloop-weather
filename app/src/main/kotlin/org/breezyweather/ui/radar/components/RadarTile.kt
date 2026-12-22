@@ -47,6 +47,7 @@ import org.breezyweather.unit.ratio.Ratio.Companion.fraction
 
 @Composable
 internal fun RadarTile(
+    mapCamera: WeatherMapCamera,
     radarUiState: RadarUiState,
     selectedType: String?,
     onSelectType: (String) -> Unit,
@@ -88,6 +89,7 @@ internal fun RadarTile(
             }
         }
         RadarMap(
+            mapCamera = mapCamera,
             location = radarUiState.location,
             timeline = timeline,
             palette = selectedPalette,

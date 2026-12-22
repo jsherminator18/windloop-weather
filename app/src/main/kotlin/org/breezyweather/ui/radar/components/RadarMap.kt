@@ -93,6 +93,18 @@ internal fun RadarUrl.withRadarPalette(palette: String?): String = url.replace(
 
 internal const val RADAR_MAP_INITIAL_ZOOM = 7.5
 
+// The screen keeps the viewport while each source owns its own MapLibre runtime and layers.
+internal class WeatherMapCamera {
+    private var lastPosition: CameraPosition? = null
+
+    fun initialPosition(center: Position): CameraPosition =
+        lastPosition ?: CameraPosition(center = center, zoom = RADAR_MAP_INITIAL_ZOOM)
+
+    suspend fun track(state: MapState) {
+        snapshotFlow { state.cameraPosition }.collect { lastPosition = it }
+    }
+}
+
 private val northUp = MapInteractions {
     camera {
         rotate { enabled = false }
@@ -103,6 +115,7 @@ private val northUp = MapInteractions {
 @Composable
 @UiComposable
 internal fun RadarMap(
+    mapCamera: WeatherMapCamera,
     location: Location?,
     timeline: RadarTimelineState,
     palette: String?,
@@ -146,7 +159,7 @@ internal fun RadarMap(
         val mapState = rememberMapState(
             runtime = tiles.runtime,
             baseStyle = style,
-            initialCameraPosition = CameraPosition(center = center, zoom = RADAR_MAP_INITIAL_ZOOM)
+            initialCameraPosition = mapCamera.initialPosition(center)
         ) {
             for (url in buffered) {
                 key(url) {
@@ -163,6 +176,7 @@ internal fun RadarMap(
             }
             if (location?.isUsable == true) RadarLocationDot(center, isLightTheme)
         }
+        LaunchedEffect(mapCamera, mapState) { mapCamera.track(mapState) }
         LaunchedEffect(mapState) {
             snapshotFlow { mapState.isCameraMoving }.collect { tiles.moving = it }
         }
