@@ -18,6 +18,7 @@ package org.breezyweather.ui.radar.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -282,11 +283,17 @@ internal fun rememberMapLoadingCover(mapState: MapState): MutableState<Boolean> 
 }
 
 @Composable
-internal fun WeatherMapSurface(mapState: MapState, showLoadingCover: Boolean, modifier: Modifier = Modifier) {
+internal fun WeatherMapSurface(
+    mapState: MapState,
+    showLoadingCover: Boolean,
+    modifier: Modifier = Modifier,
+    viewportInsets: PaddingValues = PaddingValues(),
+) {
     val loadingColor = MaterialTheme.colorScheme.surface
     MaplibreMap(
         modifier = modifier,
         state = mapState,
+        viewportInsets = viewportInsets,
         interactions = northUp,
         uiOptions = MapUiOptions.Standard,
         // An explicit overlay also keeps MapLibre's default logo and controls hidden.

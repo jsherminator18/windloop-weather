@@ -18,6 +18,7 @@ package org.breezyweather.ui.radar.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -84,18 +86,33 @@ internal fun RadarTile(
     val radarInfo = radarUiState.wrapper?.info.orEmpty()
     val selectedInfo = radarInfo[selectedType]
     val timeline = rememberRadarTimeline(selectedInfo?.url.orEmpty(), radarUiState.location?.formattedId, selectedType)
+    val timelineContent: @Composable () -> Unit = {
+        RadarTimeline(
+            timeline,
+            radarUiState.location,
+            showCurrentLabel = selectedType == "radar",
+            reserveSpace = true
+        )
+    }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        val mapModifier = Modifier.fillMaxWidth().weight(1f)
-        if (selectedType == LorenzAtlas.ID) {
-            DarkSkyMap(
-                mapCamera = mapCamera,
-                location = requireNotNull(radarUiState.location),
-                opacity = opacity,
-                isLightTheme = isLightTheme,
-                modifier = mapModifier
-            )
-        } else {
+    if (selectedType == LorenzAtlas.ID) {
+        SubcomposeLayout(modifier.fillMaxSize()) { constraints ->
+            // Match the radar viewport's center by measuring the timeline without placing it.
+            val timelineHeight = subcompose("timeline", timelineContent)
+                .single().measure(constraints.copy(minHeight = 0)).height.toDp()
+            val map = subcompose("map") {
+                DarkSkyMap(
+                    mapCamera = mapCamera,
+                    location = requireNotNull(radarUiState.location),
+                    opacity = opacity,
+                    isLightTheme = isLightTheme,
+                    viewportInsets = PaddingValues(bottom = timelineHeight)
+                )
+            }.single().measure(constraints)
+            layout(map.width, map.height) { map.placeRelative(0, 0) }
+        }
+    } else {
+        Column(modifier = modifier.fillMaxSize()) {
             RadarMap(
                 mapCamera = mapCamera,
                 location = radarUiState.location,
@@ -103,15 +120,10 @@ internal fun RadarTile(
                 palette = selectedPalette,
                 opacity = opacity,
                 isLightTheme = isLightTheme,
-                modifier = mapModifier
+                modifier = Modifier.fillMaxWidth().weight(1f)
             )
+            timelineContent()
         }
-        RadarTimeline(
-            timeline,
-            radarUiState.location,
-            showCurrentLabel = selectedType == "radar",
-            reserveSpace = true
-        )
     }
 }
 

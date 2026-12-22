@@ -18,6 +18,7 @@ package org.breezyweather.ui.radar.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
@@ -39,7 +40,6 @@ import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.sources.lorenz.LorenzAtlas
 import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.RasterLayer
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.rememberMapState
@@ -52,27 +52,25 @@ internal fun DarkSkyMap(
     location: Location,
     opacity: Float,
     isLightTheme: Boolean,
-    modifier: Modifier = Modifier,
+    viewportInsets: PaddingValues,
 ) {
     val center = Position(latitude = location.latitude, longitude = location.longitude)
     var retry by remember { mutableIntStateOf(0) }
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         key(center, isLightTheme, retry) {
             val state = rememberMapState(
                 baseStyle = radarBaseStyle(isLightTheme),
                 initialCameraPosition = mapCamera.initialPosition(center)
             ) {
-                Anchor.Below(predicate = { it.type == "symbol" && it.sourceLayer == "place" }) {
-                    RasterLayer(
-                        id = LorenzAtlas.ID,
-                        source = rememberRasterTileSource(tiles = listOf(LorenzAtlas.TILES), tileSize = 1024) {
-                            // Lorenz's Leaflet map uses native zoom 8 with a URL zoom offset of -2.
-                            maxZoom = 6
-                            attributionHtml = "<a href='${LorenzAtlas.INFO_URL}'>David Lorenz</a>"
-                        },
-                        opacity = const(opacity)
-                    )
-                }
+                RasterLayer(
+                    id = LorenzAtlas.ID,
+                    source = rememberRasterTileSource(tiles = listOf(LorenzAtlas.TILES), tileSize = 1024) {
+                        // Lorenz's Leaflet map uses native zoom 8 with a URL zoom offset of -2.
+                        maxZoom = 6
+                        attributionHtml = "<a href='${LorenzAtlas.INFO_URL}'>David Lorenz</a>"
+                    },
+                    opacity = const(opacity)
+                )
                 if (location.isUsable) RadarLocationDot(center, isLightTheme)
             }
             LaunchedEffect(mapCamera, state) { mapCamera.track(state) }
@@ -85,7 +83,7 @@ internal fun DarkSkyMap(
                 }
             }
             val loading by rememberMapLoadingCover(state)
-            WeatherMapSurface(state, loading && !failed, Modifier.fillMaxSize())
+            WeatherMapSurface(state, loading && !failed, Modifier.fillMaxSize(), viewportInsets)
             if (failed) {
                 Surface {
                     Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {

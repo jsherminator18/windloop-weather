@@ -102,13 +102,13 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     ) {
         val activity = LocalActivity.current
         val context = LocalContext.current
-        val viewDetails = stringResource(R.string.action_view_alert_details)
+        val timing = alert.getFormattedDates(location, context, labelSingleEndpoint = true)
         ListItem(
             modifier = modifier
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = themeRipple(),
-                    onClickLabel = viewDetails,
+                    onClickLabel = stringResource(R.string.action_view_alert_details),
                     onClick = {
                         activity?.let {
                             IntentHelper.startAlertActivity(it, location.formattedId, alert.alertId)
@@ -125,13 +125,9 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                     style = MaterialTheme.typography.titleMedium
                 )
             },
-            supportingContent = {
-                Column {
-                    val timing = alert.getFormattedDates(location, context, labelSingleEndpoint = true)
-                    if (timing.isNotEmpty()) {
-                        Text(timing, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(viewDetails, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            supportingContent = timing.takeIf { it.isNotEmpty() }?.let {
+                {
+                    Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             leadingContent = {
