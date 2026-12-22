@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-for script in scripts/codex-android.sh scripts/package-radar-preview.sh .githooks/pre-push; do
+for script in scripts/codex-android.sh scripts/package-radar-preview.sh scripts/release-beta.sh .githooks/pre-push; do
     bash -n "$script"
 done
 
