@@ -6,6 +6,7 @@ Windloop Weather is an Android fork of [Breezy Weather](https://github.com/breez
 
 - Use `beta` for development and `main` for stable releases. Merge into `main`, create release tags, or publish releases only when explicitly requested.
 - Keep Stable and Beta installable side by side. Preserve app IDs, branding, versioning, signing, release workflows, in-app updates, and existing user data.
+- Before tagging a beta, check the latest stable release. The beta’s base version must be higher than stable. When starting a new beta series, update `windloopVersion` and `firstBetaCodeByVersion` so the first build is `-beta.1`.
 - After triggering a GitHub Actions workflow, report the run link if available or the release tag. Do not poll or wait for completion unless explicitly asked.
 
 ## Upstream sync
