@@ -58,6 +58,8 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -66,6 +68,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
@@ -381,9 +384,20 @@ internal fun DetailsChartCard(
     }
 }
 
+internal val LocalIsSettledDetailsPage = compositionLocalOf { false }
+
 @Composable
 internal fun DetailsChart(sampleCount: Int, chart: @Composable () -> Unit) {
     if (sampleCount >= DetailScreen.CHART_MIN_COUNT) {
+        // Retain the chart model and rendered icons across vertical scrolls. Pinning also
+        // retains the parent pager page, so release it as soon as another day settles.
+        if (LocalIsSettledDetailsPage.current) {
+            val container = LocalPinnableContainer.current
+            DisposableEffect(container) {
+                val handle = container?.pin()
+                onDispose { handle?.release() }
+            }
+        }
         chart()
     } else {
         DetailsUnavailable(
