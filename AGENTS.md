@@ -9,7 +9,7 @@ Windloop Weather is an Android fork of [Breezy Weather](https://github.com/breez
 
 ## Upstream sync
 
-- Use the latest Breezy Weather release from the requested branch, or use the exact tag or commit if one is specified. Check Git ancestry, prefer merges that preserve upstream history, and review automatic merges as well as conflicts.
+- Use the latest Breezy Weather release from the requested branch, or use the exact tag or commit if one is specified. Prefer merging upstream releases with their commit history intact.
 - Preserve Windloop’s behavior for radar providers, forecasts and charts, animated backgrounds, widgets, global provider defaults and per-location overrides, and refresh and caching.
 
 ## Validation and privacy
