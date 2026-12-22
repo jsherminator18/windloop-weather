@@ -12,7 +12,7 @@ The following entries document the upstream Breezy Weather changes inherited by 
 - [Changelog for v4.x](docs/CHANGELOG_4.x.md)
 
 
-# Breezy Weather 6.2.3 development notes
+# Breezy Weather 6.2.3
 
 **Improvements and fixes**
 - Main screen settings - You can now reset blocks, daily trends, hourly trends to default order
@@ -32,6 +32,8 @@ The following entries document the upstream Breezy Weather changes inherited by 
 - Per-app language is now correctly remembered (@zbigniewfr)
 
 **Sources**
+- AEMET - Fix refresh issue
+- AEMET - Breezy renewed its bundled key. Windloop still requires a user-provided key.
 - BMKG - Should now work without any API key or token
 - Bright Sky (DWD) - Fix missing hourly pressure
 - Cyprus Department of Meteorology - Added as a new source for Cyprus (@sashkent3)
@@ -40,7 +42,8 @@ The following entries document the upstream Breezy Weather changes inherited by 
 - MET IE - Fix icons sometimes being wrongly shown as thunderstorms
 - MET IE - Fix failure when only used as an alert source
 - MET Norway - Add wind gusts
-- Open-Meteo - Update selectable weather models
+- NWS - Fix “Outdated data” error for some oversea territories when used as a current source
+- Open-Meteo - Updated the model list. If a saved location model is no longer available, Windloop uses the global default. If that model is also unavailable, Windloop uses Best Match.
 - PAGASA - No longer find a more distant station when one is outdated: will now consistently use the same station and report an outdated data error instead
 - Pollen Information - Add missing pollens: ash, chestnut, linden, plantain, sorrel
 - SMHI - Add precipitation probability and snow probability
@@ -51,6 +54,9 @@ The following entries document the upstream Breezy Weather changes inherited by 
 - Target Android 17.2
 - Add pollen levels to datasharing lib
 - Remove unused `READ_APP_SPECIFIC_LOCALES` permission
+
+**Translations**
+- Translations updated
 
 
 # Version 6.2.2 (2026-08-23)
