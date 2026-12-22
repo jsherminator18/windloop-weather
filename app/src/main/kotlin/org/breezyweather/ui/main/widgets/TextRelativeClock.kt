@@ -71,6 +71,8 @@ class TextRelativeClock @JvmOverloads constructor(
     }
 
     init {
+        // Use the clock font’s natural line spacing instead of the large title line height.
+        setLineSpacing(0f, 1f)
         runTicker()
     }
 
