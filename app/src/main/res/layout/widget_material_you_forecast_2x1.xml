@@ -1,39 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_m3_background"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:paddingHorizontal="4dp"
     android:theme="@style/BreezyWeatherAndroidSWidget"
     style="@android:style/Widget"
     tools:layout_width="120dp"
-    tools:layout_height="120dp">
+    tools:layout_height="64dp">
+
+    <ImageView
+        android:id="@+id/widget_material_you_forecast_currentIcon"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginEnd="4dp"
+        android:contentDescription="@null"
+        android:src="@drawable/weather_cloudy" />
 
     <TextView
         android:id="@+id/widget_material_you_forecast_currentTemperature"
         style="@style/widget_large_title_text"
-        android:layout_centerInParent="true"
-        android:layout_width="match_parent"
-        android:layout_marginHorizontal="6dp"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:autoSizeMaxTextSize="38sp"
+        android:autoSizeMinTextSize="16sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:gravity="center"
         android:includeFontPadding="false"
+        android:maxLines="1"
         android:text="@string/widget_ellipsis"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="38dp"
+        android:textSize="38sp"
         android:textStyle="bold"
-        android:singleLine="true"
-        android:translationY="-16dp"
-        tools:ignore="RtlHardcoded,SpUsage"
         tools:text="-127°" />
 
-    <ImageView
-        android:id="@+id/widget_material_you_forecast_currentIcon"
-        android:layout_width="62dp"
-        android:layout_height="62dp"
-        android:src="@drawable/weather_cloudy"
-        android:layout_centerInParent="true"
-        android:translationX="16dp"
-        android:translationY="16dp"
-        tools:ignore="ContentDescription" />
-
-</RelativeLayout>
+</LinearLayout>

@@ -116,7 +116,10 @@ internal fun buildMaterialYouForecastRemoteViews(
                 NotificationTextColor.LIGHT
             )
         )
-    } ?: views.setViewVisibility(R.id.widget_material_you_forecast_currentIcon, View.INVISIBLE)
+    } ?: views.setViewVisibility(
+        R.id.widget_material_you_forecast_currentIcon,
+        if (layout == R.layout.widget_material_you_forecast_2x1) View.GONE else View.INVISIBLE
+    )
 
     views.apply {
         setTextViewText(
