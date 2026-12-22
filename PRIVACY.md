@@ -8,10 +8,10 @@ When you enable app update checks, Windloop contacts GitHub to check for new rel
 
 The icon packs feature (which allows you to customize weather icons) requires to list packages installed on your device. It will ignore all packages that don’t match one of these packs: Breezy Weather icon pack, Geometric Weather icon pack, Chronus icon pack. No data is collected, it is only processed at the moment it is needed.
 
-Breezy Weather relies on third-party APIs to get various data such as your current location (if you decide to not use native GPS), location search or weather, please review their privacy policy (from Settings > Info icon > Privacy policy) and only use the ones you agree with.
+Windloop uses third-party services for network-based location, location search, and weather data. Review the privacy policies for the services you select. [Weather sources](docs/SOURCES.md)
 
 Displaying the Radar card or the expanded LibreWXR map requests tiles from LibreWXR and OpenFreeMap. The tile requests can reveal the area on screen and your IP address to these services. Selecting Windy, Blitzortung, or WunderMap opens their maps and shares the selected location with that provider. [LibreWXR](https://librewxr.net/) and [OpenFreeMap](https://openfreemap.org/).
 
-Breezy Weather can optionally share your location and weather data with other apps. Please review their privacy policy before you decide to grant them permission.
+Windloop can share location and weather data with other apps that you grant access to. Review the receiving app’s privacy policy before granting access. [Windloop integrations](3RD_PARTY.md)
 
-This privacy policy may be updated any time, for example to clarify a use case or in case a feature gets added. In that case, it will be mentioned in the changelog. You can always access the latest version of the privacy policy from Settings > Info icon > Privacy policy.
+This privacy policy may be updated any time, for example to clarify a use case or in case a feature gets added. In that case, it will be mentioned in the changelog. You can always access the latest version of the privacy policy from **Settings → About → Privacy policy**.

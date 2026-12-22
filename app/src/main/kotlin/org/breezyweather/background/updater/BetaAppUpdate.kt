@@ -39,7 +39,7 @@ internal object BetaAppUpdate {
     private const val TAG_PREFIX = BuildConfig.UPDATE_TAG_PREFIX
 
     val enabled: Boolean
-        get() = BuildConfig.WINDLOOP_UPDATE_CHANNEL == "beta" &&
+        get() = BuildConfig.WINDLOOP_UPDATE_CHANNEL.isNotEmpty() &&
             BreezyWeather.instance.isGitHubUpdateCheckerEnabled
 
     fun isNewVersion(code: Int): Boolean = code in (BuildConfig.VERSION_CODE + 1)..2100000000

@@ -1,25 +1,51 @@
-# Windloop Weather
 
-Windloop Weather is a [Breezy Weather](https://github.com/breezy-weather/breezy-weather) fork for Android with animated radar on the main weather screen.
+<p align="center">
+  <img src="docs/windloop-logo.webp" width="112" height="112" alt="Windloop Weather logo">
+</p>
+
+<h1 align="center">Windloop Weather</h1>
+
+<p align="center">
+  Windloop Weather is an open-source Android weather app based on <a href="https://github.com/breezy-weather/breezy-weather">Breezy Weather</a>, featuring integrated looping radar, redesigned forecasts, adaptive home screen widgets, and a refined weather experience.
+</p>
 
 ## Download
 
-- **Windloop Weather** · `windloop-weather.apk` from the latest stable release.
-- **Windloop Weather Beta** · `windloop-weather-beta.apk` from the beta prerelease.
+> [!NOTE]
+> Windloop supports your freedom to install Android apps from sources you choose. Learn how Android’s developer verification requirements affect independent app distribution. [Keep Android Open](https://keepandroidopen.org/)
 
-[GitHub Releases](https://github.com/jsherminator18/windloop-weather/releases) · [Install guide](INSTALL.md)
+| Channel | APK | Where to get it |
+| --- | --- | --- |
+| **Windloop Weather** | `windloop-weather.apk` | [Latest stable release](https://github.com/jsherminator18/windloop-weather/releases/latest) |
+| **Windloop Weather Beta** | `windloop-weather-beta.apk` | [Newest prerelease on GitHub Releases](https://github.com/jsherminator18/windloop-weather/releases) |
 
-## Radar and weather sources
+Open the APK on your Android device to install it. Stable, Beta, and official Breezy Weather can be installed side by side. On current releases, open **Settings → App updates → Check for app updates** to check for a newer build in your channel. [Install guide](INSTALL.md)
 
-- The radar card centers on the selected location and lets you play or pause recent precipitation and scrub the timeline. Tap the card to expand the map, or use the existing homepage settings to reorder or hide it. [Radar guide](docs/RADAR.md)
-- LibreWXR provides the native radar without an API key. Windy, Blitzortung, and WunderMap are available as in-app web maps on the expanded screen. [Radar data and attribution](docs/radar-preview.md#data-and-attribution)
-- Some weather providers require your own API key. [Weather source help](HELP.md#weather-sources-in-the-beta)
+## What Windloop adds
 
-## Source code and support
+Windloop builds on Breezy Weather with integrated weather radar, redesigned forecasts and widgets, and improvements to the everyday weather experience.
 
-- Stable releases come from [`main`](https://github.com/jsherminator18/windloop-weather/tree/main). Radar development and beta releases come from [`beta`](https://github.com/jsherminator18/windloop-weather/tree/beta).
-- For a problem specific to **Windloop Weather**, use the [fork’s issue tracker](https://github.com/jsherminator18/windloop-weather/issues).
-- For the official app, releases, and upstream contributions, use the [Breezy Weather project](https://github.com/breezy-weather/breezy-weather).
-- See the [build and maintenance guide](docs/radar-preview.md), [privacy policy](PRIVACY.md), and [contribution guide](CONTRIBUTING.md).
+- **Integrated weather radar.** Interactive, animated LibreWXR radar directly on the main weather screen, with historical precipitation playback, timeline scrubbing, short-term nowcasting where available, customizable radar colors, and a full-screen map.
+- **Automatic weather refresh on app open.** Weather data can be automatically refreshed when opening the app if the last update was more than 15 minutes ago.
+- **Redesigned daily forecasts.** Explore individual days through a swipeable forecast experience that brings familiar weather cards, animated backgrounds, and detailed conditions to each day's forecast.
+- **Enhanced weather charts.** Redesigned interactive charts with scrollable hourly data, precipitation probability trends, wind direction indicators, improved readability, and reorganized weather details.
+- **Expanded animated weather backgrounds.** New scenes for mostly sunny, overcast, fog, and haze conditions.
+- **Reimagined home screen widgets.** Five adaptive widget designs — Current Weather, Forecast, Trends, Clock + Daily, and Multi City — with responsive layouts, Material You and transparent backgrounds, and independent location selection.
+- **Smarter weather source management.** Global provider preferences with individual location overrides. [Weather sources](docs/SOURCES.md)
+- **Smoother everyday experience.** Improved scrolling, animations, navigation, chart performance, and radar loading, along with unobtrusive weather refreshes that keep existing forecasts visible while new data loads.
+- **In-app updates.** Updates can be installed without leaving the app, with configurable update checks, notifications, and silent installation options.
+
+## Documentation
+
+- [Installation and updates](INSTALL.md)
+- [Help and troubleshooting](HELP.md)
+- [Weather radar](docs/RADAR.md)
+- [Weather sources and coverage](docs/SOURCES.md)
+- [Weather updates and caching](docs/UPDATES.md)
+- [Contributing](CONTRIBUTING.md)
+
+## Credits and license
+
+Windloop Weather is based on [Breezy Weather](https://github.com/breezy-weather/breezy-weather) and builds on the work of its developers and contributors.
 
 The fork retains Breezy Weather’s copyright and licensing under the [LGPL-3.0](LICENSE) and the [additional license terms](LICENSE_ADDITIONAL).

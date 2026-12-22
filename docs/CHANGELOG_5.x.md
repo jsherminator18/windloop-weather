@@ -1,3 +1,7 @@
+# Breezy Weather 5.x changelog
+
+Historical releases from the project that Windloop Weather builds on. [Windloop release history](../CHANGELOG.md)
+
 # Version 5.4.8 (2025-06-22)
 
 **Improvements and fixes**

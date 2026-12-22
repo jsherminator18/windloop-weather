@@ -1,6 +1,6 @@
-# Breezy Weather unit conversion and formatting library
+# Weather unit conversion and formatting
 
-Android library to handle:
+Windloop uses this Android library, inherited from Breezy Weather, for
 
 - Unit conversion, with syntax inspired by [Kotlin duration](https://kotlinlang.org/docs/time-measurement.html#time-sources).
 - Unit formatting in various languages, including on devices without ICU support or with missing CLDR data, with a simplified backport (no handling of plural and non-nominative rules)

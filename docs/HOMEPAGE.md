@@ -1,6 +1,6 @@
 # Main screen
 
-This page intends to give some explanations to how features displayed in the main screen of Breezy Weather work and how they should be interpreted. Position of elements are described for a Left-to-Right display.
+The Windloop main screen shows current conditions, radar, and forecasts for the selected location. Positions below refer to a left-to-right display.
 
 Main screen shows the weather for the selected location, with an optional drawer showing location list on large display devices.
 
@@ -69,9 +69,10 @@ Above weather blocks, you have details about current weather:
 
 ## Blocks
 
-By default, blocks are configured to display in this order and can be reordered by drag & drop or from settings:
+You can reorder the main screen cards by dragging them or using the main screen settings. Available cards include
 
 - Alerts (cannot be removed, will always show on top)
+- [Radar](RADAR.md)
 - Precipitation nowcasting
 - Daily forecast
 - Hourly forecast
@@ -101,6 +102,10 @@ The first blocks is always the Alerts.
 Current alerts are listed with their starting time and ending time, if they are valid for a specific period.
 If there are no alerts currently, but there are some scheduled for the future, it will be written, and you will be able to tap on the text to see the details of these future alerts.
 
+
+### Radar
+
+The Radar card shows a map centered on the selected location. Play the precipitation loop, drag the timeline to a frame, or tap the map to open it full screen. [Radar guide](RADAR.md)
 
 ### Nowcasting precipitation
 
@@ -469,4 +474,4 @@ An analog clock is displayed if one of the following conditions is met:
 
 ### Footer
 
-In the footer, you have credits and acknowledgment for the forecast source used for this location, and you can access them for all other sources by tapping the “More” link.
+The footer credits the forecast provider for the selected location. Open **More → Data sources** for additional provider, radar, and basemap credits.

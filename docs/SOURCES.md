@@ -1,22 +1,20 @@
-# Weather sources
+# Weather sources in Windloop Weather
 
-This is a user-end guide to weather sources available in Breezy Weather. If you are a developer looking to add a new source in Breezy Weather, have a look at [contributing](../CONTRIBUTING.md). Unless otherwise mentioned, **the information below is valid assuming you’re using the latest version of Breezy Weather**.
+Windloop recommends providers based on the location and available services. Use **Settings → Weather sources** to set defaults, or **Edit this location** to choose providers for a specific location. Look under **More → Data sources** on the main screen to see which providers supplied the data.
 
-By default, when you add a location manually, Breezy Weather will auto-suggest your national weather source if we have support for it, and combine it with other secondary weather sources for missing features. When we don’t have support for your national weather source, we suggest **Open-Meteo** which is the only free and open source weather source on this list, and probably also the most privacy-friendly.
-
-Below, you can find details about the support and implementation status for features on each weather source. Note that no forecast above 7 days is reliable, so you should not decide based on the highest number of days available.
+The tables describe the features each provider can supply. Availability varies by location and account. 🔐 marks sources that require a personal API key for one or more features. [API key help](../HELP.md#weather-sources-and-api-keys) · [Contributing a source](../CONTRIBUTING.md#add-a-weather-source)
 
 ## Summary
 | Country/Territory                | Source                                                                                            | Supported features                                                                   |
 |----------------------------------|---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
 | 🌐 Worldwide                     | [Open-Meteo](#open-meteo)                                                                         | Forecast, Current, Air quality, Pollen, Search                                       |
-| 🌐 Worldwide                     | [AccuWeather](#accuweather) 🔓                                                                    | Forecast, Current, Air quality, Pollen, Nowcasting, Alerts, Normals, Search, Address |
+| 🌐 Worldwide                     | [AccuWeather](#accuweather) 🔐                                                                    | Forecast, Current, Air quality, Pollen, Nowcasting, Alerts, Normals, Search, Address |
 | 🌐 Worldwide                     | [Android](#android)                                                                               | Address                                                                              |
 | 🌐 Worldwide                     | [GeoNames](#geonames) 🔐                                                                          | Search                                                                               |
 | 🌐 Worldwide                     | [FOSS Public Alert Server](#foss-public-alert-server)                                             | Alerts                                                                               |
 | 🌐 Worldwide                     | [NCEI](#national-centers-for-environmental-information)                                           | Normals                                                                              |
 | 🌐 Worldwide                     | [Nominatim](#nominatim)                                                                           | Address                                                                              |
-| 🌐 Worldwide                     | [OpenWeather](#openweather) 🔓                                                                    | Forecast, Current, Air quality                                                       |
+| 🌐 Worldwide                     | [OpenWeather](#openweather) 🔐                                                                    | Forecast, Current, Air quality                                                       |
 | 🌐 Worldwide                     | [Pirate Weather](#pirate-weather) 🔐                                                              | Forecast, Current, Nowcasting, Alerts                                                |
 | 🌐 Worldwide                     | [WMO Severe Weather](#wmo-severe-weather)                                                         | Alerts                                                                               |
 | 🇦🇽 Åland Islands                 | [FMI](#finnish-meteorological-institute)                                                          | Forecast, Current, Air quality, Alerts, Normals                                      |
@@ -153,7 +151,7 @@ Below, you can find details about the support and implementation status for feat
 </details>
 
 ### AccuWeather
-> 🔐 **This source requires an API key.** Breezy Weather comes with a pre-bundled API key. However, you may also configure your own API key. [Register here](https://developer.accuweather.com/)
+> 🔐 **This source requires an API key.** Enter your personal key in **Settings → Weather sources**. [Register here](https://developer.accuweather.com/)
 
 **[AccuWeather](https://www.accuweather.com/)** is a commercial weather data provider based in State College, Pennsylvania, United States.
 
@@ -184,7 +182,7 @@ Below, you can find details about the support and implementation status for feat
 </details>
 
 ### OpenWeather
-> 🔐 **This source requires an API key.** Breezy Weather comes with a pre-bundled API key. However, it is often rate-limited, so you may want to configure your own API key instead. [Register here](https://home.openweathermap.org/users/sign_up). Pick up the regular free API, not the One Call API which require payment info and is incompatible with Breezy Weather.
+> 🔐 **This source requires an API key.** Enter your personal key in **Settings → Weather sources**. [Register here](https://home.openweathermap.org/users/sign_up). Choose the regular free OpenWeather API.
 
 **[OpenWeather](https://openweathermap.org/)** is a weather data provider based in London, United Kingdom.
 
@@ -1039,7 +1037,7 @@ This source aggregates data from Beijing Meteorological Service, ColorfulClouds 
 5. When prompted, check the box to confirm you have read the terms and conditions and press **Confirm.**
 6. On the **Your Details** page, populate the required fields and **Continue**.
 7. Copy the provided API key
-8. In Breezy Weather, go to Settings > Weather Sources and paste the API key in the section for Met Office (United Kingdom)
+8. In Windloop, go to **Settings → Weather sources** and paste the API key in the section for Met Office (United Kingdom)
 9. The Met Office should now work as a source.
 </details>
 
@@ -1283,7 +1281,7 @@ This source aggregates data from Beijing Meteorological Service, ColorfulClouds 
 **Android** can provide on some devices the address lookup feature. It uses the native Geocoder APIs. However, a backend for this geocoder is necessary for this to work.
 Google Play Services usually provide this backend. Some OS with only a partial subset of Google Play Services features, such as GrapheneOS, don’t have a backend implementation.
 
-This source doesn’t provide timezone support, so Breezy Weather will fallback to device’s timezone.
+This source doesn’t provide timezone support, so Windloop uses the device’s time zone.
 
 ### ATMO
 ATMO sources can be added as an **Air Quality** source for some regions of France.
