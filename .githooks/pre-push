@@ -12,5 +12,5 @@ while read -r local_ref local_sha remote_ref _; do
     fi
 
     printf '%s\n' 'Checking Windloop Weather Beta before pushing to GitHub.' >&2
-    bash scripts/check-android.sh < /dev/null >&2
+    bash scripts/check-formatting-and-compile-kotlin.sh < /dev/null >&2
 done
