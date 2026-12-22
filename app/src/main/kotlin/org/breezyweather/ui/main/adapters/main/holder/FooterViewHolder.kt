@@ -54,12 +54,14 @@ import androidx.compose.ui.text.withLink
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.source.SourceFeature
+import org.breezyweather.BuildConfig
 import org.breezyweather.R
 import org.breezyweather.common.extensions.splitKeeping
 import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.common.source.HttpSource
 import org.breezyweather.domain.source.resourceName
 import org.breezyweather.domain.weather.model.isIndexValid
+import org.breezyweather.sources.lorenz.LorenzAtlas
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.main.MainActivity
@@ -317,6 +319,23 @@ class FooterViewHolder(
                                         )
                                     }
                                 )
+                            }
+                            if (BuildConfig.FLAVOR != "freenet") {
+                                item(key = LorenzAtlas.id) {
+                                    ListItem(
+                                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                        headlineContent = { Text(LorenzAtlas.name) },
+                                        supportingContent = {
+                                            val credit = stringResource(R.string.dark_sky_atlas)
+                                            Text(
+                                                linkedAttribution(
+                                                    credit + "\n" + stringResource(R.string.dark_sky_description),
+                                                    mapOf(credit to LorenzAtlas.INFO_URL)
+                                                )
+                                            )
+                                        }
+                                    )
+                                }
                             }
                         }
                         val deviceCards = visibleCards.filter {

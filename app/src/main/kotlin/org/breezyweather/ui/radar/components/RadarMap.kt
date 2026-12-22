@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -53,6 +54,7 @@ import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.RasterLayer
 import org.maplibre.compose.map.MapEvent
+import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.RenderStats
@@ -91,7 +93,7 @@ internal fun RadarUrl.withRadarPalette(palette: String?): String = url.replace(
 
 internal const val RADAR_MAP_INITIAL_ZOOM = 7.5
 
-internal val northUp = MapInteractions {
+private val northUp = MapInteractions {
     camera {
         rotate { enabled = false }
         pitch { enabled = false }
@@ -247,41 +249,52 @@ internal fun RadarMap(
                 }
             }
         }
-        var showLoadingCover by remember(mapState) { mutableStateOf(true) }
-        LaunchedEffect(mapState) {
-            withTimeoutOrNull(MAP_STARTUP_TIMEOUT_MILLIS) {
-                mapState.events.first { event ->
-                    event == MapEvent.Idle || event is MapEvent.StyleLoadFailed ||
-                        (event is MapEvent.FrameRendered && event.stats?.mode == RenderStats.Mode.Full)
-                }
-            }
-            showLoadingCover = false
-        }
+        var showLoadingCover by rememberMapLoadingCover(mapState)
         LaunchedEffect(displayedFrame) {
             if (displayedFrame != null) showLoadingCover = false
         }
         SideEffect { timeline.displayedFrame = displayedFrame.takeUnless { showLoadingCover } }
-        val loadingColor = MaterialTheme.colorScheme.surface
-        MaplibreMap(
-            modifier = modifier,
-            state = mapState,
-            interactions = northUp,
-            uiOptions = MapUiOptions.Standard,
-            // An explicit overlay also keeps MapLibre's default logo and controls hidden.
-            overlay = {
-                Box(Modifier.fillMaxSize()) {
-                    if (showLoadingCover) {
-                        Box(
-                            modifier = Modifier.fillMaxSize().background(loadingColor),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator()
-                        }
+        WeatherMapSurface(mapState, showLoadingCover, modifier)
+    }
+}
+
+@Composable
+internal fun rememberMapLoadingCover(mapState: MapState): MutableState<Boolean> {
+    val loading = remember(mapState) { mutableStateOf(true) }
+    LaunchedEffect(mapState) {
+        withTimeoutOrNull(MAP_STARTUP_TIMEOUT_MILLIS) {
+            mapState.events.first { event ->
+                event == MapEvent.Idle || event is MapEvent.StyleLoadFailed ||
+                    (event is MapEvent.FrameRendered && event.stats?.mode == RenderStats.Mode.Full)
+            }
+        }
+        loading.value = false
+    }
+    return loading
+}
+
+@Composable
+internal fun WeatherMapSurface(mapState: MapState, showLoadingCover: Boolean, modifier: Modifier = Modifier) {
+    val loadingColor = MaterialTheme.colorScheme.surface
+    MaplibreMap(
+        modifier = modifier,
+        state = mapState,
+        interactions = northUp,
+        uiOptions = MapUiOptions.Standard,
+        // An explicit overlay also keeps MapLibre's default logo and controls hidden.
+        overlay = {
+            Box(Modifier.fillMaxSize()) {
+                if (showLoadingCover) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(loadingColor),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
                     }
                 }
             }
-        )
-    }
+        }
+    )
 }
 
 private fun radarLayerId(url: String): String = "radar-frame-${url.hashCode().toUInt()}"

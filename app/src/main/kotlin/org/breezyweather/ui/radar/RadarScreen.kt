@@ -50,7 +50,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.breezyweather.R
 import org.breezyweather.common.extensions.setSystemBarStyle
 import org.breezyweather.domain.settings.SettingsManager
-import org.breezyweather.sources.lorenz.LorenzAtlas
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.insets.BWCenterAlignedTopAppBar
 import org.breezyweather.ui.radar.components.DarkSkyMap
@@ -108,7 +107,31 @@ internal fun RadarScreen(
                     title = stringResource(R.string.radar_title),
                     onBackPressed = onBackPressed,
                     actions = {
-                        // TODO: Icon to switch source
+                        if (radarUiState.wrapper != null) {
+                            IconButton(
+                                onClick = {
+                                    dialogSettingsOpenState.value = true
+                                }
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_settings),
+                                    contentDescription = stringResource(R.string.action_settings),
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        } else if (radarUiState.webViewUrl != null) {
+                            IconButton(
+                                onClick = {
+                                    uriHandler.openUri(radarUiState.webViewUrl!!)
+                                }
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_open_in_new),
+                                    contentDescription = stringResource(R.string.action_open_in_external_browser),
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
 
                         Box {
                             IconButton(
@@ -141,32 +164,6 @@ internal fun RadarScreen(
                                 }
                             }
                         }
-
-                        if (radarUiState.wrapper != null) {
-                            IconButton(
-                                onClick = {
-                                    dialogSettingsOpenState.value = true
-                                }
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.ic_settings),
-                                    contentDescription = stringResource(R.string.action_settings),
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        } else if (radarUiState.webViewUrl != null) {
-                            IconButton(
-                                onClick = {
-                                    uriHandler.openUri(radarUiState.webViewUrl!!)
-                                }
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.ic_open_in_new),
-                                    contentDescription = stringResource(R.string.action_open_in_external_browser),
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
                     }
                 )
             }
@@ -175,7 +172,6 @@ internal fun RadarScreen(
                 DarkSkyMap(
                     location = requireNotNull(radarUiState.location),
                     isLightTheme = isLightTheme,
-                    onOpenAtlas = { uriHandler.openUri(LorenzAtlas.INFO_URL) },
                     modifier = Modifier.padding(it)
                 )
             } else if (radarUiState.wrapper != null) {

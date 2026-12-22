@@ -16,11 +16,11 @@
 
 package org.breezyweather.ui.radar.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
@@ -43,7 +42,6 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.layers.RasterLayer
 import org.maplibre.compose.map.MapEvent
-import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.sources.rememberRasterTileSource
 import org.maplibre.spatialk.geojson.Position
@@ -52,12 +50,11 @@ import org.maplibre.spatialk.geojson.Position
 internal fun DarkSkyMap(
     location: Location,
     isLightTheme: Boolean,
-    onOpenAtlas: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val center = Position(latitude = location.latitude, longitude = location.longitude)
     var retry by remember { mutableIntStateOf(0) }
-    Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         key(center, isLightTheme, retry) {
             val state = rememberMapState(
                 baseStyle = radarBaseStyle(isLightTheme),
@@ -82,26 +79,18 @@ internal fun DarkSkyMap(
                     }
                 }
             }
-            MaplibreMap(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                state = state,
-                interactions = northUp
-            )
+            val loading by rememberMapLoadingCover(state)
+            WeatherMapSurface(state, loading && !failed, Modifier.fillMaxSize())
             if (failed) {
-                Text(stringResource(R.string.dark_sky_error))
-                TextButton(onClick = { retry++ }) {
-                    Text(stringResource(R.string.action_refresh))
+                Surface {
+                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.dark_sky_error))
+                        TextButton(onClick = { retry++ }) {
+                            Text(stringResource(R.string.action_refresh))
+                        }
+                    }
                 }
             }
         }
-        TextButton(onClick = onOpenAtlas) {
-            Text(stringResource(R.string.dark_sky_atlas))
-        }
-        Text(
-            text = stringResource(R.string.dark_sky_description),
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center
-        )
     }
 }
