@@ -16,5 +16,6 @@ Windloop Weather is an Android fork of [Breezy Weather](https://github.com/breez
 
 ## Validation and privacy
 
-- For Android changes, run `bash scripts/check-formatting-and-compile-kotlin.sh` and relevant tests. Review the diff and report any checks you could not run.
+- Run `bash scripts/check-formatting-and-compile-kotlin.sh` and relevant Android tests only before tagging a beta or stable release. Report any checks you could not run.
+- Review the diff for every change.
 - Keep personal information, credentials, API secrets, and signing keys out of Git.
