@@ -136,7 +136,7 @@ jobs:
               total = $1
               hits = 0
               for (i = 3; i + 2 <= NF; i++)
-                if ($(i + 1) == "from" && $(i + 2) == "cache")
+                if ($(i + 1) == "from" && $(i + 2) ~ /^cache,?$/)
                   hits = $i
             }
             END {
