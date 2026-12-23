@@ -35,6 +35,7 @@ import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.temperature.Temperature
+import kotlin.math.roundToInt
 
 class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
 
@@ -48,12 +49,13 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_material_you_compact_current)
             val density = context.resources.displayMetrics.density
+            val roomy = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                size.widthPx >= 138 * density && size.heightPx >= 64 * density
+            val iconSize = if (roomy) 48f else 38f
+            val temperatureWidth = if (roomy) 78f else 60f
+            val temperatureHeight = if (roomy) 46f else 35f
+            val rangeTextSize = if (roomy) 14f else 13f
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val roomy = size.widthPx >= 138 * density && size.heightPx >= 64 * density
-                val iconSize = if (roomy) 48f else 38f
-                val temperatureWidth = if (roomy) 78f else 60f
-                val temperatureHeight = if (roomy) 46f else 35f
-                val rangeTextSize = if (roomy) 14f else 13f
                 views.setViewLayoutWidth(R.id.widget_compact_current_icon, iconSize, TypedValue.COMPLEX_UNIT_DIP)
                 views.setViewLayoutHeight(R.id.widget_compact_current_icon, iconSize, TypedValue.COMPLEX_UNIT_DIP)
                 views.setViewLayoutWidth(
@@ -129,6 +131,16 @@ class MaterialYouCurrentWidgetIMP : AbstractRemoteViewsPresenter() {
                 R.id.widget_compact_current_range_gap,
                 if (high != null && low != null) View.VISIBLE else View.GONE
             )
+            // Let the root's center gravity position the entire group, independent of the temperature text.
+            val iconWidth = if (weatherCode != null) {
+                (iconSize * density).roundToInt() + (4 * density).roundToInt()
+            } else {
+                0
+            }
+            val space = (size.widthPx - iconWidth - (temperatureWidth * density).roundToInt()).coerceAtLeast(0)
+            val horizontal = minOf((4 * density).roundToInt(), space / 2)
+            val vertical = (2 * density).roundToInt()
+            views.setViewPadding(R.id.widget_compact_current, horizontal, vertical, horizontal, vertical)
             views.setOnClickPendingIntent(
                 R.id.widget_compact_current,
                 getWeatherPendingIntent(

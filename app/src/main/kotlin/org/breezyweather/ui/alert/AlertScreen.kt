@@ -156,10 +156,9 @@ internal fun AlertScreen(
                                         )
                                     }
                                     alert.getFormattedDates(alertUiState.location!!, context)
-                                        .takeUnless { dates -> dates.isEmpty() }
-                                        ?.let { dates ->
+                                        ?.let { dateTime ->
                                             Text(
-                                                text = dates,
+                                                text = dateTime,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 style = MaterialTheme.typography.labelMedium,
                                                 modifier = Modifier
@@ -168,7 +167,7 @@ internal fun AlertScreen(
                                                             alertUiState.location!!,
                                                             context,
                                                             full = true
-                                                        )
+                                                        ) ?: dateTime
                                                     }
                                             )
                                         }

@@ -34,6 +34,13 @@ interface LocationSearchSource : AddressSource {
     val locationSearchAttribution: String
 
     /**
+     * Whether the source can be searched while the user is still typing
+     * Only enable it if the terms and the request limits of the source allow it
+     */
+    val supportsSearchAsYouType: Boolean
+        get() = false
+
+    /**
      * Returns a list of Breezy Weather Location results from a query
      */
     fun requestLocationSearch(context: Context, query: String): Observable<List<LocationAddressInfo>>

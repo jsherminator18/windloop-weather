@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
@@ -37,18 +36,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Alert
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.utils.helpers.IntentHelper
@@ -57,7 +55,6 @@ import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.compose.themeRipple
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
-import java.util.Date
 
 class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_alert, parent, false)
@@ -73,19 +70,20 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     ) {
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
-        // Don’t show if alertList only contains alerts in the past
-        if (location.weather?.alertList?.any { it.endDate == null || it.endDate!!.time > Date().time } == true) {
+        val weather = location.weather
+        val alerts = weather?.toAlertsWrapper().orEmpty()
+        if (weather != null && alerts.isNotEmpty()) {
+            val activeAlerts = weather.currentAlertList.toSet()
+            val (currentAlerts, upcomingAlerts) = alerts.partition { it in activeAlerts }
+            val sortedUpcomingAlerts = upcomingAlerts.sortedBy { it.startDate?.time ?: Long.MAX_VALUE }
+            val singleUpcomingAlert = upcomingAlerts.singleOrNull()?.takeIf { currentAlerts.isEmpty() }
             itemView.visibility = View.VISIBLE
             itemView.setOnClickListener {
-                IntentHelper.startAlertActivity(activity, location.formattedId)
+                IntentHelper.startAlertActivity(activity, location.formattedId, singleUpcomingAlert?.alertId)
             }
             itemView.findViewById<ComposeView>(R.id.container_main_first_card_alert_list).setContent {
                 BreezyWeatherTheme(!ThemeManager.isLightTheme(activity, location)) {
-                    if (location.weather!!.currentAlertList.isEmpty()) {
-                        UpcomingAlerts(location.formattedId)
-                    } else {
-                        AlertList(location)
-                    }
+                    AlertList(location, currentAlerts, sortedUpcomingAlerts)
                 }
             }
         } else {
@@ -94,19 +92,23 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     }
 
     @Composable
-    fun UpcomingAlerts(
-        formattedId: String,
+    private fun UpcomingAlert(
+        location: Location,
+        alert: Alert,
         modifier: Modifier = Modifier,
     ) {
         val activity = LocalActivity.current
+        val context = LocalContext.current
+        val timing = alert.getFormattedDates(location, context, labelSingleEndpoint = true)
         ListItem(
             modifier = modifier
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = themeRipple(),
+                    onClickLabel = stringResource(R.string.action_view_alert_details),
                     onClick = {
                         activity?.let {
-                            IntentHelper.startAlertActivity(it, formattedId)
+                            IntentHelper.startAlertActivity(it, location.formattedId, alert.alertId)
                         }
                     }
                 ),
@@ -115,30 +117,33 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
             ),
             headlineContent = {
                 Text(
-                    stringResource(R.string.alerts_to_follow),
+                    alert.headline?.takeUnless { it.isBlank() } ?: stringResource(R.string.alert),
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium
                 )
             },
+            supportingContent = timing?.let {
+                {
+                    Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
             leadingContent = {
-                Icon(
-                    painterResource(R.drawable.ic_warning),
-                    contentDescription = stringResource(R.string.alerts_to_follow),
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
+                AlertSeverityIcon(alert)
             }
         )
     }
 
     @Composable
-    fun AlertList(
+    private fun AlertList(
         location: Location,
+        currentAlerts: List<Alert>,
+        upcomingAlerts: List<Alert>,
         modifier: Modifier = Modifier,
     ) {
         val activity = LocalActivity.current
         val context = LocalContext.current
         Column {
-            location.weather!!.currentAlertList.forEach { currentAlert ->
+            currentAlerts.forEach { currentAlert ->
                 ListItem(
                     modifier = modifier
                         .clickable(
@@ -162,10 +167,10 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                             style = MaterialTheme.typography.titleMedium
                         )
                     },
-                    supportingContent = currentAlert.startDate?.let {
+                    supportingContent = currentAlert.getFormattedDates(location, context)?.let { dateTime ->
                         {
                             Text(
-                                currentAlert.getFormattedDates(location, context),
+                                dateTime,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .clearAndSetSemantics {
@@ -173,23 +178,30 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                                             location,
                                             context,
                                             full = true
-                                        )
+                                        ) ?: dateTime
                                     }
                             )
                         }
                     },
                     leadingContent = {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(dimensionResource(R.dimen.material_icon_size))
-                                .aspectRatio(ratio = 1F)
-                                .clip(shape = MaterialShapes.Triangle.toShape())
-                                .background(Color(currentAlert.color))
-                        ) {}
+                        AlertSeverityIcon(currentAlert)
                     }
                 )
             }
+            upcomingAlerts.forEach { upcomingAlert ->
+                UpcomingAlert(location, upcomingAlert, modifier)
+            }
         }
+    }
+
+    @Composable
+    private fun AlertSeverityIcon(alert: Alert) {
+        Box(
+            modifier = Modifier
+                .size(dimensionResource(R.dimen.material_icon_size))
+                .aspectRatio(ratio = 1F)
+                .clip(shape = MaterialShapes.Triangle.toShape())
+                .background(Color(alert.color))
+        )
     }
 }

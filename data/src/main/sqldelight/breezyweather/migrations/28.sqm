@@ -1,0 +1,29 @@
+-- Rebuild the table for Android SQLite versions without ALTER TABLE DROP COLUMN.
+CREATE TABLE alerts_without_category(
+    _id INTEGER NOT NULL PRIMARY KEY,
+    location_formatted_id TEXT NOT NULL,
+    alert_id TEXT NOT NULL,
+    start_date INTEGER,
+    end_date INTEGER,
+    headline TEXT,
+    description TEXT,
+    instruction TEXT,
+    source TEXT,
+    severity INTEGER NOT NULL,
+    color INTEGER NOT NULL,
+
+    FOREIGN KEY(location_formatted_id) REFERENCES locations (formatted_id)
+    ON DELETE CASCADE
+);
+
+INSERT INTO alerts_without_category(
+    _id, location_formatted_id, alert_id, start_date, end_date, headline,
+    description, instruction, source, severity, color
+)
+SELECT _id, location_formatted_id, alert_id, start_date, end_date, headline,
+       description, instruction, source, severity, color
+FROM alerts;
+
+DROP TABLE alerts;
+ALTER TABLE alerts_without_category RENAME TO alerts;
+CREATE INDEX alerts_location_formatted_id_index ON alerts(location_formatted_id);

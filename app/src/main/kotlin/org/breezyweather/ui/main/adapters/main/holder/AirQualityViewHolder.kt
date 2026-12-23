@@ -65,9 +65,7 @@ class AirQualityViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
         val talkBackBuilder = StringBuilder()
-        val day = forecastDay
-        val airQuality = if (day != null) day.airQuality else location.weather!!.validAirQuality
-        airQuality?.let { airQuality ->
+        location.weather!!.validAirQuality?.let { airQuality ->
             mAqiIndex = airQuality.getIndex() ?: 0
             mEnable = true
             if (itemAnimationEnabled) {

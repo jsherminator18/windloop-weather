@@ -136,7 +136,6 @@ class MainActivityViewModel @Inject constructor(
                 _currentLocation.value = DayNightLocation(location = it)
                 WidgetLocations.rememberViewed(getApplication(), it)
             }
-            WidgetLocations.preserveExisting(getApplication(), validList)
             _validLocationList.value = validList
             postUpdate(validList)
 

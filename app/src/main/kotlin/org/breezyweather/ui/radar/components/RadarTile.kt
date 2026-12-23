@@ -18,6 +18,7 @@ package org.breezyweather.ui.radar.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,141 +29,171 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import breezyweather.domain.radar.model.RadarInfo
 import org.breezyweather.R
 import org.breezyweather.common.extensions.formatPercent
+import org.breezyweather.sources.lorenz.LorenzAtlas
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.radar.RadarUiState
 import org.breezyweather.ui.settings.preference.composables.ListPreferenceViewWithCard
 import org.breezyweather.unit.ratio.Ratio.Companion.fraction
 
 @Composable
-internal fun RadarTile(
-    radarUiState: RadarUiState,
+internal fun RadarMapTabs(
+    tabs: Map<String, String>,
     selectedType: String?,
     onSelectType: (String) -> Unit,
+) {
+    ButtonGroup(
+        modifier = Modifier.padding(
+            start = dimensionResource(R.dimen.normal_margin),
+            end = dimensionResource(R.dimen.normal_margin),
+            bottom = dimensionResource(R.dimen.normal_margin)
+        ),
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+    ) {
+        tabs.forEach { (key, label) ->
+            toggleableItem(
+                checked = selectedType == key,
+                onCheckedChange = { onSelectType(key) },
+                label = label
+            )
+        }
+    }
+}
+
+@Composable
+internal fun RadarTile(
+    mapCamera: WeatherMapCamera,
+    radarUiState: RadarUiState,
+    selectedType: String?,
     selectedPalette: String?,
-    onSelectPalette: (String) -> Unit,
-    dialogSettingsOpenState: Boolean,
-    closeSettings: () -> Unit,
+    opacity: Float,
     isLightTheme: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val radarInfo = radarUiState.wrapper?.info.orEmpty()
     val selectedInfo = radarInfo[selectedType]
     val timeline = rememberRadarTimeline(selectedInfo?.url.orEmpty(), radarUiState.location?.formattedId, selectedType)
-    val colorSchemes = selectedInfo?.colorSchemes.orEmpty()
-    var opacity by remember { mutableFloatStateOf(0.8f) }
-    val context = LocalContext.current
-
-    Column(modifier = modifier.fillMaxSize()) {
-        if (radarInfo.size > 1 && selectedType != null) {
-            ButtonGroup(
-                modifier = Modifier.padding(
-                    start = dimensionResource(R.dimen.normal_margin),
-                    end = dimensionResource(R.dimen.normal_margin),
-                    bottom = dimensionResource(R.dimen.normal_margin)
-                ),
-                overflowIndicator = { menuState ->
-                    ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-                },
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-            ) {
-                radarInfo.forEach { (key, info) ->
-                    toggleableItem(
-                        checked = selectedType == key,
-                        onCheckedChange = { onSelectType(key) },
-                        label = info.name
-                    )
-                }
-            }
-        }
-        RadarMap(
-            location = radarUiState.location,
-            timeline = timeline,
-            palette = selectedPalette,
-            opacity = opacity,
-            isLightTheme = isLightTheme,
-            modifier = Modifier.fillMaxWidth().weight(1f)
+    val timelineContent: @Composable () -> Unit = {
+        RadarTimeline(
+            timeline,
+            radarUiState.location,
+            showCurrentLabel = selectedType == "radar",
+            expandedRadar = selectedType != LorenzAtlas.ID
         )
-        RadarTimeline(timeline, radarUiState.location, showCurrentLabel = selectedType == "radar")
     }
-    if (dialogSettingsOpenState) {
-        AlertDialogNoPadding(
-            onDismissRequest = {
-                closeSettings()
-            },
-            title = {
-                Text(
-                    text = stringResource(R.string.action_settings),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.headlineSmall
+
+    if (selectedType == LorenzAtlas.ID) {
+        SubcomposeLayout(modifier.fillMaxSize()) { constraints ->
+            // Match the radar viewport's center by measuring the timeline without placing it.
+            val timelineHeight = subcompose("timeline", timelineContent)
+                .single().measure(constraints.copy(minHeight = 0)).height.toDp()
+            val map = subcompose("map") {
+                DarkSkyMap(
+                    mapCamera = mapCamera,
+                    location = requireNotNull(radarUiState.location),
+                    opacity = opacity,
+                    isLightTheme = isLightTheme,
+                    viewportInsets = PaddingValues(bottom = timelineHeight)
                 )
-            },
-            text = {
-                Column {
-                    if (colorSchemes.isNotEmpty() && selectedPalette != null) {
-                        Column(
-                            modifier = Modifier.padding(dimensionResource(R.dimen.normal_margin))
-                        ) {
-                            ListPreferenceViewWithCard(
-                                title = stringResource(R.string.radar_color_scheme),
-                                summary = { _, value ->
-                                    colorSchemes.firstOrNull { it.replacePath == value }?.name.orEmpty()
-                                },
-                                selectedKey = selectedPalette,
-                                valueArray = colorSchemes.map { value -> value.replacePath }.toTypedArray(),
-                                nameArray = colorSchemes.map { value -> value.name }.toTypedArray(),
-                                withState = false,
-                                isFirst = true,
-                                isLast = true,
-                                onValueChanged = onSelectPalette
-                            )
-                        }
-                    }
+            }.single().measure(constraints)
+            layout(map.width, map.height) { map.placeRelative(0, 0) }
+        }
+    } else {
+        Column(modifier = modifier.fillMaxSize()) {
+            RadarMap(
+                mapCamera = mapCamera,
+                location = radarUiState.location,
+                timeline = timeline,
+                palette = selectedPalette,
+                opacity = opacity,
+                isLightTheme = isLightTheme,
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            )
+            timelineContent()
+        }
+    }
+}
+
+@Composable
+internal fun MapSettingsDialog(
+    selectedInfo: RadarInfo?,
+    selectedPalette: String?,
+    onSelectPalette: (String) -> Unit,
+    opacity: Float,
+    onOpacityChange: (Float) -> Unit,
+    closeSettings: () -> Unit,
+) {
+    val colorSchemes = selectedInfo?.colorSchemes.orEmpty()
+    val context = LocalContext.current
+    AlertDialogNoPadding(
+        onDismissRequest = closeSettings,
+        title = {
+            Text(
+                text = stringResource(R.string.action_settings),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.headlineSmall
+            )
+        },
+        text = {
+            Column {
+                if (colorSchemes.isNotEmpty() && selectedPalette != null) {
                     Column(
                         modifier = Modifier.padding(dimensionResource(R.dimen.normal_margin))
                     ) {
-                        Slider(
-                            value = opacity,
-                            onValueChange = { newValue ->
-                                opacity = newValue
+                        ListPreferenceViewWithCard(
+                            title = stringResource(R.string.radar_color_scheme),
+                            summary = { _, value ->
+                                colorSchemes.firstOrNull { it.replacePath == value }?.name.orEmpty()
                             },
-                            steps = 9,
-                            valueRange = 0f..1f
-                        )
-
-                        Text(
-                            modifier = Modifier.fillMaxWidth(),
-                            text = opacity.toDouble().fraction.formatPercent(context),
-                            textAlign = TextAlign.Center
+                            selectedKey = selectedPalette,
+                            valueArray = colorSchemes.map { value -> value.replacePath }.toTypedArray(),
+                            nameArray = colorSchemes.map { value -> value.name }.toTypedArray(),
+                            withState = false,
+                            isFirst = true,
+                            isLast = true,
+                            onValueChanged = onSelectPalette
                         )
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        closeSettings()
-                    }
+                Column(
+                    modifier = Modifier.padding(dimensionResource(R.dimen.normal_margin))
                 ) {
+                    Slider(
+                        value = opacity,
+                        onValueChange = onOpacityChange,
+                        steps = 9,
+                        valueRange = 0f..1f
+                    )
+
                     Text(
-                        text = stringResource(R.string.action_close),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge
+                        modifier = Modifier.fillMaxWidth(),
+                        text = opacity.toDouble().fraction.formatPercent(context),
+                        textAlign = TextAlign.Center
                     )
                 }
             }
-        )
-    }
+        },
+        confirmButton = {
+            TextButton(onClick = closeSettings) {
+                Text(
+                    text = stringResource(R.string.action_close),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
+    )
 }

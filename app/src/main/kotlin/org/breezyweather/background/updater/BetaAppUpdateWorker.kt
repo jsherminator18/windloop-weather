@@ -64,13 +64,22 @@ class BetaAppUpdateWorker @AssistedInject constructor(
             val apk = File(context.cacheDir, "windloop-beta-update.apk")
             try {
                 val sessions = installer.mySessions.filter { it.appPackageName == context.packageName }
-                for (session in sessions) {
-                    // Recover an unfinished write if the app process died before committing it.
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !session.isSealed) {
-                        installer.abandonSession(session.sessionId)
-                    } else {
+                if (sessions.isNotEmpty()) {
+                    if (BetaAppUpdate.confirmation(context, code) != null) {
+                        BetaAppUpdateReceiver.publish(context, code, BetaAppUpdateStatus.ConfirmationRequired)
                         return@withLock Result.success()
                     }
+                    if (BetaAppUpdateReceiver.latestStatus.value == code to BetaAppUpdateStatus.Installing) {
+                        return@withLock Result.success()
+                    }
+                    val waiting = BetaAppUpdateReceiver.pendingStatus(context)
+                    if (automatic && waiting != null && waiting.first > code &&
+                        waiting.second == BetaAppUpdateStatus.ConfirmationRequired
+                    ) {
+                        return@withLock Result.success()
+                    }
+                    // The rest are for another version, or unfinished because the app process died.
+                    sessions.forEach { installer.abandonSession(it.sessionId) }
                 }
                 BetaAppUpdateReceiver.publish(context, code, BetaAppUpdateStatus.Downloading)
                 download(code, apk)
@@ -87,6 +96,10 @@ class BetaAppUpdateWorker @AssistedInject constructor(
                 submit(installer, code, apk)
                 Result.success()
             } catch (e: CancellationException) {
+                BetaAppUpdateReceiver.latestStatus.compareAndSet(
+                    code to BetaAppUpdateStatus.Downloading,
+                    code to BetaAppUpdateStatus.Available
+                )
                 throw e
             } catch (e: IOException) {
                 BetaAppUpdateReceiver.publish(context, code, BetaAppUpdateStatus.Failed)

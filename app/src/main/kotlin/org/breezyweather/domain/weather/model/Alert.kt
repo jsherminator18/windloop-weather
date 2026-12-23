@@ -19,38 +19,62 @@ package org.breezyweather.domain.weather.model
 import android.content.Context
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.model.Alert
+import org.breezyweather.R
 import org.breezyweather.common.extensions.getFormattedFullDayAndMonth
 import org.breezyweather.common.extensions.getFormattedMediumDayAndMonth
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
+import java.util.Calendar
+import java.util.Date
 
 fun Alert.getFormattedDates(
     location: Location,
     context: Context,
     full: Boolean = false,
-): String {
-    val builder = StringBuilder()
-    startDate?.let { startDate ->
-        val startDateDay = if (full) {
-            startDate.getFormattedFullDayAndMonth(location, context)
-        } else {
-            startDate.getFormattedMediumDayAndMonth(location, context)
-        }
-        builder.append(startDateDay)
-            .append(context.getString(org.breezyweather.unit.R.string.locale_separator))
-            .append(startDate.getFormattedTime(location, context, context.is12Hour))
-        endDate?.let { endDate ->
-            builder.append(" — ")
-            val endDateDay = if (full) {
-                startDate.getFormattedFullDayAndMonth(location, context)
-            } else {
-                endDate.getFormattedMediumDayAndMonth(location, context)
-            }
-            if (startDateDay != endDateDay) {
-                builder.append(endDateDay).append(context.getString(org.breezyweather.unit.R.string.locale_separator))
-            }
-            builder.append(endDate.getFormattedTime(location, context, context.is12Hour))
-        }
+    labelSingleEndpoint: Boolean = false,
+): String? {
+    val start = startDate
+    val end = endDate
+    val first = start ?: end ?: return null
+    val today = Calendar.getInstance(location.timeZone)
+    val firstDateTime = first.getFormattedAlertDateTime(location, context, full, today)
+    if (start == null || end == null) {
+        if (!labelSingleEndpoint) return firstDateTime
+        val label = if (start == null) R.string.alert_ends_at else R.string.alert_starts_at
+        return context.getString(label, firstDateTime)
     }
-    return builder.toString()
+
+    val endDateTime = if (start.localDay(location).isSameDay(end.localDay(location))) {
+        end.getFormattedTime(location, context, context.is12Hour)
+    } else {
+        end.getFormattedAlertDateTime(location, context, full, today)
+    }
+    return "$firstDateTime — $endDateTime"
 }
+
+fun Date.getFormattedAlertDateTime(location: Location, context: Context): String =
+    getFormattedAlertDateTime(location, context, full = false, today = Calendar.getInstance(location.timeZone))
+
+private fun Date.getFormattedAlertDateTime(
+    location: Location,
+    context: Context,
+    full: Boolean,
+    today: Calendar,
+): String {
+    val day = localDay(location)
+    val tomorrow = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+    val dayLabel = when {
+        day.isSameDay(today) -> context.getString(R.string.daily_today)
+        day.isSameDay(tomorrow) -> context.getString(R.string.daily_tomorrow)
+        full -> getFormattedFullDayAndMonth(location, context)
+        else -> getFormattedMediumDayAndMonth(location, context)
+    }
+    val time = getFormattedTime(location, context, context.is12Hour)
+    return dayLabel + context.getString(org.breezyweather.unit.R.string.locale_separator) + time
+}
+
+private fun Date.localDay(location: Location): Calendar =
+    Calendar.getInstance(location.timeZone).apply { time = this@localDay }
+
+private fun Calendar.isSameDay(other: Calendar): Boolean =
+    get(Calendar.YEAR) == other[Calendar.YEAR] && get(Calendar.DAY_OF_YEAR) == other[Calendar.DAY_OF_YEAR]

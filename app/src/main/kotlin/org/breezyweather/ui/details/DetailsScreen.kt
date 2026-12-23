@@ -124,6 +124,7 @@ import org.breezyweather.ui.details.components.DetailsSunMoon
 import org.breezyweather.ui.details.components.DetailsUV
 import org.breezyweather.ui.details.components.DetailsVisibility
 import org.breezyweather.ui.details.components.DetailsWind
+import org.breezyweather.ui.details.components.LocalIsSettledDetailsPage
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import java.util.Calendar
@@ -174,7 +175,7 @@ internal fun DailyWeatherScreen(
 
         Box(modifier = Modifier.fillMaxSize()) {
             if (overviewDay != null) {
-                DayForecastBackground(overviewDay, scrollOffsets[overviewDay.date.time] ?: 0)
+                DayForecastBackground(overviewDay) { scrollOffsets[overviewDay.date.time] ?: 0 }
             }
             Material3Scaffold(
                 containerColor = if (overviewDay != null) Color.Transparent else MaterialTheme.colorScheme.surface,
@@ -272,7 +273,10 @@ internal fun DailyWeatherScreen(
                             ) { page ->
                                 val day = days.getOrNull(page) ?: return@HorizontalPager
                                 val date = day.date.time
-                                CompositionLocalProvider(LocalViewConfiguration provides contentViewConfiguration) {
+                                CompositionLocalProvider(
+                                    LocalViewConfiguration provides contentViewConfiguration,
+                                    LocalIsSettledDetailsPage provides (page == settledPage)
+                                ) {
                                     if (showOverview) {
                                         DayForecastTiles(
                                             location = location,

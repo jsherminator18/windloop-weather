@@ -268,8 +268,21 @@ class SettingsManager private constructor(
         }
     }
 
+    // Set while a location shows an offline address because its address provider failed.
+    fun needsLocationAddressRetry(locationId: String): Boolean =
+        config.getBoolean(addressRetryKey(locationId), false)
+
+    fun setLocationAddressRetry(locationId: String, needed: Boolean) {
+        if (needsLocationAddressRetry(locationId) == needed) return
+        config.edit().apply {
+            if (needed) putBoolean(addressRetryKey(locationId), true) else remove(addressRetryKey(locationId))
+        }.apply()
+    }
+
     private fun storedWeatherSourceOverride(locationId: String, feature: SourceFeature): String? =
         config.getString(weatherSourceOverrideKey(locationId, feature), null)
+
+    private fun addressRetryKey(locationId: String): String = "location_address_retry:$locationId"
 
     private fun addressRefreshKey(locationId: String): String = "location_address_refresh:$locationId"
 
@@ -324,6 +337,13 @@ class SettingsManager private constructor(
     fun setRadarPalette(palette: String) {
         config.edit().putString(RADAR_PALETTE_KEY, palette).apply()
         _radarPalette.value = palette
+    }
+
+    fun mapLayerOpacity(layer: String, defaultOpacity: Float): Float =
+        config.getFloat("map_layer_opacity:$layer", defaultOpacity)
+
+    fun setMapLayerOpacity(layer: String, opacity: Float) {
+        config.edit().putFloat("map_layer_opacity:$layer", opacity).apply()
     }
 
     // unit.

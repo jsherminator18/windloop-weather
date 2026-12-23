@@ -72,7 +72,7 @@ internal class RadarTimelineState(
     var displayedFrame by mutableStateOf<RadarUrl?>(null)
         internal set
     private var currentTime by mutableStateOf(nowMillis)
-    val isDisplayingCurrent get() = displayedFrame?.let {
+    val isCurrentFrame get() = (displayedFrame ?: frame)?.let {
         it == frames.lastOrNull() && currentTime - it.time.time in 0L until CURRENT_RADAR_MAX_AGE_MILLIS
     } == true
 
@@ -125,15 +125,36 @@ internal class RadarTimelineState(
         selectedTime = frames[index].time.time.takeUnless { index == lastIndex }
     }
 
-    fun advance(isReady: (RadarUrl) -> Boolean) {
-        if (!playing) return
-        for (step in 1..lastIndex) {
-            val next = (index + step) % frames.size
-            if (isReady(frames[next])) {
-                index = next
-                return
-            }
+    fun hasPlaybackBuffer(isReady: (RadarUrl) -> Boolean, hasFailed: (RadarUrl) -> Boolean): Boolean {
+        val available = frames.count { !hasFailed(it) }
+        if (available < 2) return false
+        val needed = minOf(3, available)
+        var ready = 0
+        for (step in frames.indices) {
+            val frame = frames[(index + step) % frames.size]
+            if (hasFailed(frame)) continue
+            if (!isReady(frame)) return false
+            if (++ready == needed) return true
         }
+        return false
+    }
+
+    // Only confirmed failures can be skipped. A pending observation keeps its place.
+    fun nextBufferedIndex(isReady: (RadarUrl) -> Boolean, hasFailed: (RadarUrl) -> Boolean): Int? {
+        for (step in 1..lastIndex) {
+            val candidate = (index + step) % frames.size
+            if (hasFailed(frames[candidate])) continue
+            return candidate.takeIf { isReady(frames[it]) }
+        }
+        return null
+    }
+
+    fun advanceBuffered(next: Int) {
+        if (playing && next in frames.indices) index = next
+    }
+
+    fun advance(isReady: (RadarUrl) -> Boolean) {
+        nextBufferedIndex(isReady) { !isReady(it) }?.let(::advanceBuffered)
     }
 }
 
@@ -164,17 +185,14 @@ internal fun rememberRadarTimeline(urls: List<RadarUrl>, vararg keys: Any?): Rad
 internal fun RadarTimeline(
     timeline: RadarTimelineState,
     location: Location?,
-    modifier: Modifier = Modifier,
     showCurrentLabel: Boolean = true,
-    reserveSpace: Boolean = false,
+    expandedRadar: Boolean = false,
 ) {
     val frame = timeline.displayedFrame
-    if (timeline.frame == null && !reserveSpace) return
     val context = LocalContext.current
     val visibility = if (timeline.frame == null) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier
-    val maxLines = if (reserveSpace) 1 else Int.MAX_VALUE
     Row(
-        modifier = modifier.fillMaxWidth().then(visibility),
+        modifier = Modifier.fillMaxWidth().then(visibility),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(
@@ -200,18 +218,19 @@ internal fun RadarTimeline(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     when {
-                        timeline.buffering -> stringResource(R.string.radar_buffering)
-                        showCurrentLabel && timeline.isDisplayingCurrent ->
+                        expandedRadar && timeline.buffering -> stringResource(R.string.radar_buffering)
+                        showCurrentLabel && timeline.isCurrentFrame && (!expandedRadar || frame != null) ->
                             stringResource(R.string.map_current)
-                        else -> frame?.label.orEmpty()
+                        expandedRadar -> frame?.label.orEmpty()
+                        else -> stringResource(R.string.map_past)
                     },
-                    modifier = if (reserveSpace) Modifier.weight(1f) else Modifier,
-                    maxLines = maxLines,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     frame?.time?.getFormattedTime(location, context, context.is12Hour).orEmpty(),
-                    maxLines = maxLines,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }

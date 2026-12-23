@@ -17,13 +17,22 @@
 package org.breezyweather.remoteviews.common
 
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import breezyweather.domain.location.model.Location
 import org.breezyweather.background.receiver.widget.WidgetMultiCityProvider
 import org.breezyweather.domain.settings.ConfigStore
 import org.json.JSONArray
 import org.json.JSONException
+
+internal fun AppWidgetManager.ownProviders(context: Context): List<AppWidgetProviderInfo> =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        getInstalledProvidersForPackage(context.packageName, null)
+    } else {
+        installedProviders.filter { it.provider.packageName == context.packageName }
+    }
 
 object WidgetLocations {
     internal const val MAX_MULTI_CITY_LOCATIONS = 3
@@ -99,15 +108,5 @@ object WidgetLocations {
             if (previousIndex >= 0 && previousIndex != index) slots[previousIndex] = slots[index]
         }
         slots[index] = locationId
-    }
-
-    fun preserveExisting(context: Context, locations: List<Location>) {
-        if (locations.isEmpty()) return
-        val manager = AppWidgetManager.getInstance(context)
-        manager.getInstalledProvidersForPackage(context.packageName, null).forEach { info ->
-            manager.getAppWidgetIds(info.provider).forEach {
-                forUpdate(context, info.provider, it, locations)
-            }
-        }
     }
 }

@@ -97,6 +97,21 @@ class CommonConverterTest {
         completed.overviewCondition?.weatherText shouldBe "Chance Snow"
     }
 
+    @Test
+    fun `current hour follows the step of the forecast`() {
+        fun at(time: String) = Date.from(Instant.parse("2026-12-03T$time:00Z"))
+        fun forecast(vararg times: String) = times.map { Hourly(date = at(it)) }
+        fun current(now: String, vararg times: String) = getCurrentHourly(forecast(*times), at(now))?.date
+
+        current("13:30", "12:00", "13:00", "14:00") shouldBe at("13:00")
+        current("13:30", "12:00", "15:00", "18:00") shouldBe at("12:00")
+        current("13:30", "15:00", "18:00") shouldBe at("15:00")
+        current("13:30", "02:00", "14:00", "15:00") shouldBe at("14:00")
+        current("13:30", "02:00", "16:00", "17:00") shouldBe null
+        current("13:30", "12:00") shouldBe null
+        current("13:30") shouldBe null
+    }
+
     private fun completeForecast(
         day: HalfDay?,
         includeHourlyForecast: Boolean = true,

@@ -25,7 +25,7 @@ Open the APK on your Android device to install it. Stable, Beta, and official Br
 
 Windloop builds on Breezy Weather with integrated weather radar, redesigned forecasts and widgets, and improvements to the everyday weather experience.
 
-- **Integrated weather radar.** Interactive, animated LibreWXR radar directly on the main weather screen, with historical precipitation playback, timeline scrubbing, short-term nowcasting where available, customizable radar colors, and a full-screen map.
+- **Integrated weather radar.** Interactive, animated LibreWXR radar directly on the main weather screen, with historical precipitation playback, timeline scrubbing, customizable radar colors, and a full-screen map.
 - **Automatic weather refresh on app open.** Weather data can be automatically refreshed when opening the app if the last update was more than 15 minutes ago.
 - **Redesigned daily forecasts.** Explore individual days through a swipeable forecast experience that brings familiar weather cards, animated backgrounds, and detailed conditions to each day's forecast.
 - **Enhanced weather charts.** Redesigned interactive charts with scrollable hourly data, precipitation probability trends, wind direction indicators, improved readability, and reorganized weather details.

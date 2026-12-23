@@ -51,11 +51,12 @@ val windloopUpdateChannel = windloopChannel.takeIf {
     !Config.isBreezy && windloopVersionCode != null && appRepositoryUrl != null &&
         appUpdateTagPrefix.isNotEmpty() && appReleaseAsset.endsWith(".apk")
 }.orEmpty()
-val windloopVersion = "6.2.6"
+val windloopVersion = "6.2.7"
 val firstBetaCodeByVersion = mapOf(
     "6.2.4" to 60207,
     "6.2.5" to 60217,
-    "6.2.6" to 60249
+    "6.2.6" to 60249,
+    "6.2.7" to 60250
 )
 val windloopVersionName = if (!windloopStable && windloopVersionCode != null) {
     val firstBetaCode = requireNotNull(firstBetaCodeByVersion[windloopVersion]) {
@@ -211,7 +212,14 @@ configure<ApplicationExtension> {
                         "\"\""
                     }
             } else {
-                JsonOutput.toJson(appLink("install_instructions_link", appDocsUrl?.let { "$it/docs/radar-preview.md" }))
+                JsonOutput.toJson(
+                    appLink(
+                        "install_instructions_link",
+                        appDocsUrl?.let {
+                            "$it/docs/BUILD_AND_RELEASE.md"
+                        }
+                    )
+                )
             }
         )
         it.buildConfigField(

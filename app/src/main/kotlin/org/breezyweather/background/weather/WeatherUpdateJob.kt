@@ -312,7 +312,7 @@ class WeatherUpdateJob @AssistedInject constructor(
             }
 
             // Update widgets and notification-widget
-            refreshHelper.updateWidgetIfNecessary(locationList)
+            refreshHelper.updateWidgetIfNecessary(locationList, reuseWeather = true)
             refreshHelper.updateNotificationIfNecessary(context, locationList)
 
             // Update shortcuts

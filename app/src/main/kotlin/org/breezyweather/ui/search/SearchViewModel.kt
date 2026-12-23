@@ -21,8 +21,11 @@ import androidx.lifecycle.viewModelScope
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.location.model.LocationAddressInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.breezyweather.BreezyWeather
 import org.breezyweather.common.activities.BreezyViewModel
 import org.breezyweather.common.extensions.currentLocale
@@ -54,15 +57,45 @@ class SearchViewModel @Inject constructor(
     private val _isLoading: MutableStateFlow<Boolean> = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
     private val mRepository: SearchActivityRepository = repository
+    private var mTypingJob: Job? = null
+
+    /**
+     * Searches once typing pauses, and keeps the previous results visible until the new ones arrive.
+     */
+    fun requestLocationListWhileTyping(str: String) {
+        cancelSearch()
+        if (str.trim().length < MIN_TYPED_LENGTH) {
+            _listResource.value = Pair(emptyList(), LoadableLocationStatus.SUCCESS)
+            return
+        }
+        _listResource.value = Pair(_listResource.value.first, LoadableLocationStatus.LOADING)
+        mTypingJob = viewModelScope.launch {
+            delay(TYPING_PAUSE_MILLIS)
+            searchLocationList(str, showErrors = false)
+        }
+    }
 
     fun requestLocationList(str: String) {
+        cancelSearch()
+        searchLocationList(str, showErrors = true)
+        _listResource.value = Pair(emptyList(), LoadableLocationStatus.LOADING)
+    }
+
+    private fun cancelSearch() {
+        mTypingJob?.cancel()
         mRepository.cancel()
+    }
+
+    private fun searchLocationList(str: String, showErrors: Boolean) {
         mRepository.searchLocationList(
             getApplication(),
             str.trim(),
             locationSearchSource.value
         ) { result: Pair<List<LocationAddressInfo>?, RefreshErrorType?>?, _: Boolean ->
             result?.second?.let { msg ->
+                _listResource.value = Pair(emptyList(), LoadableLocationStatus.ERROR)
+                // Don't interrupt typing. Pressing search on the keyboard shows the error.
+                if (!showErrors) return@let
                 msg.showDialogAction?.let { showDialogAction ->
                     SnackbarHelper.showSnackbar(
                         content = (getApplication() as Application).getString(msg.shortMessage),
@@ -73,7 +106,6 @@ class SearchViewModel @Inject constructor(
                         }
                     }
                 } ?: SnackbarHelper.showSnackbar((getApplication() as Application).getString(msg.shortMessage))
-                _listResource.value = Pair(emptyList(), LoadableLocationStatus.ERROR)
             } ?: run {
                 result?.first?.let {
                     _listResource.value = Pair(
@@ -98,7 +130,6 @@ class SearchViewModel @Inject constructor(
                 }
             }
         }
-        _listResource.value = Pair(emptyList(), LoadableLocationStatus.LOADING)
     }
 
     fun setEnabledSource(locSearchSource: String) {
@@ -110,6 +141,9 @@ class SearchViewModel @Inject constructor(
         location: Location,
         locationSearchSource: LocationSearchSource,
     ) {
+        // Keep the list the user picked from.
+        cancelSearch()
+        _listResource.value = Pair(_listResource.value.first, LoadableLocationStatus.SUCCESS)
         viewModelScope.launchIO {
             _isLoading.value = true
             _selectedLocation.value =
@@ -134,5 +168,11 @@ class SearchViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         mRepository.cancel()
+    }
+
+    companion object {
+        // Open-Meteo only finds exact names below three characters.
+        internal const val MIN_TYPED_LENGTH = 3
+        internal const val TYPING_PAUSE_MILLIS = 400L
     }
 }

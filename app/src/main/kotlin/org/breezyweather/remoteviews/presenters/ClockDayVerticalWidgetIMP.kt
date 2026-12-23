@@ -75,8 +75,7 @@ object ClockDayVerticalWidgetIMP : AbstractRemoteViewsPresenter() {
                 cardAlpha,
                 textColor,
                 size,
-                clockFont,
-                true
+                clockFont
             )
         }
         val textSize = fit.textSize

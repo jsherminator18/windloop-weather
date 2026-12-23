@@ -153,18 +153,12 @@ internal fun RadarTilePreview(
     LaunchedEffect(timeline, timeline.playing, active, images, frames, lifecycle) {
         if (!timeline.playing || !active) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            try {
-                if (images.size < 2) {
-                    timeline.buffering = true
-                    snapshotFlow { frames.count { it in images } >= 2 || failedFrame != null }.first { it }
-                    timeline.buffering = false
-                }
-                while (timeline.playing) {
-                    delay(PLAYBACK_FRAME_MILLIS)
-                    timeline.advance { it.withRadarPalette(palette) in images }
-                }
-            } finally {
-                timeline.buffering = false
+            if (images.size < 2) {
+                snapshotFlow { frames.count { it in images } >= 2 || failedFrame != null }.first { it }
+            }
+            while (timeline.playing) {
+                delay(PLAYBACK_FRAME_MILLIS)
+                timeline.advance { it.withRadarPalette(palette) in images }
             }
         }
     }

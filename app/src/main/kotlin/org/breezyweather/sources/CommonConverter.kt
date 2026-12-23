@@ -81,6 +81,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.nanoseconds
 
 /*
@@ -1353,6 +1354,31 @@ private fun getCurrentUVFromDayMax(
 /*
  * CURRENT FROM DAILY AND HOURLY LIST
  */
+
+private val MAX_HOURLY_FORECAST_STEP = 6.hours
+
+/**
+ * Returns the hourly entry that represents [now]. Forecasts can have steps longer than an hour, so an entry stays
+ * current until the next one starts. If the forecast only starts after [now], its first entry is used when it is
+ * less than one step away.
+ *
+ * @param hourlyForecast hourly entries sorted by date
+ */
+internal fun getCurrentHourly(hourlyForecast: List<Hourly>, now: Date): Hourly? {
+    val nextIndex = hourlyForecast.indexOfFirst { it.date > now }.takeIf { it >= 0 } ?: hourlyForecast.size
+    val previous = hourlyForecast.getOrNull(nextIndex - 1)
+    val next = hourlyForecast.getOrNull(nextIndex)
+
+    if (previous != null) {
+        val age = (now.time - previous.date.time).milliseconds
+        val step = next?.let { (it.date.time - previous.date.time).milliseconds }
+        if (age <= 1.hours || (step != null && step <= MAX_HOURLY_FORECAST_STEP)) return previous
+    }
+    if (next == null) return null
+    val following = hourlyForecast.getOrNull(nextIndex + 1)
+    val step = following?.let { (it.date.time - next.date.time).milliseconds } ?: 1.hours
+    return next.takeIf { (it.date.time - now.time).milliseconds <= minOf(step, MAX_HOURLY_FORECAST_STEP) }
+}
 
 /**
  * Completes Current object from today daily and hourly data:

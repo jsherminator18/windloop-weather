@@ -20,4 +20,4 @@ If Android reports a signature mismatch when replacing a development build or an
 
 Add `https://github.com/jsherminator18/windloop-weather` in Obtainium. Set the APK filter to `windloop-weather[.]apk$` for Stable. For Beta, enable **Include prereleases** and set the filter to `windloop-weather-beta[.]apk$`. Use the configuration for the channel you installed. [Obtainium documentation](https://github.com/ImranR98/Obtainium)
 
-To build your own APK, see the [build and release guide](docs/radar-preview.md).
+To build your own APK, see the [build and release guide](docs/BUILD_AND_RELEASE.md).

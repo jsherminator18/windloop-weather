@@ -25,9 +25,7 @@ import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.common.extensions.dpToPx
 import org.breezyweather.common.extensions.formatMeasure
-import org.breezyweather.common.extensions.getFormattedMediumDayAndMonthInAdditionalCalendar
 import org.breezyweather.common.extensions.getShortWeekdayDayMonth
-import org.breezyweather.common.options.appearance.CalendarHelper
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
@@ -37,7 +35,6 @@ import org.breezyweather.remoteviews.common.WidgetSize
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
-import java.util.Date
 
 internal object CompactClockDayLayout : AbstractRemoteViewsPresenter() {
 
@@ -49,10 +46,8 @@ internal object CompactClockDayLayout : AbstractRemoteViewsPresenter() {
         textColor: String?,
         size: WidgetSize?,
         clockFont: String?,
-        hideAlternateCalendar: Boolean,
     ): RemoteViews {
-        val fit = WidgetLayout.CLOCK_COMPACT.fit(size, context.resources.configuration.fontScale)
-        val textSize = fit.textSize
+        val textSize = WidgetLayout.CLOCK_COMPACT.fit(size, context.resources.configuration.fontScale).textSize
         val color = WidgetColor(context, cardStyle!!, textColor!!, location?.isDaylight ?: true)
         val views = RemoteViews(
             context.packageName,
@@ -122,14 +117,6 @@ internal object CompactClockDayLayout : AbstractRemoteViewsPresenter() {
                 ResourceHelper.getWidgetNotificationIconUri(provider, it, dayTime, minimalIcon, color.minimalIconColor)
             )
         } ?: views.setViewVisibility(R.id.widget_clock_day_icon, View.INVISIBLE)
-        views.setTextViewText(
-            R.id.widget_clock_day_alternate_calendar,
-            if (CalendarHelper.getAlternateCalendarSetting(context) != null && !hideAlternateCalendar) {
-                " – " + Date().getFormattedMediumDayAndMonthInAdditionalCalendar(location, context)
-            } else {
-                ""
-            }
-        )
         val builder = StringBuilder()
         builder.append(location.getPlace(context))
         weather.current?.temperature?.temperature?.let {
@@ -200,10 +187,6 @@ internal object CompactClockDayLayout : AbstractRemoteViewsPresenter() {
                 }
             }
         }
-        views.setViewVisibility(
-            R.id.widget_clock_day_extra,
-            if (fit.compactHeight) View.GONE else View.VISIBLE
-        )
         setOnClickPendingIntent(context, views, location)
         return views
     }

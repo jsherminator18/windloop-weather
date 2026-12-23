@@ -44,10 +44,15 @@ val Weather.validAirQuality: AirQuality?
         null
     }
 
-fun Weather.getHourlyForecastForDay(date: Date, timeZone: TimeZone): List<Hourly> {
+fun Weather.getHourlyForecastForDay(date: Date, timeZone: TimeZone): List<Hourly> =
+    hourlyForecast.forDay(date, timeZone)
+
+internal fun List<Hourly>.forDay(date: Date, timeZone: TimeZone): List<Hourly> {
     val start = date.toTimezoneSpecificHour(timeZone)
+    // Return to midnight, since a day can start at 01:00 when daylight saving time skips midnight.
     val end = start.toCalendarWithTimeZone(timeZone).apply { add(Calendar.DAY_OF_MONTH, 1) }.time
-    return hourlyForecast.filter { it.date >= start && it.date < end }
+        .toTimezoneSpecificHour(timeZone)
+    return filter { it.date >= start && it.date < end }
 }
 
 val Weather.hasMinutelyPrecipitation: Boolean

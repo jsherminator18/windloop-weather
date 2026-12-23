@@ -27,8 +27,10 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -44,6 +46,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Current
 import breezyweather.domain.weather.model.Daily
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
@@ -73,7 +76,7 @@ import org.breezyweather.ui.theme.weatherView.WeatherView
 import org.breezyweather.ui.theme.weatherView.WeatherViewController
 
 @Composable
-internal fun DayForecastBackground(day: Daily, scrollOffset: Int) {
+internal fun DayForecastBackground(day: Daily, scrollOffset: () -> Int) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val settings = SettingsManager.getInstance(context)
@@ -121,9 +124,16 @@ internal fun DayForecastBackground(day: Daily, scrollOffset: Int) {
             )
             weatherView.setGravitySensorEnabled(settings.isGravitySensorEnabled)
             weatherView.setWeather(weatherKind, daytime = true, darkMode = context.isDarkMode)
-            it.doOnLayout { weatherView.onScroll(scrollOffset) }
         }
     )
+
+    // Follow the scroll position without recomposing the screen on every scroll event.
+    val currentScrollOffset = rememberUpdatedState(scrollOffset)
+    LaunchedEffect(weatherView) {
+        snapshotFlow { currentScrollOffset.value() }.collect { offset ->
+            (weatherView as View).doOnLayout { weatherView.onScroll(offset) }
+        }
+    }
 }
 
 @Composable
@@ -201,6 +211,7 @@ private class DayForecastAdapter(
 ) : RecyclerView.Adapter<AbstractMainViewHolder>() {
 
     private val provider = ResourcesProviderFactory.newInstance
+    private val dayAsCurrent = location.withDayAsCurrent(daily)
     private val charts = DetailScreen.toDetailScreenList(location)
     private val tiles = SettingsManager.getInstance(activity).cardDisplayList.distinct().mapNotNull { card ->
         val available = when (card) {
@@ -253,7 +264,13 @@ private class DayForecastAdapter(
             }
             is AbstractMainCardViewHolder -> {
                 if (holder is PollenViewHolder) holder.forecastPollenIndexSource = pollenIndexSource
-                holder.onBindView(activity, location, provider, false, false)
+                val source = when (getItemViewType(position)) {
+                    ViewType.WIND, ViewType.AIR_QUALITY, ViewType.UV, ViewType.HUMIDITY, ViewType.VISIBILITY,
+                    ViewType.PRESSURE,
+                    -> dayAsCurrent
+                    else -> location
+                }
+                holder.onBindView(activity, source, provider, false, false)
             }
             else -> holder.onBindView(activity, location, provider, false, false)
         }
@@ -286,6 +303,26 @@ private class DayForecastAdapter(
         holder.onRecycleView()
     }
 }
+
+/**
+ * Presents the readings of [day] as current conditions, so that the tiles showing a single current reading can be used
+ * for any day without knowing about it.
+ */
+internal fun Location.withDayAsCurrent(day: Daily): Location = copy(
+    weather = weather?.copy(
+        current = Current(
+            wind = listOfNotNull(day.day?.wind, day.night?.wind)
+                .filter { it.speed != null }
+                .maxByOrNull { it.speed!!.inCentimetersPerSecond },
+            uV = day.uV,
+            airQuality = day.airQuality,
+            relativeHumidity = day.relativeHumidity?.let { it.average ?: it.min ?: it.max },
+            dewPoint = day.dewPoint?.average,
+            pressure = day.pressure?.let { it.average ?: it.min ?: it.max },
+            visibility = day.visibility?.let { it.average ?: it.min ?: it.max }
+        )
+    )
+)
 
 private const val UNAVAILABLE_TILE_FLAG = 1 shl 8
 

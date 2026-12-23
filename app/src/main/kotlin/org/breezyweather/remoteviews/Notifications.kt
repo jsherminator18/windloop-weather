@@ -44,10 +44,10 @@ import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.ConfigStore
 import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.domain.weather.model.getFormattedAlertDateTime
 import org.breezyweather.domain.weather.model.getMinutelyDescription
 import org.breezyweather.domain.weather.model.getMinutelyTitle
 import org.breezyweather.domain.weather.model.hasMinutelyPrecipitation
-import java.text.DateFormat
 
 object Notifications {
 
@@ -236,10 +236,7 @@ object Notifications {
         inGroup: Boolean,
         notificationId: Int,
     ): Notification {
-        val time = alert.startDate?.let {
-            // FIXME: Timezone
-            DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.DEFAULT).format(it)
-        }
+        val time = alert.startDate?.getFormattedAlertDateTime(location, context)
         val description = alert.description?.replace("\n", "<br />")?.parseAsHtml() ?: ""
         val builder = getNotificationBuilder(
             context,

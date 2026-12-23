@@ -321,8 +321,8 @@ class SourceManager @Inject constructor(
     )
 
     private val radarSourceList = persistentListOf(
-        blitzortungService,
         libreWxrService,
+        blitzortungService,
         windyService,
         wunderMapService
     )

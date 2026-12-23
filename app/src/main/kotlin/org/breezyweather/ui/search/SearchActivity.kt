@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
@@ -53,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +63,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -124,6 +129,9 @@ class SearchActivity : BreezyActivity() {
         var latestTextSearch by rememberSaveable { mutableStateOf("") }
         val locationSearchSourceState = viewModel.locationSearchSource.collectAsState()
         val locationSearchSource = sourceManager.getLocationSearchSourceOrDefault(locationSearchSourceState.value)
+        val searchFocusRequester = remember { FocusRequester() }
+        val isWindowFocused = LocalWindowInfo.current.isWindowFocused
+        var keyboardOpened by rememberSaveable { mutableStateOf(false) }
 
         Material3Scaffold(
             bottomBar = {
@@ -172,6 +180,7 @@ class SearchActivity : BreezyActivity() {
                     modifier = Modifier.padding(paddings)
                 ) {
                     Material3SearchBarInputField(
+                        modifier = Modifier.focusRequester(searchFocusRequester),
                         query = text,
                         onSearch = {
                             if (it.isNotEmpty()) {
@@ -180,7 +189,16 @@ class SearchActivity : BreezyActivity() {
                                 latestTextSearch = it
                             }
                         },
-                        onQueryChange = { text = it },
+                        onQueryChange = {
+                            val changed = it.trim() != text.trim()
+                            text = it
+                            if (changed && locationSearchSource.supportsSearchAsYouType) {
+                                viewModel.requestLocationListWhileTyping(it)
+                                latestTextSearch = it.trim().takeIf { query ->
+                                    query.length >= SearchViewModel.MIN_TYPED_LENGTH
+                                }.orEmpty()
+                            }
+                        },
                         active = true,
                         onActiveChange = {
                             if (!it) finishSelf(null)
@@ -188,13 +206,29 @@ class SearchActivity : BreezyActivity() {
                         placeholder = { Text(stringResource(R.string.location_search_placeholder)) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
                     )
+                    // Android ignores requests to open the keyboard until the window has focus.
+                    LaunchedEffect(isWindowFocused) {
+                        if (isWindowFocused && !keyboardOpened) {
+                            searchFocusRequester.requestFocus()
+                            keyboardOpened = true
+                        }
+                    }
                     HorizontalDivider(color = SearchBarDefaults.colors().dividerColor)
                     val listResourceState = viewModel.listResource.collectAsState()
                     if (listResourceState.value.second == LoadableLocationStatus.LOADING || isLoading.value) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                     if (listResourceState.value.first.isNotEmpty()) {
+                        val listState = rememberLazyListState()
+                        var shownResults by remember { mutableStateOf(listResourceState.value.first) }
+                        LaunchedEffect(listResourceState.value.first) {
+                            if (shownResults != listResourceState.value.first) {
+                                shownResults = listResourceState.value.first
+                                listState.scrollToItem(0)
+                            }
+                        }
                         LazyColumn(
+                            state = listState,
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -205,6 +239,7 @@ class SearchActivity : BreezyActivity() {
                                     headlineContent = { Text(location.getPlace(context)) },
                                     supportingContent = { Text(location.administrationLevels()) },
                                     modifier = Modifier.clickable {
+                                        hideKeyboard()
                                         viewModel.setSelectedLocation(location, locationSearchSource)
                                     }
                                 )
