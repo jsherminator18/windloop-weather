@@ -16,8 +16,8 @@ Windloop Weather is an Android fork of [Breezy Weather](https://github.com/breez
 
 ## Validation and privacy
 
-- When compilation is needed, batch all requested changes and compile once after the full batch is complete. Compile earlier only if the user explicitly asks.
-- Beta release validation runs in GitHub Actions. The tagged workflow checks formatting, runs Standard (`basic`) unit tests, and builds the Standard APK before publishing.
-- Before tagging a stable release, run `bash scripts/check-formatting-and-compile-kotlin.sh` and relevant Standard (`basic`) Android tests. Report any checks you could not run.
+- Run applicable local checks that do not compile the app, such as `git diff --check`, `bash scripts/codex-android.sh spotlessCheck`, shell syntax checks, and workflow YAML validation.
+- Batch requested changes before starting a GitHub Actions build. Use GitHub Actions for app compilation, APK builds, and tests that require compilation. Compile locally only if the user explicitly asks.
+- The tagged beta workflow checks formatting, runs Standard (`basic`) unit tests, and builds the Standard APK before publishing. For stable releases, use GitHub Actions for relevant Standard Android checks. Report any checks you could not run.
 - Review the diff for every change.
 - Keep personal information, credentials, API secrets, and signing keys out of Git.
