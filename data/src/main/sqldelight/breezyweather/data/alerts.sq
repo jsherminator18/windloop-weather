@@ -12,7 +12,6 @@ CREATE TABLE alerts(
     source TEXT,
     severity INTEGER AS AlertSeverity NOT NULL,
     color INTEGER NOT NULL,
-    category TEXT,
 
     FOREIGN KEY(location_formatted_id) REFERENCES locations (formatted_id)
     ON DELETE CASCADE
