@@ -127,7 +127,8 @@ class SettingsManager private constructor(
         set(value) {
             config.edit().putBoolean("beta_auto_install", value).apply()
         }
-        get() = config.getBoolean("beta_auto_install", false)
+        // Follows automatic checks until the user makes a choice, including on existing installs.
+        get() = config.getBoolean("beta_auto_install", isAppUpdateCheckEnabled)
 
     var isAppUpdateCheckPromptAlreadyAsked: Boolean
         set(value) {

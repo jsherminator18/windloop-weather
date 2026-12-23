@@ -85,6 +85,7 @@ internal fun AppUpdatesSettingsScreen(
     val betaUpdaterEnabled = BetaAppUpdate.enabled
     var updateChecksEnabled by remember(settings) { mutableStateOf(settings.isAppUpdateCheckEnabled) }
     var notificationsEnabled by remember(settings) { mutableStateOf(settings.isAppUpdateNotificationEnabled) }
+    var autoInstallEnabled by remember(settings) { mutableStateOf(settings.isBetaAutoInstallEnabled) }
     var availableRelease by remember(settings) { mutableStateOf(settings.availableAppUpdate) }
     var savedInstall by remember(context) { mutableStateOf(BetaAppUpdateReceiver.pendingStatus(context)) }
     val liveInstall by BetaAppUpdateReceiver.latestStatus.collectAsState()
@@ -210,6 +211,7 @@ internal fun AppUpdatesSettingsScreen(
                             settings.isAppUpdateNotificationEnabled = notificationsEnabled
                             settings.isAppUpdateCheckEnabled = it
                             updateChecksEnabled = it
+                            autoInstallEnabled = settings.isBetaAutoInstallEnabled
                         }
                     )
                 }
@@ -240,10 +242,14 @@ internal fun AppUpdatesSettingsScreen(
                             titleId = R.string.beta_update_auto_install,
                             summaryOnId = R.string.beta_update_auto_install_summary,
                             summaryOffId = R.string.beta_update_auto_install_summary,
-                            checked = settings.isBetaAutoInstallEnabled,
+                            checked = autoInstallEnabled,
+                            withState = false,
                             enabled = updateChecksEnabled,
                             isLast = hasNotificationPermission,
-                            onValueChanged = { settings.isBetaAutoInstallEnabled = it }
+                            onValueChanged = {
+                                settings.isBetaAutoInstallEnabled = it
+                                autoInstallEnabled = it
+                            }
                         )
                     }
                 }
