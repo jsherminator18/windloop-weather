@@ -171,8 +171,8 @@ class SearchViewModel @Inject constructor(
     }
 
     companion object {
-        // Open-Meteo returns nothing for a single character.
-        internal const val MIN_TYPED_LENGTH = 2
+        // Open-Meteo only finds exact names below three characters.
+        internal const val MIN_TYPED_LENGTH = 3
         internal const val TYPING_PAUSE_MILLIS = 400L
     }
 }

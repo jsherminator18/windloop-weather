@@ -65,10 +65,10 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `clearing the text cancels the pending search`() = runTest(dispatcher) {
+    fun `text that is too short cancels the pending search`() = runTest(dispatcher) {
         val viewModel = SearchViewModel(mockk<Application>(relaxed = true), repository)
         viewModel.requestLocationListWhileTyping("Paris")
-        viewModel.requestLocationListWhileTyping("P")
+        viewModel.requestLocationListWhileTyping("Pa")
         advanceTimeBy(SearchViewModel.TYPING_PAUSE_MILLIS * 2)
         verify(exactly = 0) { repository.searchLocationList(any(), any(), any(), any()) }
         viewModel.listResource.value shouldBe Pair(emptyList(), LoadableLocationStatus.SUCCESS)
