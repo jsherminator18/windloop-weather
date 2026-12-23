@@ -43,6 +43,6 @@ Guides: [build and release](docs/BUILD_AND_RELEASE.md), [adding a weather source
 - Before pushing, run the local checks that do not compile the app: `git diff --check`, `bash scripts/android.sh spotlessCheck`, and `bash -n` on changed shell scripts.
 - Compile locally only if the user explicitly asks. GitHub Actions checks formatting, compiles the Standard (`basic`) debug app, and runs unit tests on every push to `beta` or `main`. Changes that only touch Markdown files or `docs/` are skipped.
 - Batch related changes into one push. After pushing, wait for the checks to finish and fix any failures your change caused. Report failures you did not cause.
-- To run the app's unit tests locally when asked, use `bash scripts/android.sh :app:testBasicDebugUnitTest`. Six number-formatting tests in `weather-unit` fail outside a real device, so GitHub skips them.
+- To run the unit tests locally when asked, use `bash scripts/android.sh :app:testBasicDebugUnitTest :maps-utils:testDebugUnitTest :weather-unit:testDebugUnitTest`.
 - Review the diff for every change. Report any checks you could not run.
 - Keep personal information, credentials, API secrets, and signing keys out of Git.

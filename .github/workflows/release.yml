@@ -126,7 +126,7 @@ jobs:
               spotlessCheck
               :app:testBasicDebugUnitTest
               :maps-utils:testDebugUnitTest
-              :weather-unit:testDebugUnitTest --tests '*Computing*' --tests '*.convert*'
+              :weather-unit:testDebugUnitTest
             )
           fi
           bash scripts/package-apk.sh "${validation_tasks[@]}" | tee "$build_log"

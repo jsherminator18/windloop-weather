@@ -45,11 +45,10 @@ jobs:
           # Reuse the cache that release.yml maintains without saving another copy.
           cache-read-only: true
 
-      # The other weather-unit tests need Android's number formatter, which plain unit tests lack.
       - name: Check formatting, compile, and run unit tests
         run: >-
           bash scripts/android.sh --continue
           spotlessCheck
           :app:testBasicDebugUnitTest
           :maps-utils:testDebugUnitTest
-          :weather-unit:testDebugUnitTest --tests '*Computing*' --tests '*.convert*'
+          :weather-unit:testDebugUnitTest

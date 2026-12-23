@@ -16,8 +16,12 @@
 
 package org.breezyweather.unit.formatting
 
+import android.icu.text.NumberFormat
 import io.kotest.matchers.shouldBe
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.util.Locale
 
@@ -26,6 +30,12 @@ import java.util.Locale
  * TODO: Thousand separator tests
  */
 class NumberFormattingTest {
+    @BeforeEach
+    fun setUp() = mockAndroidNumberFormat()
+
+    @AfterEach
+    fun tearDown() = unmockkStatic(NumberFormat::class)
+
     @Test
     fun `Format double with decimals and French-style number formatting`() = runTest {
         7.00646.format(
