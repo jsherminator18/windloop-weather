@@ -80,13 +80,15 @@ Guides: [build and release](docs/BUILD_AND_RELEASE.md), [adding a weather source
 
 This repository is public, including its commit messages and history. Keep personal information, credentials, API secrets, and signing keys out of all of it.
 
-Use `jsherminator18 <42545889+jsherminator18@users.noreply.github.com>` as both the author and committer for every new Windloop Weather commit. Set the identity in each checkout with these repository-local settings.
+Use `jsherminator18 <42545889+jsherminator18@users.noreply.github.com>` as both the author and committer for every new Windloop Weather commit, unless the exception below applies. Set the identity in each checkout with these repository-local settings.
 
 ```sh
 git config --local user.name jsherminator18
 git config --local user.email 42545889+jsherminator18@users.noreply.github.com
 ```
 
-Before creating any commit, including a merge commit or an amend, run `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`. Check that both report the exact name and email above. If either differs, correct the settings or overrides and verify both again before committing.
+Exception: Claude cloud sessions may keep their built-in `Claude <noreply@anthropic.com>` identity and skip the settings above. Never commit with any other address.
 
-Before pushing, run `git log --format='%h %an <%ae> | %cn <%ce>' @{upstream}..HEAD`. If the branch has no upstream, use `origin/beta..HEAD`. Verify the author and committer on every new Windloop Weather commit. If either identity differs, fix the unpushed commits before pushing. Commits merged from Breezy Weather keep their original authors and committers.
+Before creating any commit, including a merge commit or an amend, run `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`. Check that both report one of the two exact identities above. If either differs, correct the settings or overrides and verify both again before committing.
+
+Before pushing, run `git log --format='%h %an <%ae> | %cn <%ce>' @{upstream}..HEAD`. If the branch has no upstream, use `origin/beta..HEAD`. Verify the author and committer on every new Windloop Weather commit. If either is not one of those two identities, fix the unpushed commits before pushing. Commits merged from Breezy Weather keep their original authors and committers.
