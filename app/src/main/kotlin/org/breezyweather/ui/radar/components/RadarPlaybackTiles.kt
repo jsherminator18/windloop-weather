@@ -16,57 +16,93 @@
 
 package org.breezyweather.ui.radar.components
 
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.compose.map.createMapRuntime
+import org.maplibre.compose.resource.MapResourceError
 import org.maplibre.compose.resource.MapResourceLoad
 import org.maplibre.compose.resource.MapResourceLoadRequest
 import org.maplibre.compose.resource.MapResourceProvider
 
-// Each map tracks only its own tile deliveries. Home snapshots and speculative cache fills
-// share the HTTP cache but cannot make a frame eligible for playback.
+private const val CONCURRENT_RADAR_LOADS = 4
+private const val TILE_LOAD_TIMEOUT_MILLIS = 5_000L
+
+// Queue only cache misses. MapLibre can cancel queued requests for a discarded viewport.
 internal class RadarPlaybackTiles(private val provider: LibreWxrTileProvider) : MapResourceProvider by provider {
     val runtime = createMapRuntime { resourceProvider = this@RadarPlaybackTiles }
     val coverage = RadarTileCoverage()
 
-    // Use up to three of OkHttp's five per-host slots to fill later frames.
-    private val background = Semaphore(3)
+    private class Request(val frame: String, val tile: RadarTileCoordinate)
 
-    @Volatile
-    var priorityFrames: List<String> = emptyList()
+    private val queue = mutableListOf<Request>()
+    private val queueRevision = MutableStateFlow(0L)
+    private var inFlight = 0
+    private var frames = emptyList<String>()
+    private var visible = emptySet<RadarTileCoordinate>()
 
-    @Volatile
-    var moving = false
+    fun prioritize(order: List<String>, viewport: Set<RadarTileCoordinate>) = synchronized(queue) {
+        if (frames != order || visible != viewport) {
+            frames = order
+            visible = viewport
+            queueRevision.value++
+        }
+    }
 
     override suspend fun load(request: MapResourceLoadRequest): MapResourceLoad {
-        val tile = parseRadarTile(request.url) ?: return provider.load(request)
-        val (frame, coordinate) = tile
-        val generation = coverage.generation
-        val result = loadFrame(request, frame)
-        // A cache miss can still be satisfied by a subsequent network request.
+        val (frame, tile) = parseRadarTile(request.url) ?: return provider.load(request)
+        val cacheOnly = request.loadingMethod == MapResourceLoadRequest.LoadingMethod.CacheOnly
+        val cached = when (request.loadingMethod) {
+            MapResourceLoadRequest.LoadingMethod.CacheOnly -> provider.load(request)
+            MapResourceLoadRequest.LoadingMethod.All -> provider.cached(request.url)
+            else -> null
+        }
+        val result = if (cacheOnly || cached is MapResourceLoad.Bytes) {
+            requireNotNull(cached)
+        } else {
+            loadQueued(request, Request(frame, tile))
+        }
         if (result is MapResourceLoad.Bytes) {
-            coverage.record(frame, coordinate, generation)
-        } else if (request.loadingMethod != MapResourceLoadRequest.LoadingMethod.CacheOnly) {
-            coverage.recordFailure(frame, coordinate, generation)
+            coverage.record(frame, tile)
+        } else if (!cacheOnly) {
+            coverage.recordFailure(frame, tile)
         }
         return result
     }
 
-    private suspend fun loadFrame(request: MapResourceLoadRequest, frame: String): MapResourceLoad {
-        if (request.loadingMethod == MapResourceLoadRequest.LoadingMethod.CacheOnly) return provider.load(request)
-        if (moving) {
-            if (request.loadingMethod == MapResourceLoadRequest.LoadingMethod.All) {
-                val cached = provider.cached(request.url)
-                if (cached !is MapResourceLoad.Failed) return cached
-            }
-            // Give MapLibre time to cancel intermediate zoom levels without blocking cached parents.
-            delay(120)
+    private suspend fun loadQueued(request: MapResourceLoadRequest, pending: Request): MapResourceLoad {
+        synchronized(queue) {
+            queue.add(pending)
+            queueRevision.value++
         }
-        val priority = priorityFrames
-        if (priority.isEmpty() || frame in priority) return provider.load(request)
-        // Leave OkHttp host slots available for the displayed frame and its successors.
-        return background.withPermit { provider.load(request) }
+        var admitted = false
+        try {
+            queueRevision.first {
+                synchronized(queue) {
+                    if (inFlight < CONCURRENT_RADAR_LOADS && queue.minByOrNull(::rank) === pending) {
+                        queue.remove(pending)
+                        inFlight++
+                        admitted = true
+                        queueRevision.value++
+                    }
+                    admitted
+                }
+            }
+            return withTimeoutOrNull(TILE_LOAD_TIMEOUT_MILLIS) { provider.load(request) }
+                ?: MapResourceLoad.Failed(MapResourceError.Connection, "Radar tile request timed out")
+        } finally {
+            synchronized(queue) {
+                if (admitted) inFlight-- else queue.remove(pending)
+                queueRevision.value++
+            }
+        }
+    }
+
+    private fun rank(request: Request): Int {
+        val frameRank = frames.indexOf(request.frame).takeIf { it >= 0 } ?: frames.size
+        val outsideViewport = visible.isNotEmpty() && request.tile !in visible
+        return frameRank + if (outsideViewport) frames.size + 1 else 0
     }
 }
 
@@ -93,62 +129,49 @@ internal class RadarTileCoverage {
 
     private val failed = mutableMapOf<String, LinkedHashSet<RadarTileCoordinate>>()
 
-    @Volatile
-    var hasFailures = false
-        private set
+    private val changes = MutableStateFlow(0L)
+    val revision = changes.asStateFlow()
 
     private var activeFrames = emptySet<String>()
 
-    @Volatile
-    var generation = 0L
-        private set
-
     @Synchronized
     fun retain(frames: Set<String>) {
-        if (activeFrames.any { it !in frames }) generation++
+        if (frames == activeFrames) return
         activeFrames = frames
         delivered.keys.retainAll(frames)
         failed.keys.retainAll(frames)
-        hasFailures = failed.isNotEmpty()
+        changes.value++
     }
 
     @Synchronized
-    fun record(frame: String, tile: RadarTileCoordinate, started: Long) {
-        if (started != generation || frame !in activeFrames) return
-        failed[frame]?.let {
-            it.remove(tile)
-            if (it.isEmpty()) failed.remove(frame)
-            hasFailures = failed.isNotEmpty()
-        }
+    fun record(frame: String, tile: RadarTileCoordinate) {
+        if (frame !in activeFrames) return
+        val recovered = failed[frame]?.remove(tile) == true
         val tiles = delivered.getOrPut(frame) { linkedSetOf() }
-        tiles.remove(tile)
+        val added = !tiles.remove(tile)
         tiles.add(tile)
         if (tiles.size > MAX_TRACKED_TILES_PER_FRAME) tiles.remove(tiles.first())
+        if (added || recovered) changes.value++
     }
 
     @Synchronized
-    fun recordFailure(frame: String, tile: RadarTileCoordinate, started: Long) {
-        if (started != generation || frame !in activeFrames) return
+    fun recordFailure(frame: String, tile: RadarTileCoordinate) {
+        if (frame !in activeFrames) return
         delivered[frame]?.remove(tile)
         val tiles = failed.getOrPut(frame) { linkedSetOf() }
-        tiles.remove(tile)
+        val added = !tiles.remove(tile)
         tiles.add(tile)
         if (tiles.size > MAX_TRACKED_TILES_PER_FRAME) tiles.remove(tiles.first())
-        hasFailures = true
+        if (added) changes.value++
     }
 
     @Synchronized
-    fun coversLoop(frames: List<String>, visible: List<RadarTileCoordinate>): Boolean =
-        frames.isNotEmpty() && frames.all { covers(it, visible, rendered = visible.isEmpty()) }
+    fun hasFailed(frame: String, visible: List<RadarTileCoordinate>): Boolean {
+        val missing = failed[frame] ?: return false
+        return if (visible.isEmpty()) missing.isNotEmpty() else visible.any { it in missing }
+    }
 
     @Synchronized
-    fun covers(frame: String, visible: List<RadarTileCoordinate>, rendered: Boolean = false): Boolean {
-        // MapLibre may report idle even after a failed request. A known hole
-        // overrides that signal until the tile succeeds or leaves the viewport.
-        val missing = failed[frame]
-        if (missing != null && (visible.isEmpty() || visible.any { it in missing })) return false
-        if (rendered) return true
-        val tiles = delivered[frame] ?: return false
-        return visible.isNotEmpty() && tiles.containsAll(visible)
-    }
+    fun covers(frame: String, visible: List<RadarTileCoordinate>): Boolean =
+        visible.isNotEmpty() && delivered[frame]?.containsAll(visible) == true
 }

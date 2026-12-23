@@ -49,7 +49,6 @@ import kotlin.time.Instant
 
 private const val MAX_PREFETCH_ZOOM = 12
 private const val MAX_PREFETCH_REQUESTS = 48
-internal const val PRIORITY_FRAME_COUNT = 3
 internal const val MAX_TRACKED_TILES_PER_FRAME = 96
 private const val RADAR_TILE_CACHE_BYTES = 64L * 1024 * 1024
 
@@ -170,9 +169,8 @@ internal fun radarPrefetchUrls(
     tiles: List<RadarTileCoordinate>,
 ): Sequence<String> {
     val ordered = playbackOrder(frames, current)
-    // Warm the current and next two frames across nearby tiles before spending requests on later frames.
-    return ordered.asSequence().chunked(PRIORITY_FRAME_COUNT)
-        .flatMap { batch -> tiles.asSequence().flatMap { tile -> batch.asSequence().map(tile::resolve) } }
+    return ordered.asSequence()
+        .flatMap { frame -> tiles.asSequence().map { it.resolve(frame) } }
         .take(MAX_PREFETCH_REQUESTS)
 }
 
@@ -180,12 +178,11 @@ internal fun visibleRadarTiles(
     bounds: VisibleBounds,
     center: Position,
     mapZoom: Double,
-    tileSize: Int = 256,
 ): List<RadarTileCoordinate> {
     // Unwrapping both ends of a world-wide view can collapse them into one column.
     if (!mapZoom.isFinite() || abs(bounds.east - bounds.west) >= 360.0) return emptyList()
-    // A 512px source covers the viewport with tiles one zoom level below the 256px source.
-    val zoom = (mapZoom.roundToInt() + if (tileSize == 256) 1 else 0).coerceIn(0, 22)
+    // A 256px raster source covers one zoom level above the 512px camera scale.
+    val zoom = (mapZoom.roundToInt() + 1).coerceIn(0, 22)
     val worldSize = 1 shl zoom
     val west = tileX(unwrapLongitude(bounds.west, center.longitude), zoom)
     val east = tileX(unwrapLongitude(bounds.east, center.longitude), zoom)

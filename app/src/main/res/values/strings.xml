@@ -611,6 +611,7 @@
     <string name="radar_data_attribution" translatable="false">LibreWXR · Radar-DPC (Italy) · NOAA RRQPE</string>
     <string name="map_satellite">Satellite</string>
     <string name="map_past">Past</string>
+    <string name="radar_buffering">Buffering radar frames…</string>
     <string name="map_nowcast">Nowcast</string>
     <string name="map_current">Current</string>
     <!-- Widgets -->

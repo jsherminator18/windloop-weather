@@ -76,6 +76,9 @@ internal class RadarTimelineState(
         it == frames.lastOrNull() && currentTime - it.time.time in 0L until CURRENT_RADAR_MAX_AGE_MILLIS
     } == true
 
+    var buffering by mutableStateOf(false)
+        internal set
+
     var index by mutableIntStateOf(0)
         private set
     var playing by mutableStateOf(false)
@@ -122,20 +125,32 @@ internal class RadarTimelineState(
         selectedTime = frames[index].time.time.takeUnless { index == lastIndex }
     }
 
-    fun hasReadyPair(isReady: (RadarUrl) -> Boolean): Boolean =
-        canPlay && pairReadyAt(index, isReady)
+    fun hasPlaybackBuffer(isReady: (RadarUrl) -> Boolean, hasFailed: (RadarUrl) -> Boolean): Boolean {
+        val available = frames.count { !hasFailed(it) }
+        if (available < 2) return false
+        val needed = minOf(3, available)
+        var ready = 0
+        for (step in frames.indices) {
+            val frame = frames[(index + step) % frames.size]
+            if (hasFailed(frame)) continue
+            if (!isReady(frame)) return false
+            if (++ready == needed) return true
+        }
+        return false
+    }
 
-    private fun pairReadyAt(start: Int, isReady: (RadarUrl) -> Boolean): Boolean =
-        isReady(frames[start]) && isReady(frames[(start + 1) % frames.size])
+    // Only confirmed failures can be skipped. A pending observation keeps its place.
+    fun nextBufferedIndex(isReady: (RadarUrl) -> Boolean, hasFailed: (RadarUrl) -> Boolean): Int? {
+        for (step in 1..lastIndex) {
+            val candidate = (index + step) % frames.size
+            if (hasFailed(frames[candidate])) continue
+            return candidate.takeIf { isReady(frames[it]) }
+        }
+        return null
+    }
 
-    // After a timeout, recover from a single missing observation only if playback
-    // can resume with two adjacent frames. Never scan ahead across a large gap.
-    fun recoverPair(isReady: (RadarUrl) -> Boolean) {
-        if (!playing || hasReadyPair(isReady)) return
-        val step = if (isReady(frames[index])) 2 else 1
-        if (step > lastIndex) return
-        val start = (index + step) % frames.size
-        if (pairReadyAt(start, isReady)) index = start
+    fun advanceBuffered(next: Int) {
+        if (playing && next in frames.indices) index = next
     }
 
     fun advance(isReady: (RadarUrl) -> Boolean) {
@@ -180,6 +195,7 @@ internal fun RadarTimeline(
     modifier: Modifier = Modifier,
     showCurrentLabel: Boolean = true,
     reserveSpace: Boolean = false,
+    expandedRadar: Boolean = false,
 ) {
     val frame = timeline.displayedFrame
     if (timeline.frame == null && !reserveSpace) return
@@ -212,9 +228,13 @@ internal fun RadarTimeline(
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    stringResource(
-                        if (showCurrentLabel && timeline.isCurrentFrame) R.string.map_current else R.string.map_past
-                    ),
+                    when {
+                        expandedRadar && timeline.buffering -> stringResource(R.string.radar_buffering)
+                        showCurrentLabel && timeline.isCurrentFrame && (!expandedRadar || frame != null) ->
+                            stringResource(R.string.map_current)
+                        expandedRadar -> frame?.label.orEmpty()
+                        else -> stringResource(R.string.map_past)
+                    },
                     modifier = if (reserveSpace) Modifier.weight(1f) else Modifier,
                     maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis

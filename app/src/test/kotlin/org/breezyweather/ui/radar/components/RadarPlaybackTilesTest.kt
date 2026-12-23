@@ -22,69 +22,46 @@ class RadarPlaybackTilesTest {
     @Test
     fun `priorities wrap from the newest observation to the oldest`() {
         val frames = listOf("a", "b", "c", "d")
-        playbackOrder(frames, "d").take(PRIORITY_FRAME_COUNT) shouldBe listOf("d", "a", "b")
+        playbackOrder(frames, "d") shouldBe listOf("d", "a", "b", "c")
         playbackOrder(emptyList(), null) shouldBe emptyList<String>()
     }
 
     @Test
-    fun `only exact tiles delivered for this viewport and frame count`() {
+    fun `a small pan reuses overlapping tiles but needs the newly visible tile`() {
         val coverage = RadarTileCoverage()
         coverage.retain(setOf(frame))
-        val generation = coverage.generation
-        val children = listOf(RadarTileCoordinate(9, 10, 10), RadarTileCoordinate(9, 11, 11))
-        coverage.record(frame, RadarTileCoordinate(8, 5, 5), generation)
-        coverage.covers(frame, children) shouldBe false
-        coverage.record(frame, children.first(), generation)
-        coverage.covers(frame, children) shouldBe false
-        coverage.record(frame, children.last(), generation)
-        coverage.covers(frame, children) shouldBe true
-        coverage.covers(frame, emptyList()) shouldBe false
-        coverage.covers("other", children) shouldBe false
-        val beforeRemoval = coverage.generation
+        val left = RadarTileCoordinate(9, 10, 10)
+        val center = left.copy(x = 11)
+        val right = left.copy(x = 12)
+        coverage.record(frame, left)
+        coverage.record(frame, center)
+        coverage.covers(frame, listOf(left, center)) shouldBe true
+        coverage.covers(frame, listOf(center, right)) shouldBe false
+        coverage.record(frame, right.copy(zoom = 8))
+        coverage.covers(frame, listOf(center, right)) shouldBe false
+        coverage.record(frame, right)
+        coverage.covers(frame, listOf(center, right)) shouldBe true
+        coverage.covers("other", listOf(center, right)) shouldBe false
         coverage.retain(emptySet())
+        coverage.record(frame, center)
         coverage.retain(setOf(frame))
-        children.forEach { coverage.record(frame, it, beforeRemoval) }
-        coverage.covers(frame, children) shouldBe false
+        coverage.covers(frame, listOf(center)) shouldBe false
     }
 
     @Test
-    fun `a failed visible tile overrides renderer completion until a successful retry`() {
+    fun `a failed tile only blocks viewports that need it and a success restores coverage`() {
         val coverage = RadarTileCoverage()
         coverage.retain(setOf(frame))
         val tile = RadarTileCoordinate(8, 75, 96)
         val other = tile.copy(y = 97)
-        val generation = coverage.generation
-        coverage.record(frame, tile, generation)
-        coverage.recordFailure(frame, tile, generation)
-        coverage.covers(frame, listOf(tile), rendered = true) shouldBe false
+        coverage.record(frame, tile)
+        coverage.recordFailure(frame, tile)
+        coverage.hasFailed(frame, listOf(tile)) shouldBe true
+        coverage.hasFailed(frame, listOf(other)) shouldBe false
         coverage.covers(frame, listOf(tile)) shouldBe false
-        coverage.covers(frame, listOf(other), rendered = true) shouldBe true
-        coverage.record(frame, tile, generation)
+        coverage.record(frame, tile)
+        coverage.hasFailed(frame, listOf(tile)) shouldBe false
         coverage.covers(frame, listOf(tile)) shouldBe true
-        coverage.hasFailures shouldBe false
-        coverage.retain(emptySet())
-        coverage.recordFailure(frame, tile, generation)
-        coverage.hasFailures shouldBe false
-    }
-
-    @Test
-    fun `the sharp loop requires exact tiles for every frame in the current viewport`() {
-        val coverage = RadarTileCoverage()
-        val next = frame.replace("/123/", "/456/")
-        val frames = listOf(frame, next)
-        val visible = listOf(RadarTileCoordinate(9, 10, 10), RadarTileCoordinate(9, 11, 10))
-        coverage.retain(frames.toSet())
-        val generation = coverage.generation
-        frames.forEach { coverage.record(it, RadarTileCoordinate(8, 5, 5), generation) }
-        coverage.coversLoop(frames, visible) shouldBe false
-        visible.forEach { coverage.record(frame, it, generation) }
-        coverage.record(next, visible.first(), generation)
-        coverage.coversLoop(frames, visible) shouldBe false
-        coverage.record(next, visible.last(), generation)
-        coverage.coversLoop(frames, visible) shouldBe true
-        coverage.coversLoop(frames, listOf(RadarTileCoordinate(9, 12, 10))) shouldBe false
-        coverage.recordFailure(next, visible.last(), generation)
-        coverage.coversLoop(frames, visible) shouldBe false
     }
 
     @Test
@@ -119,18 +96,37 @@ class RadarPlaybackTilesTest {
     }
 
     @Test
-    fun `startup requires adjacent observations and recovery skips at most one`() {
+    fun `three consecutive observations start playback but a pending next frame holds playback`() {
         val frames = (1L..5L).map { RadarUrl(Date(it), it.toString()) }
         val timeline = RadarTimelineState(frames, 6L)
         timeline.togglePlayback()
-        timeline.hasReadyPair { it.url in listOf("5", "2") } shouldBe false
-        timeline.hasReadyPair { it.url in listOf("5", "1") } shouldBe true
-        timeline.recoverPair { it.url in listOf("5", "3", "4") }
-        timeline.index shouldBe 4
-        timeline.recoverPair { it.url in listOf("5", "2", "3") }
-        timeline.index shouldBe 1
-        timeline.recoverPair { it.url in listOf("3", "4") }
-        timeline.index shouldBe 2
+        val ready = mutableSetOf("5", "1", "3")
+        val failures = mutableSetOf<String>()
+        val isReady: (RadarUrl) -> Boolean = { it.url in ready }
+        val hasFailed: (RadarUrl) -> Boolean = { it.url in failures }
+
+        timeline.hasPlaybackBuffer(isReady, hasFailed) shouldBe false
+        ready += "2"
+        timeline.hasPlaybackBuffer(isReady, hasFailed) shouldBe true
+        timeline.advanceBuffered(0)
+        timeline.nextBufferedIndex(isReady, hasFailed) shouldBe 1
+        ready -= "2"
+        timeline.nextBufferedIndex(isReady, hasFailed) shouldBe null
+        failures += "2"
+        timeline.nextBufferedIndex(isReady, hasFailed) shouldBe 2
+        failures.clear()
+        ready += "2"
+        timeline.nextBufferedIndex(isReady, hasFailed) shouldBe 1
+    }
+
+    @Test
+    fun `two observation loops can buffer and wrap`() {
+        val frames = (1L..2L).map { RadarUrl(Date(it), it.toString()) }
+        val timeline = RadarTimelineState(frames, 3L)
+        timeline.togglePlayback()
+        timeline.hasPlaybackBuffer({ true }, { false }) shouldBe true
+        timeline.nextBufferedIndex({ true }, { false }) shouldBe 0
+        timeline.hasPlaybackBuffer({ it.url == "2" }, { it.url == "1" }) shouldBe false
     }
 
     @Test
@@ -142,10 +138,6 @@ class RadarPlaybackTilesTest {
         every { bounds.north } returns 2.0
         val center = Position(longitude = 179.9, latitude = 1.5)
         visibleRadarTiles(bounds, center, 3.0).map { it.x } shouldBe listOf(15, 0)
-        visibleRadarTiles(bounds, center, 3.0, tileSize = 512).let { coarse ->
-            coarse.map { it.x } shouldBe listOf(7, 0)
-            coarse.map { it.zoom }.distinct() shouldBe listOf(3)
-        }
         nearbyRadarTiles(bounds, center, 3.0).take(4).all { it.zoom == 5 } shouldBe true
     }
 }
