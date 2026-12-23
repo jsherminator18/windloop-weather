@@ -38,7 +38,9 @@ Guides: [build and release](docs/BUILD_AND_RELEASE.md), [adding a weather source
 ## Branches and pushing
 
 - Use `beta` for development and `main` for stable releases. Merge into `main`, create release tags, or publish releases only when explicitly requested.
-- Push finished work to `beta` without asking. Pushing does not publish anything. Batch related changes into one push.
+- Batch changes instead of pushing each one, so GitHub runs the checks once per batch. Commit each finished change locally, and tell the owner what is waiting to be pushed.
+- Push the batch to `beta` when the owner says it is ready, asks for a push or a release, or is done for now. You don't need to ask again. Pushing does not publish anything.
+- Unpushed commits are lost if a cloud session ends, so remind the owner about them before a long break.
 - Ask first before changing the database schema, app IDs, signing, or the release workflow, or before removing a feature.
 - If your session uses its own branch, push there and wait for the checks to pass, then merge into `beta`. If you can't, share the branch and say clearly that the work is not on `beta` yet.
 - Never force-push `beta` or `main`.
