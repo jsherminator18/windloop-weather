@@ -1,0 +1,72 @@
+# Adds a "Run workflow" button that publishes main as a stable release. Keep this file the same on main and beta.
+name: Publish stable
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, such as 6.2.7
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windloop-publish-stable-button
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.repository == 'jsherminator18/windloop-weather' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+
+      - name: Create the stable tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! -f scripts/release-stable.sh ]]; then
+            echo "::error::Merge beta into main before publishing a stable release."
+            exit 1
+          fi
+          bash scripts/release-stable.sh "$VERSION"
+
+      - name: Start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          commit=$(git rev-parse HEAD)
+          tag=$(git ls-remote --tags origin 'refs/tags/windloop-v*' |
+            awk -v commit="$commit" '$1 == commit { sub("refs/tags/", "", $2); sub(/\^\{\}$/, "", $2); print $2 }' |
+            sort -V | tail -n 1)
+          if [[ -z "$tag" ]]; then
+            echo "::error::Could not find the new stable tag."
+            exit 1
+          fi
+          published=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$tag" <<< "$published"; then
+            echo "::notice::$tag is already published."
+            exit 0
+          fi
+          active=$(gh run list --workflow release.yml --branch "$tag" --limit 20 --json status \
+            --jq 'any(.[]; .status != "completed")')
+          if [[ "$active" == true ]]; then
+            echo "::notice::The release of $tag is already running."
+            exit 0
+          fi
+          # A tag pushed with the workflow token does not start release.yml by itself.
+          gh workflow run release.yml --ref "$tag"
+          echo "::notice::Started the release of $tag. Follow it under Actions, Windloop Weather APK."
