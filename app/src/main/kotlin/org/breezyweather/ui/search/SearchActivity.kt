@@ -63,7 +63,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -126,6 +129,9 @@ class SearchActivity : BreezyActivity() {
         var latestTextSearch by rememberSaveable { mutableStateOf("") }
         val locationSearchSourceState = viewModel.locationSearchSource.collectAsState()
         val locationSearchSource = sourceManager.getLocationSearchSourceOrDefault(locationSearchSourceState.value)
+        val searchFocusRequester = remember { FocusRequester() }
+        val isWindowFocused = LocalWindowInfo.current.isWindowFocused
+        var keyboardOpened by rememberSaveable { mutableStateOf(false) }
 
         Material3Scaffold(
             bottomBar = {
@@ -174,6 +180,7 @@ class SearchActivity : BreezyActivity() {
                     modifier = Modifier.padding(paddings)
                 ) {
                     Material3SearchBarInputField(
+                        modifier = Modifier.focusRequester(searchFocusRequester),
                         query = text,
                         onSearch = {
                             if (it.isNotEmpty()) {
@@ -199,6 +206,13 @@ class SearchActivity : BreezyActivity() {
                         placeholder = { Text(stringResource(R.string.location_search_placeholder)) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
                     )
+                    // Android ignores requests to open the keyboard until the window has focus.
+                    LaunchedEffect(isWindowFocused) {
+                        if (isWindowFocused && !keyboardOpened) {
+                            searchFocusRequester.requestFocus()
+                            keyboardOpened = true
+                        }
+                    }
                     HorizontalDivider(color = SearchBarDefaults.colors().dividerColor)
                     val listResourceState = viewModel.listResource.collectAsState()
                     if (listResourceState.value.second == LoadableLocationStatus.LOADING || isLoading.value) {
