@@ -119,7 +119,11 @@ jobs:
         shell: bash
         run: |
           build_log=$(mktemp)
-          bash scripts/package-radar-preview.sh | tee "$build_log"
+          validation_tasks=()
+          if [[ "$GITHUB_REF_TYPE" == tag && "$WINDLOOP_CHANNEL" == beta ]]; then
+            validation_tasks=(spotlessCheck :app:testBasicDebugUnitTest)
+          fi
+          bash scripts/package-radar-preview.sh "${validation_tasks[@]}" | tee "$build_log"
           awk '
             /^[0-9]+ actionable tasks?:/ {
               total = $1

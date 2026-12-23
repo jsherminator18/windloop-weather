@@ -48,7 +48,7 @@ gh secret set WINDLOOP_KEYSTORE_PASSWORD --repo jsherminator18/windloop-weather
 
 Tag a tested commit on the appropriate branch and push the tag. Use an Android version code higher than the last release in that channel. The release title uses the version shown in the app. GitHub Actions publishes the signed APK and a SHA-256 checksum. A new beta replaces the previous beta on Releases. [Public releases](https://github.com/jsherminator18/windloop-weather/releases)
 
-To publish a beta, run `bash scripts/release-beta.sh` from a clean, committed `beta` checkout with GitHub CLI and Git access to `origin`. The script checks the stable version, runs Standard release compilation, formatting, and Standard unit tests, then pushes the branch and next beta tag together. It prints a short summary and an Actions link and saves full output under `build/release-logs/`.
+To publish a beta, run `bash scripts/release-beta.sh` from a clean, committed `beta` checkout with GitHub CLI and Git access to `origin`. The script checks the stable version and pushes the branch and next beta tag together. GitHub Actions checks formatting, runs Standard unit tests, and builds the signed Standard APK before publishing. The script prints an Actions link and saves its output under `build/release-logs/`.
 
 The release workflow supplies the repository’s Issues URL as the NWS user-agent contact for tagged Windloop builds. Forks and local builds use their own `app.report_issue` value if configured. NWS also works with the app name and version alone.
 

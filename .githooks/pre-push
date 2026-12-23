@@ -7,10 +7,7 @@ while read -r local_ref local_sha remote_ref _; do
     fi
 
     if [[ "$(git rev-parse HEAD)" != "$local_sha" || -n "$(git status --porcelain)" ]]; then
-        printf '%s\n' 'Check out the radar commit being pushed and make its working tree clean so the local check tests the exact commit.' >&2
+        printf '%s\n' 'Check out the beta commit being pushed and make its working tree clean.' >&2
         exit 1
     fi
-
-    printf '%s\n' 'Checking Windloop Weather Beta before pushing to GitHub.' >&2
-    bash scripts/check-formatting-and-compile-kotlin.sh < /dev/null >&2
 done

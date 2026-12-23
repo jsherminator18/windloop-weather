@@ -95,16 +95,11 @@ else
     version_name="$version-beta.$((code - first_code + 1))"
     printf 'Preparing %s from %s\n' "$version_name" "$commit"
 
-    step='pass formatting and Standard release compilation'
-    bash scripts/check-formatting-and-compile-kotlin.sh
-    step='pass Standard unit tests'
-    bash scripts/codex-android.sh :app:testBasicDebugUnitTest
-
     step='push beta and its release tag'
     [[ $(git branch --show-current) == beta && $(git rev-parse HEAD) == "$commit" &&
-        -z $(git status --porcelain) ]] || fail 'the beta checkout changed during validation'
+        -z $(git status --porcelain) ]] || fail 'the beta checkout changed while preparing the release'
     git push --atomic origin "$commit:refs/heads/beta" "$commit:refs/tags/$tag"
-    summary="Pushed $version_name ($tag, ${commit:0:9}). Formatting, Standard release compilation, and Standard unit tests passed."
+    summary="Pushed $version_name ($tag, ${commit:0:9}). GitHub Actions runs formatting, Standard compilation, and Standard unit tests before publishing."
 fi
 
 actions_url=$(gh run list --repo "$repo" --workflow radar-preview.yml --branch "$tag" \
