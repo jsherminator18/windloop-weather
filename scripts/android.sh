@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run from the Breezy Weather checkout that will be built.
+# Installs the pinned Android tools if needed, then runs Gradle with the given tasks.
+# Run from the root of the Windloop Weather checkout that will be built.
 if [[ ! -x ./gradlew || ! -r .github/.java-version ]]; then
-    printf '%s\n' 'Run this script from the Breezy Weather checkout root.' >&2
+    printf '%s\n' 'Run this script from the Windloop Weather checkout root.' >&2
     exit 1
 fi
 
@@ -97,4 +98,9 @@ if [[ $# -eq 0 ]]; then
     set -- :app:assembleBasicDebug
 fi
 
-./gradlew "${gradle_proxy[@]}" --no-daemon --console=plain --build-cache "$@"
+mirror=()
+if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
+    mirror=(--init-script scripts/maven-mirror.init.gradle.kts)
+fi
+
+./gradlew "${gradle_proxy[@]}" "${mirror[@]}" --no-daemon --console=plain --build-cache "$@"

@@ -1,21 +1,13 @@
 # AGENTS.md
 
-Windloop Weather is an Android fork of [Breezy Weather](https://github.com/breezy-weather/breezy-weather).
+Development happens on `beta`. The full instructions are in that branch's `AGENTS.md`.
 
-## Branches and releases
+Before doing anything else:
 
-- Use `beta` for development and `main` for stable releases. Merge into `main`, create release tags, or publish releases only when explicitly requested.
-- Keep Stable and Beta installable side by side. Preserve app IDs, branding, versioning, signing, release workflows, in-app updates, and existing user data.
-- Before tagging a beta, check the latest stable release. The beta’s base version must be higher than stable. When starting a new beta series, update `windloopVersion` and `firstBetaCodeByVersion` so the first build is `-beta.1`.
-- After triggering a GitHub Actions workflow, report the run link if available or the release tag. Do not poll or wait for completion unless explicitly asked.
+1. Run `git fetch origin beta`.
+2. Read the instructions with `git show FETCH_HEAD:AGENTS.md` and follow them.
+3. Start any code changes from the latest `beta`, not `main`, and target pull requests at `beta`.
 
-## Upstream sync
+Work on `main` only when explicitly asked to prepare a stable release.
 
-- Use the latest Breezy Weather release from the requested branch, or use the exact tag or commit if one is specified. Prefer merging upstream releases with their commit history intact.
-- Preserve Windloop’s behavior for radar providers, forecasts and charts, animated backgrounds, widgets, global provider defaults and per-location overrides, and refresh and caching.
-
-## Validation and privacy
-
-- Run `bash scripts/check-formatting-and-compile-kotlin.sh` and relevant Android tests only before tagging a beta or stable release. Report any checks you could not run.
-- Review the diff for every change.
-- Keep personal information, credentials, API secrets, and signing keys out of Git.
+Keep this file as a pointer. Don't replace it with the version from `beta`.

@@ -1,3 +1,4 @@
+# Builds, signs, and publishes every Stable and Beta release. Edit carefully.
 name: Windloop Weather APK
 run-name: ${{ inputs.warm_gradle_cache && 'Warm Windloop Gradle cache' || '' }}
 
@@ -100,7 +101,7 @@ jobs:
         if: ${{ inputs.warm_gradle_cache }}
         env:
           APP_BRANDING: windloop
-        run: bash scripts/codex-android.sh :app:assembleBasicRelease
+        run: bash scripts/android.sh :app:assembleBasicRelease
 
       - name: Package and verify the APK
         if: ${{ !inputs.warm_gradle_cache }}
@@ -119,7 +120,16 @@ jobs:
         shell: bash
         run: |
           build_log=$(mktemp)
-          bash scripts/package-radar-preview.sh | tee "$build_log"
+          validation_tasks=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            validation_tasks=(
+              spotlessCheck
+              :app:testBasicDebugUnitTest
+              :maps-utils:testDebugUnitTest
+              :weather-unit:testDebugUnitTest --tests '*Computing*' --tests '*.convert*'
+            )
+          fi
+          bash scripts/package-apk.sh "${validation_tasks[@]}" | tee "$build_log"
           awk '
             /^[0-9]+ actionable tasks?:/ {
               total = $1
@@ -243,7 +253,7 @@ jobs:
           elif git diff --quiet "$WARM_SOURCE" HEAD -- \
             ':(glob)**/*.gradle' ':(glob)**/*.gradle.kts' \
             ':(glob)**/gradle.properties' ':(glob)**/gradle.lockfile' \
-            gradle gradlew gradlew.bat buildSrc build-logic .github/.java-version scripts/codex-android.sh; then
+            gradle gradlew gradlew.bat buildSrc build-logic .github/.java-version scripts/android.sh; then
             echo "Beta's Gradle and Android build inputs are unchanged."
             exit 0
           elif [[ $? != 1 ]]; then
@@ -258,14 +268,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          active=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow radar-preview.yml \
+          active=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml \
             --branch main --event workflow_dispatch --limit 20 --json status,displayTitle \
             --jq 'any(.[]; .status != "completed" and .displayTitle == "Warm Windloop Gradle cache")')
           if [[ "$active" == true ]]; then
             echo "A cache warm-up is already active on main."
             exit 0
           fi
-          gh workflow run radar-preview.yml --repo "$GITHUB_REPOSITORY" --ref main -f warm_gradle_cache=true
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f warm_gradle_cache=true
 
   publish:
     if: github.event_name == 'push' && github.ref_type == 'tag'
