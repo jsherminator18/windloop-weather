@@ -16,7 +16,7 @@ Use a checkout of the [`beta` branch](https://github.com/jsherminator18/windloop
 
 These scripts require x86_64 Linux. Outside GitHub Actions, they download libraries from Google's Maven Central mirror first because Maven Central often rate-limits cloud machines.
 
-GitHub checks formatting, compiles the app, and runs unit tests on every push to `beta` or `main` and on pull requests to them. Changes that only touch Markdown files or `docs/` are skipped. [Checks](https://github.com/jsherminator18/windloop-weather/actions/workflows/checks.yml)
+GitHub checks formatting, compiles the app, and runs unit tests on every push to any branch and on pull requests from forks. Changes that only touch Markdown files or `docs/` are skipped. [Checks](https://github.com/jsherminator18/windloop-weather/actions/workflows/checks.yml)
 
 For releases, GitHub Actions packages and signs the app and verifies that the APK includes the Radar tile labels and both toolbar layouts. The workflow checks live tile delivery separately because it depends on external services. [Release workflow](https://github.com/jsherminator18/windloop-weather/actions/workflows/release.yml)
 
@@ -52,7 +52,7 @@ gh secret set WINDLOOP_KEYSTORE_PASSWORD --repo jsherminator18/windloop-weather
 | Stable | `main` | `windloop-v60208` | `windloop-weather.apk` |
 | Beta | `beta` | `windloop-beta-60207` | `windloop-weather-beta.apk` |
 
-For a stable release, merge `beta` into `main`, push, and wait for the checks to pass. Then tag that commit and push the tag. Use an Android version code higher than the last release in that channel. The release title uses the version shown in the app. GitHub Actions publishes the signed APK and a SHA-256 checksum. A new beta replaces the previous beta on Releases. [Public releases](https://github.com/jsherminator18/windloop-weather/releases)
+For a stable release, add the version to `CHANGELOG.md` on `beta`, merge `beta` into `main`, push, and wait for the checks to pass. Then tag that commit and push the tag. Use an Android version code higher than every existing Stable and Beta code. The release title uses the version shown in the app. GitHub Actions publishes the signed APK and a SHA-256 checksum. A new beta replaces the previous beta on Releases. [Public releases](https://github.com/jsherminator18/windloop-weather/releases)
 
 To publish a beta, run `bash scripts/release-beta.sh` from a clean, committed `beta` checkout with GitHub CLI and Git access to `origin`. The script stops unless the GitHub checks have passed for the code being released. It checks the stable version and pushes the branch and next beta tag together. For Beta and Stable tags, GitHub Actions checks formatting, runs unit tests, and builds the signed Standard APK before publishing. The script prints an Actions link and saves its output under `build/release-logs/`.
 

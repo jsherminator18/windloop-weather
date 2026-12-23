@@ -2,6 +2,14 @@
 
 Windloop Weather is an Android fork of [Breezy Weather](https://github.com/breezy-weather/breezy-weather).
 
+## Working with the owner
+
+- Use plain language and explain technical terms the first time you use them.
+- When a choice affects users, cost, or how the app behaves, explain the options briefly, recommend one, and ask. Make routine technical choices yourself.
+- If a request seems risky or there's a simpler way, say so before starting.
+- Finish with a short summary: what changed for users, whether the checks passed, what to try on a phone, and anything left undone or uncertain.
+- Avoid wasting tokens. Don't poll, repeat work, or read large files and logs in full when a search will do.
+
 ## Project map
 
 Main code is in `app/src/main/kotlin/org/breezyweather/`.
@@ -9,40 +17,65 @@ Main code is in `app/src/main/kotlin/org/breezyweather/`.
 - `ui/radar/`: radar map and playback
 - `ui/main/`: home screen
 - `ui/details/`: forecast detail pages
+- `ui/settings/`: settings screens
 - `remoteviews/`: home screen widgets
 - `sources/`: weather providers
+- `background/weather/`: background weather refresh
 - `background/updater/`: in-app updates
 
 Elsewhere:
 
+- `ui-weather-view/`: animated weather backgrounds
 - `data/src/main/sqldelight/`: database. For schema changes, add a new numbered migration. Never edit a released one.
 - `app/src/res_windloop*`: Windloop branding
 - `scripts/android.sh`: installs the Android tools and runs Gradle on x86_64 Linux
-- `.github/workflows/checks.yml`: checks every push to `beta` and `main`. It never publishes.
+- `.github/workflows/checks.yml`: checks every push. It never publishes.
 - `.github/workflows/release.yml`: builds and publishes **every** release. Edit it carefully.
+- `docs/`: how features are meant to behave, such as `RADAR.md`, `HOMEPAGE.md`, `UPDATES.md`, and `SETTINGS.md`. When you change a feature, update its page.
 
 Guides: [build and release](docs/BUILD_AND_RELEASE.md), [adding a weather source](CONTRIBUTING.md#add-a-weather-source).
 
-## Branches and releases
+## Branches and pushing
 
 - Use `beta` for development and `main` for stable releases. Merge into `main`, create release tags, or publish releases only when explicitly requested.
+- Push finished work to `beta` without asking. Pushing does not publish anything. Batch related changes into one push.
+- Ask first before changing the database schema, app IDs, signing, or the release workflow, or before removing a feature.
+- If your session uses its own branch, push there and wait for the checks to pass, then merge into `beta`. If you can't, share the branch and say clearly that the work is not on `beta` yet.
+- Never force-push `beta` or `main`.
 - When merging `beta` into `main`, keep `main`'s version of `AGENTS.md`. It is intentionally a short pointer to this file.
 - Keep Stable and Beta installable side by side. Preserve app IDs, branding, versioning, signing, release workflows, in-app updates, and existing user data.
+
+## Checks
+
+- Before pushing, run the local checks that do not compile the app: `git diff --check`, `bash scripts/android.sh spotlessCheck`, and `bash -n` on changed shell scripts. Review the full diff.
+- Compile locally only when asked. GitHub checks formatting, compiles the Standard (`basic`) debug app, and runs unit tests on every push. It skips pushes that only change Markdown files or `docs/`.
+- After pushing, wait for the checks with a single quiet command, in the background if your tool supports it: `gh run watch <run-id> --exit-status --interval 30 > /dev/null`. Find the run ID with `gh run list --workflow checks.yml --commit <full-sha>`. Don't check the status repeatedly.
+- If a run fails, read only the failed output with `gh run view <run-id> --log-failed`. Fix failures your change caused and report the others.
+- When you fix a bug or change logic, such as calculations, formatting, or data handling, add or update a unit test where practical. Skip tests for purely visual changes.
+- Never delete, skip, or loosen a test or check just to make it pass. If one seems wrong, explain why and ask.
+- Don't claim that visual changes, animations, or widgets work because the checks passed. Say what to try on a phone.
+- To run the unit tests locally when asked, use `bash scripts/android.sh :app:testBasicDebugUnitTest :maps-utils:testDebugUnitTest :weather-unit:testDebugUnitTest`.
+- Report any checks you could not run.
+
+## Releases
+
 - To publish a beta, push to `beta`, wait for the checks to pass, then run `bash scripts/release-beta.sh`. Don't create beta tags by hand. If the script stops, report the reason instead of working around it.
 - Before the first beta of a new version, update `windloopVersion` and add its first build number to `firstBetaCodeByVersion` in `app/build.gradle.kts`.
-- To publish a stable release, merge `beta` into `main`, push, wait for the checks on `main` to pass, then tag.
-- After starting a release or manual build, report the run link if available or the release tag. Do not wait for it to finish unless asked.
+- To publish a stable release:
+  1. Add the version to the top of `CHANGELOG.md` on `beta`, push, and wait for the checks if any run.
+  2. Merge `beta` into `main`, push, and wait for the checks on `main` to pass.
+  3. Tag that commit `windloop-v<code>` and push the tag. The code must be higher than every existing Stable and Beta code.
+- After starting a release or manual build, share the run link and stop. Don't poll or wait for it, because that wastes tokens. GitHub reports failures by email.
 
 ## Upstream sync
 
-- Use the latest Breezy Weather release from the requested branch, or use the exact tag or commit if one is specified. Prefer merging upstream releases with their commit history intact.
-- Preserve Windloop’s behavior for radar providers, forecasts and charts, animated backgrounds, widgets, global provider defaults and per-location overrides, and refresh and caching.
+- Merge upstream only when asked. Use the latest stable Breezy Weather release tag unless told otherwise, and follow [Bring in upstream updates](docs/BUILD_AND_RELEASE.md#bring-in-upstream-updates).
+- Merge the tag with its history intact. Don't squash or copy changes over by hand.
+- Database migrations 26 and later belong to Windloop. If upstream adds one with a number Windloop already uses, keep Windloop's file and give upstream's the next free number. Check that the result works for both new installs and existing users.
+- If upstream changes a file Windloop deleted, keep it deleted unless it is needed again.
+- Preserve Windloop's behavior for radar providers, forecasts and charts, animated backgrounds, widgets, global provider defaults and per-location overrides, and refresh and caching. If upstream conflicts with one of these, ask before choosing.
+- Afterward, summarize what upstream changed, which conflicts you resolved, and what to try on a phone.
 
-## Validation and privacy
+## Privacy
 
-- Before pushing, run the local checks that do not compile the app: `git diff --check`, `bash scripts/android.sh spotlessCheck`, and `bash -n` on changed shell scripts.
-- Compile locally only if the user explicitly asks. GitHub Actions checks formatting, compiles the Standard (`basic`) debug app, and runs unit tests on every push to `beta` or `main`. Changes that only touch Markdown files or `docs/` are skipped.
-- Batch related changes into one push. After pushing, wait for the checks to finish and fix any failures your change caused. Report failures you did not cause.
-- To run the unit tests locally when asked, use `bash scripts/android.sh :app:testBasicDebugUnitTest :maps-utils:testDebugUnitTest :weather-unit:testDebugUnitTest`.
-- Review the diff for every change. Report any checks you could not run.
-- Keep personal information, credentials, API secrets, and signing keys out of Git.
+This repository is public, including its commit messages and history. Keep personal information, credentials, API secrets, and signing keys out of all of it.
