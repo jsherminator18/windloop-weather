@@ -26,7 +26,7 @@ import org.maplibre.compose.resource.MapResourceLoad
 import org.maplibre.compose.resource.MapResourceLoadRequest
 import org.maplibre.compose.resource.MapResourceProvider
 
-private const val CONCURRENT_RADAR_LOADS = 4
+internal const val CONCURRENT_RADAR_LOADS = 8
 private const val TILE_LOAD_TIMEOUT_MILLIS = 5_000L
 
 // Queue only cache misses. MapLibre can cancel queued requests for a discarded viewport.

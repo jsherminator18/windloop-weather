@@ -152,10 +152,11 @@ internal fun RadarMap(
             add(displayed)
             add(requested)
         }.filterNotNull().distinct()
+        val visibleTiles = visible.orEmpty().toSet()
         SideEffect {
             tiles.coverage.retain((playbackUrls + buffered).toSet())
             val order = if (playing) playbackOrder(playbackUrls, displayed ?: requested) else listOfNotNull(requested)
-            tiles.prioritize(order, visible.orEmpty().toSet())
+            tiles.prioritize(order, visibleTiles)
         }
         val mapState = rememberMapState(
             runtime = tiles.runtime,
@@ -166,7 +167,9 @@ internal fun RadarMap(
                 key(url) {
                     RasterLayer(
                         id = radarLayerId(url),
-                        source = rememberRasterTileSource(tiles = listOf(url), tileSize = 256),
+                        source = rememberRasterTileSource(tiles = listOf(url), tileSize = 256) {
+                            maxZoom = MAX_RADAR_TILE_ZOOM
+                        },
                         // A nonzero opacity lets the engine fetch tiles before the frame is shown.
                         opacity = const(if (url == displayed) opacity else 0.001f),
                         opacityTransition = TransitionOptions(duration = Duration.ZERO),
@@ -227,22 +230,24 @@ internal fun RadarMap(
             if (canShowRequested) displayedFrame = requestedFrame
         }
         var lastAdvance by remember(timeline, palette, playing) { mutableStateOf(SystemClock.elapsedRealtime()) }
-        val playbackViewport = visible
-        LaunchedEffect(mapState, timeline, playing, playbackUrls, palette, lifecycle, playbackViewport) {
+        LaunchedEffect(mapState, timeline, playing, playbackUrls, palette, lifecycle) {
             if (!playing) return@LaunchedEffect
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 fun ready(frame: RadarUrl) = frame.withRadarPalette(palette) in loaded
                 fun unavailable(frame: RadarUrl) = frame.withRadarPalette(palette) in failed
                 try {
-                    if (!timeline.hasPlaybackBuffer(::ready, ::unavailable)) {
-                        timeline.buffering = true
-                        snapshotFlow { timeline.hasPlaybackBuffer(::ready, ::unavailable) }.first { it }
-                    }
-                    timeline.buffering = false
+                    var started = false
                     while (timeline.playing) {
+                        // Refill the buffer whenever playback catches up with the downloads or the map moves past them.
+                        if (!started || timeline.nextBufferedIndex(::ready, ::unavailable) == null) {
+                            if (!timeline.hasPlaybackBuffer(::ready, ::unavailable)) {
+                                timeline.buffering = true
+                                snapshotFlow { timeline.hasPlaybackBuffer(::ready, ::unavailable) }.first { it }
+                            }
+                            timeline.buffering = false
+                            started = true
+                        }
                         delay((lastAdvance + PLAYBACK_FRAME_MILLIS - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
-                        snapshotFlow { timeline.nextBufferedIndex(::ready, ::unavailable) }.first { it != null }
-                        if (visible != playbackViewport) break
                         val next = timeline.nextBufferedIndex(::ready, ::unavailable) ?: continue
                         timeline.advanceBuffered(next)
                         displayedFrame = timeline.frame

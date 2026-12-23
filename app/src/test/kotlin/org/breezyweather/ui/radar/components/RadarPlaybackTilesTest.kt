@@ -144,6 +144,39 @@ class RadarPlaybackTilesTest {
     }
 
     @Test
+    fun `a full buffer always has a next frame to play`() {
+        val frames = (1L..4L).map { RadarUrl(Date(it), it.toString()) }
+        // Try every combination of ready, failed and pending frames at every position.
+        for (index in frames.indices) {
+            for (states in 0 until 81) {
+                val state = frames.withIndex().associate { (i, frame) ->
+                    frame to states / listOf(1, 3, 9, 27)[i] % 3
+                }
+                val timeline = RadarTimelineState(frames, 5L)
+                timeline.togglePlayback()
+                timeline.advanceBuffered(index)
+                if (timeline.hasPlaybackBuffer({ state[it] == 1 }, { state[it] == 2 })) {
+                    (timeline.nextBufferedIndex({ state[it] == 1 }, { state[it] == 2 }) != null) shouldBe true
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `zooming in past the tile limit reuses the closest supported tiles`() {
+        val bounds = mockk<VisibleBounds>()
+        every { bounds.west } returns -90.01
+        every { bounds.east } returns -89.99
+        every { bounds.south } returns 39.99
+        every { bounds.north } returns 40.01
+        val center = Position(longitude = -90.0, latitude = 40.0)
+        val tiles = visibleRadarTiles(bounds, center, 9.0)
+        tiles.all { it.zoom == MAX_RADAR_TILE_ZOOM } shouldBe true
+        visibleRadarTiles(bounds, center, 14.0) shouldBe tiles
+        nearbyRadarTiles(bounds, center, 14.0).all { it.zoom == MAX_RADAR_TILE_ZOOM } shouldBe true
+    }
+
+    @Test
     fun `a viewport across the date line wraps to the first column`() {
         val bounds = mockk<VisibleBounds>()
         every { bounds.west } returns 179.0

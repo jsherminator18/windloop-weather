@@ -22,6 +22,7 @@ import okhttp3.Cache
 import okhttp3.CacheControl
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.Dispatcher
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -47,7 +48,8 @@ import kotlin.math.roundToInt
 import kotlin.math.tan
 import kotlin.time.Instant
 
-private const val MAX_PREFETCH_ZOOM = 12
+// The server refuses tiles past zoom 12, and those past 10 add almost no detail. Stretching them avoids new downloads.
+internal const val MAX_RADAR_TILE_ZOOM = 10
 private const val MAX_PREFETCH_REQUESTS = 48
 internal const val MAX_TRACKED_TILES_PER_FRAME = 96
 private const val RADAR_TILE_CACHE_BYTES = 64L * 1024 * 1024
@@ -55,6 +57,7 @@ private const val RADAR_TILE_CACHE_BYTES = 64L * 1024 * 1024
 // Route the live map and speculative requests through the same HTTP cache.
 internal class LibreWxrTileProvider private constructor(context: Context) : MapResourceProvider {
     private val client = OkHttpClient.Builder()
+        .dispatcher(Dispatcher().apply { maxRequestsPerHost = CONCURRENT_RADAR_LOADS })
         .cache(Cache(File(context.cacheDir, "librewxr-tiles"), RADAR_TILE_CACHE_BYTES))
         .build()
 
@@ -182,7 +185,7 @@ internal fun visibleRadarTiles(
     // Unwrapping both ends of a world-wide view can collapse them into one column.
     if (!mapZoom.isFinite() || abs(bounds.east - bounds.west) >= 360.0) return emptyList()
     // A 256px raster source covers one zoom level above the 512px camera scale.
-    val zoom = (mapZoom.roundToInt() + 1).coerceIn(0, 22)
+    val zoom = (mapZoom.roundToInt() + 1).coerceIn(0, MAX_RADAR_TILE_ZOOM)
     val worldSize = 1 shl zoom
     val west = tileX(unwrapLongitude(bounds.west, center.longitude), zoom)
     val east = tileX(unwrapLongitude(bounds.east, center.longitude), zoom)
@@ -199,8 +202,8 @@ internal fun visibleRadarTiles(
 
 internal fun nearbyRadarTiles(bounds: VisibleBounds, center: Position, mapZoom: Double): List<RadarTileCoordinate> {
     // MapLibre rounds the covering zoom for 256-pixel raster tiles, one level above its 512-pixel camera scale.
-    val zoom = mapZoom.roundToInt() + 1
-    if (zoom !in 0..MAX_PREFETCH_ZOOM) return emptyList()
+    val zoom = (mapZoom.roundToInt() + 1).coerceAtMost(MAX_RADAR_TILE_ZOOM)
+    if (zoom < 0) return emptyList()
 
     val centerX = tileX(center.longitude, zoom)
     val centerY = tileY(center.latitude, zoom)
@@ -227,7 +230,7 @@ internal fun nearbyRadarTiles(bounds: VisibleBounds, center: Position, mapZoom: 
         .take(8)
         .toList()
 
-    if (zoom == MAX_PREFETCH_ZOOM) return nearby
+    if (zoom == MAX_RADAR_TILE_ZOOM) return nearby
     val closerX = Math.floorMod(centerX, worldSize) * 2
     val closerY = centerY * 2
     val closer = List(4) { index ->
