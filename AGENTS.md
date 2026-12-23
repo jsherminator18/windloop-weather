@@ -79,3 +79,5 @@ Guides: [build and release](docs/BUILD_AND_RELEASE.md), [adding a weather source
 ## Privacy
 
 This repository is public, including its commit messages and history. Keep personal information, credentials, API secrets, and signing keys out of all of it.
+
+Before pushing, run `git log --format='%h %an <%ae> | %cn <%ce>' @{upstream}..HEAD` (on a new branch, use `origin/beta..HEAD`). Every new commit must use a `noreply` author and committer address. If one shows a real email address, don't push. Set the owner's address with `git config user.email 42545889+jsherminator18@users.noreply.github.com`, then fix the unpushed commits. Commits merged from Breezy Weather keep their original authors.
