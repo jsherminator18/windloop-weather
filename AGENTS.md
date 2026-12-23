@@ -59,7 +59,7 @@ Guides: [build and release](docs/BUILD_AND_RELEASE.md), [adding a weather source
 
 ## Releases
 
-- To publish a beta, push to `beta`, wait for the checks to pass, then run `bash scripts/release-beta.sh`. Don't create beta tags by hand. If the script stops, report the reason instead of working around it.
+- To publish a beta, push to `beta`, wait for the checks to pass, then run `bash scripts/release-beta.sh`. Claude cloud sessions can't push tags, so ask the owner to use **Actions → Publish beta** on GitHub instead. Don't create beta tags by hand. If the script stops, report the reason instead of working around it.
 - Before the first beta of a new version, update `windloopVersion` and add its first build number to `firstBetaCodeByVersion` in `app/build.gradle.kts`.
 - To publish a stable release:
   1. Add the version to the top of `CHANGELOG.md` on `beta`, push, and wait for the checks if any run.

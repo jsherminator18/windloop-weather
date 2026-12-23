@@ -7,6 +7,7 @@ on:
     tags:
       - windloop-beta-*
       - windloop-v*
+  # Publish beta starts this workflow on a release tag, which publishes just like pushing the tag.
   workflow_dispatch:
     inputs:
       warm_gradle_cache:
@@ -38,7 +39,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: >-
-            ${{ github.event_name == 'workflow_dispatch' &&
+            ${{ github.ref_type != 'tag' &&
             github.repository == 'jsherminator18/windloop-weather' &&
             'refs/heads/beta' || github.sha }}
           fetch-depth: 0
@@ -53,7 +54,7 @@ jobs:
           asset_base=weather-fork
           tag_prefix=
           version_code=
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             if [[ "$GITHUB_REPOSITORY" == jsherminator18/windloop-weather ]]; then
               branding=windloop
               asset_base=windloop-weather
@@ -113,10 +114,10 @@ jobs:
           APP_RELEASE_ASSET: ${{ steps.channel.outputs.asset }}.apk
           WINDLOOP_NWS_CONTACT: >-
             ${{ github.repository == 'jsherminator18/windloop-weather' &&
-            github.event_name == 'push' && github.ref_type == 'tag' &&
+            github.ref_type == 'tag' &&
             format('{0}/{1}/issues', github.server_url, github.repository) || '' }}
-          WINDLOOP_KEYSTORE_BASE64: ${{ github.event_name == 'push' && github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_BASE64 || '' }}
-          WINDLOOP_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_PASSWORD || '' }}
+          WINDLOOP_KEYSTORE_BASE64: ${{ github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_BASE64 || '' }}
+          WINDLOOP_KEYSTORE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.WINDLOOP_KEYSTORE_PASSWORD || '' }}
         shell: bash
         run: |
           build_log=$(mktemp)
@@ -195,7 +196,7 @@ jobs:
           PY
 
   refresh-gradle-cache:
-    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'jsherminator18/windloop-weather'
+    if: github.ref_type == 'tag' && github.repository == 'jsherminator18/windloop-weather'
     needs: build
     runs-on: ubuntu-26.04
     continue-on-error: true
@@ -278,7 +279,7 @@ jobs:
           gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f warm_gradle_cache=true
 
   publish:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-26.04
     concurrency:
