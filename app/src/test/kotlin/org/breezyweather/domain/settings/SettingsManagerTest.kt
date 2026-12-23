@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test
 
 class SettingsManagerTest {
     @Test
-    fun silentInstallFollowsAutomaticChecksUntilChanged() {
+    fun updateOptionsFollowAutomaticChecksUntilChanged() {
         val saved = mutableMapOf<String, Boolean>()
         val preferences = mockk<SharedPreferences>()
         every { preferences.getBoolean(any(), any()) } answers {
@@ -38,13 +38,17 @@ class SettingsManagerTest {
         val settings = SettingsManager.getInstance(context)
 
         settings.isBetaAutoInstallEnabled shouldBe false
+        settings.isAppUpdateNotificationEnabled shouldBe false
 
-        // An existing install with automatic checks on and no saved silent install choice
+        // An existing install with automatic checks on and no saved choice for the other options
         saved["app_update_check_switch"] = true
         settings.isBetaAutoInstallEnabled shouldBe true
+        settings.isAppUpdateNotificationEnabled shouldBe true
 
-        // An explicit choice is kept
+        // Explicit choices are kept
         saved["beta_auto_install"] = false
+        saved["app_update_notification_switch"] = false
         settings.isBetaAutoInstallEnabled shouldBe false
+        settings.isAppUpdateNotificationEnabled shouldBe false
     }
 }

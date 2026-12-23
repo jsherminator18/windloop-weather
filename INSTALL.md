@@ -14,7 +14,7 @@ Stable, Beta, and official Breezy Weather can be installed side by side. Each ap
 
 Open **Settings → App updates → Check for app updates**. You can also download a newer APK for your installed channel from GitHub Releases and install it over the existing app.
 
-When **Check for updates automatically** is on, **Install updates silently** is also on unless you have changed it yourself. Updates then download and install on Wi-Fi or another unmetered connection. Android must allow Windloop to install apps, and it may still ask you to confirm an update. To only be told about updates, turn **Install updates silently** off.
+When **Check for updates automatically** is on, **App update notifications** and **Install updates silently** are also on unless you have changed them yourself. With silent installs on, updates download and install on Wi-Fi or another unmetered connection. Android must allow Windloop to install apps, and it may still ask you to confirm an update. To only be told about updates, turn **Install updates silently** off.
 
 If Android reports a signature mismatch when replacing a development build or an older beta, the installed APK was signed with a different key. Uninstall that build before installing the APK from Releases. Uninstalling clears that installation’s saved locations and settings.
 

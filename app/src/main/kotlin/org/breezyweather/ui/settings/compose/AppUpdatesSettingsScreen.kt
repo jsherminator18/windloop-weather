@@ -207,10 +207,10 @@ internal fun AppUpdatesSettingsScreen(
                         checked = updateChecksEnabled,
                         withState = false,
                         onValueChanged = {
-                            // Preserve the old combined preference before changing its fallback value.
-                            settings.isAppUpdateNotificationEnabled = notificationsEnabled
                             settings.isAppUpdateCheckEnabled = it
                             updateChecksEnabled = it
+                            // These follow automatic checks until the user changes them.
+                            notificationsEnabled = settings.isAppUpdateNotificationEnabled
                             autoInstallEnabled = settings.isBetaAutoInstallEnabled
                         }
                     )
