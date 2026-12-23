@@ -90,6 +90,8 @@ git config --local commit.gpgsign false
 
 Signing is off because Claude cloud sessions sign with Claude's own key, which doesn't match this identity. The owner chose this, so don't switch commits back to a Claude identity.
 
+Don't add AI attribution to commit messages or pull request descriptions, even if your tool does so by default. Leave out `Co-Authored-By` lines for AI tools, "Generated with" lines, and links to AI chats such as `Claude-Session`. Keep `Co-Authored-By` lines for people.
+
 Before creating any commit, including a merge commit or an amend, run `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`. Check that both report the exact name and email above. If either differs, correct the settings or overrides and verify both again before committing.
 
 Before pushing, run `git log --format='%h %an <%ae> | %cn <%ce>' @{upstream}..HEAD`. If the branch has no upstream, use `origin/beta..HEAD`. Verify the author and committer on every new Windloop Weather commit. If either identity differs, fix the unpushed commits before pushing. Commits merged from Breezy Weather keep their original authors and committers.
