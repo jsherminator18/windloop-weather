@@ -30,6 +30,7 @@ import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.extensions.workManager
+import org.breezyweather.domain.settings.SettingsManager
 
 internal object BetaAppUpdate {
     const val EXTRA_VERSION = "version"
@@ -51,6 +52,15 @@ internal object BetaAppUpdate {
 
     fun canInstall(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
         context.packageManager.canRequestPackageInstalls()
+
+    /** Whether silent installs are wanted but Android doesn't allow this app to install updates yet. */
+    fun needsInstallPermission(context: Context): Boolean {
+        val settings = SettingsManager.getInstance(context)
+        return enabled &&
+            settings.isAppUpdateCheckEnabled &&
+            settings.isBetaAutoInstallEnabled &&
+            !canInstall(context)
+    }
 
     fun releaseUrl(code: Int): String = "$repositoryUrl/releases/tag/$TAG_PREFIX$code"
 

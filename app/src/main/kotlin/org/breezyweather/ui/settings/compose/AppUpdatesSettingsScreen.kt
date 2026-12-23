@@ -49,6 +49,7 @@ import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.remoteviews.Notifications
+import org.breezyweather.ui.common.composables.AlertDialogInstallPermission
 import org.breezyweather.ui.common.composables.AlertDialogLink
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.generateCollapsedScrollBehavior
@@ -86,6 +87,11 @@ internal fun AppUpdatesSettingsScreen(
     var updateChecksEnabled by remember(settings) { mutableStateOf(settings.isAppUpdateCheckEnabled) }
     var notificationsEnabled by remember(settings) { mutableStateOf(settings.isAppUpdateNotificationEnabled) }
     var autoInstallEnabled by remember(settings) { mutableStateOf(settings.isBetaAutoInstallEnabled) }
+    // Android throws if a build without the in-app updater asks about this permission.
+    var hasInstallPermission by remember(context) {
+        mutableStateOf(!betaUpdaterEnabled || BetaAppUpdate.canInstall(context))
+    }
+    var showInstallPermissionDialog by rememberSaveable { mutableStateOf(false) }
     var availableRelease by remember(settings) { mutableStateOf(settings.availableAppUpdate) }
     var savedInstall by remember(context) { mutableStateOf(BetaAppUpdateReceiver.pendingStatus(context)) }
     val liveInstall by BetaAppUpdateReceiver.latestStatus.collectAsState()
@@ -96,6 +102,7 @@ internal fun AppUpdatesSettingsScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         availableRelease = settings.availableAppUpdate
         savedInstall = BetaAppUpdateReceiver.pendingStatus(context)
+        hasInstallPermission = !betaUpdaterEnabled || BetaAppUpdate.canInstall(context)
     }
     LaunchedEffect(liveInstall) {
         availableRelease = settings.availableAppUpdate
@@ -212,6 +219,7 @@ internal fun AppUpdatesSettingsScreen(
                             // These follow automatic checks until the user changes them.
                             notificationsEnabled = settings.isAppUpdateNotificationEnabled
                             autoInstallEnabled = settings.isBetaAutoInstallEnabled
+                            showInstallPermissionDialog = BetaAppUpdate.needsInstallPermission(context)
                         }
                     )
                 }
@@ -244,8 +252,8 @@ internal fun AppUpdatesSettingsScreen(
                             summaryOffId = R.string.beta_update_auto_install_summary,
                             checked = autoInstallEnabled,
                             withState = false,
-                            enabled = updateChecksEnabled,
-                            isLast = hasNotificationPermission,
+                            enabled = updateChecksEnabled && hasInstallPermission,
+                            isLast = hasNotificationPermission && hasInstallPermission,
                             onValueChanged = {
                                 settings.isBetaAutoInstallEnabled = it
                                 autoInstallEnabled = it
@@ -256,8 +264,20 @@ internal fun AppUpdatesSettingsScreen(
                 if (!hasNotificationPermission) {
                     smallSeparatorItem()
                     clickablePreferenceItem(R.string.about_update_notification_settings) { id ->
-                        PreferenceViewWithCard(titleId = id, iconId = R.drawable.ic_notifications, isLast = true) {
+                        PreferenceViewWithCard(
+                            titleId = id,
+                            iconId = R.drawable.ic_notifications,
+                            isLast = hasInstallPermission
+                        ) {
                             IntentHelper.startNotificationSettingsActivity(context)
+                        }
+                    }
+                }
+                if (!hasInstallPermission) {
+                    smallSeparatorItem()
+                    clickablePreferenceItem(R.string.beta_update_permission_settings) { id ->
+                        PreferenceViewWithCard(titleId = id, iconId = R.drawable.ic_shield_lock, isLast = true) {
+                            IntentHelper.startInstallPermissionActivity(context)
                         }
                     }
                 }
@@ -266,6 +286,9 @@ internal fun AppUpdatesSettingsScreen(
         }
     }
 
+    if (showInstallPermissionDialog) {
+        AlertDialogInstallPermission(onClose = { showInstallPermissionDialog = false })
+    }
     if (showReleaseLink) {
         AlertDialogLink(onClose = { showReleaseLink = false }, linkToOpen = BuildConfig.RELEASES_LINK)
     }
