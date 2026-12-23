@@ -59,12 +59,12 @@ Guides: [build and release](docs/BUILD_AND_RELEASE.md), [adding a weather source
 
 ## Releases
 
-- To publish a beta, push to `beta`, wait for the checks to pass, then run `bash scripts/release-beta.sh`. Claude cloud sessions can't push tags, so ask the owner to use **Actions → Publish beta** on GitHub instead. Don't create beta tags by hand. If the script stops, report the reason instead of working around it.
+- To publish a beta, push to `beta`, wait for the checks to pass, then run `bash scripts/release-beta.sh`. Claude cloud sessions can't push tags, so when the owner asks for a beta, start the same release with `gh workflow run publish-beta.yml --ref main` instead. If that is refused, ask the owner to use **Actions → Publish beta** on GitHub. Don't create beta tags by hand. If the script stops, report the reason instead of working around it.
 - Before the first beta of a new version, update `windloopVersion` and add its first build number to `firstBetaCodeByVersion` in `app/build.gradle.kts`.
 - To publish a stable release:
   1. Add the version to the top of `CHANGELOG.md` on `beta`, push, and wait for the checks if any run.
   2. Merge `beta` into `main`, push, and wait for the checks on `main` to pass.
-  3. Run `bash scripts/release-stable.sh <version>` from `main`. In a Claude cloud session, ask the owner to use **Actions → Publish stable** on GitHub instead. Don't create stable tags by hand.
+  3. Run `bash scripts/release-stable.sh <version>` from `main`. In a Claude cloud session, when the owner asks for that stable release, run `gh workflow run publish-stable.yml --ref main -f version=<version>` instead. If that is refused, ask the owner to use **Actions → Publish stable** on GitHub. Don't create stable tags by hand.
 - After starting a release or manual build, share the run link and stop. Don't poll or wait for it, because that wastes tokens. GitHub reports failures by email.
 
 ## Upstream sync
