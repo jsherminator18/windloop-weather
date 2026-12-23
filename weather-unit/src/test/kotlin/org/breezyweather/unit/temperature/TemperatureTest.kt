@@ -17,17 +17,22 @@
 package org.breezyweather.unit.temperature
 
 import android.content.Context
+import android.icu.text.NumberFormat
 import androidx.core.text.util.LocalePreferences
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.test.runTest
 import org.breezyweather.unit.formatting.UnitWidth
+import org.breezyweather.unit.formatting.mockAndroidNumberFormat
 import org.breezyweather.unit.temperature.Temperature.Companion.celsius
 import org.breezyweather.unit.temperature.Temperature.Companion.deciCelsius
 import org.breezyweather.unit.temperature.Temperature.Companion.fahrenheit
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.util.Locale
 
@@ -37,6 +42,11 @@ import java.util.Locale
  *  - Instrumented tests formatting with Android 16 (currently, SDK is always 0)
  */
 class TemperatureTest {
+    @BeforeEach
+    fun setUp() = mockAndroidNumberFormat()
+
+    @AfterEach
+    fun tearDown() = unmockkStatic(NumberFormat::class)
 
     @Test
     fun `convert from reference unit to Fahrenheit`() = runTest {
