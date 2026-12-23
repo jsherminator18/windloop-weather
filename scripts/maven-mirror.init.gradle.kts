@@ -2,13 +2,16 @@
 // try Google's Maven Central mirror first. GitHub Actions does not use this file.
 val mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
 
+// The Gradle plugin portal redirects to Maven Central for many libraries, so it must come last.
 fun RepositoryHandler.preferMirror() {
+    val existing = toList()
+    clear()
+    maven(mirror)
+    google()
+    addAll(existing.filter { it !is MavenArtifactRepository || it.url.host != "repo.maven.apache.org" })
     withType<MavenArtifactRepository>().configureEach {
         if (url.host == "repo.maven.apache.org") setUrl(mirror)
     }
-    val repository = maven(mirror)
-    remove(repository)
-    addFirst(repository)
 }
 
 beforeSettings {
