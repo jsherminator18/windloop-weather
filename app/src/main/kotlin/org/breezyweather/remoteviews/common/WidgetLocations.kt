@@ -109,14 +109,4 @@ object WidgetLocations {
         }
         slots[index] = locationId
     }
-
-    fun preserveExisting(context: Context, locations: List<Location>) {
-        if (locations.isEmpty()) return
-        val manager = AppWidgetManager.getInstance(context)
-        manager.ownProviders(context).forEach { info ->
-            manager.getAppWidgetIds(info.provider).forEach {
-                forUpdate(context, info.provider, it, locations)
-            }
-        }
-    }
 }

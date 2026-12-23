@@ -64,7 +64,14 @@ class WidgetUpdater @Inject constructor(
         ids.flatMap { WidgetLocations.forUpdate(context, info.provider, it, locations) }
     }.toSet()
 
-    suspend fun update(widgetIds: IntArray? = null, locations: List<Location>? = null) = mutex.withLock {
+    /**
+     * @param reuseWeather true only when [locations] were just read from the database with their weather
+     */
+    suspend fun update(
+        widgetIds: IntArray? = null,
+        locations: List<Location>? = null,
+        reuseWeather: Boolean = false,
+    ) = mutex.withLock {
         val providers = widgetProviders().mapNotNull { (info, installedIds) ->
             val ids =
                 widgetIds?.let { requested -> installedIds.filter { it in requested }.toIntArray() } ?: installedIds
@@ -84,7 +91,9 @@ class WidgetUpdater @Inject constructor(
                     continue
                 }
                 val weather = resolved.map { location ->
-                    loaded.getOrPut(location.formattedId) { withWidgetWeather(location) }
+                    loaded.getOrPut(location.formattedId) {
+                        if (reuseWeather) location else withWidgetWeather(location)
+                    }
                 }
                 val views = WidgetSizeUtils.initializeRemoteViews(manager, id) { size ->
                     render(info, id, size, weather)

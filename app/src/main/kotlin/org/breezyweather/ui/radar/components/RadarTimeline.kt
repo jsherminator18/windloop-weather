@@ -154,14 +154,7 @@ internal class RadarTimelineState(
     }
 
     fun advance(isReady: (RadarUrl) -> Boolean) {
-        if (!playing) return
-        for (step in 1..lastIndex) {
-            val next = (index + step) % frames.size
-            if (isReady(frames[next])) {
-                index = next
-                return
-            }
-        }
+        nextBufferedIndex(isReady) { !isReady(it) }?.let(::advanceBuffered)
     }
 }
 
@@ -192,18 +185,14 @@ internal fun rememberRadarTimeline(urls: List<RadarUrl>, vararg keys: Any?): Rad
 internal fun RadarTimeline(
     timeline: RadarTimelineState,
     location: Location?,
-    modifier: Modifier = Modifier,
     showCurrentLabel: Boolean = true,
-    reserveSpace: Boolean = false,
     expandedRadar: Boolean = false,
 ) {
     val frame = timeline.displayedFrame
-    if (timeline.frame == null && !reserveSpace) return
     val context = LocalContext.current
     val visibility = if (timeline.frame == null) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier
-    val maxLines = if (reserveSpace) 1 else Int.MAX_VALUE
     Row(
-        modifier = modifier.fillMaxWidth().then(visibility),
+        modifier = Modifier.fillMaxWidth().then(visibility),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(
@@ -235,13 +224,13 @@ internal fun RadarTimeline(
                         expandedRadar -> frame?.label.orEmpty()
                         else -> stringResource(R.string.map_past)
                     },
-                    modifier = if (reserveSpace) Modifier.weight(1f) else Modifier,
-                    maxLines = maxLines,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     frame?.time?.getFormattedTime(location, context, context.is12Hour).orEmpty(),
-                    maxLines = maxLines,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }

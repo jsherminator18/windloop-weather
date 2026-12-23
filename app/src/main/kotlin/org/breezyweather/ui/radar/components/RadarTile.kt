@@ -91,7 +91,6 @@ internal fun RadarTile(
             timeline,
             radarUiState.location,
             showCurrentLabel = selectedType == "radar",
-            reserveSpace = true,
             expandedRadar = selectedType != LorenzAtlas.ID
         )
     }

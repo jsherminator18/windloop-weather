@@ -1124,8 +1124,8 @@ class RefreshHelper @Inject constructor(
         }
     }
 
-    suspend fun updateWidgetIfNecessary(locationList: List<Location>? = null) {
-        widgetUpdater.update(locations = locationList)
+    suspend fun updateWidgetIfNecessary(locationList: List<Location>? = null, reuseWeather: Boolean = false) {
+        widgetUpdater.update(locations = locationList, reuseWeather = reuseWeather)
     }
 
     suspend fun savedWidgetLocations(): List<Location> = widgetUpdater.savedLocations()

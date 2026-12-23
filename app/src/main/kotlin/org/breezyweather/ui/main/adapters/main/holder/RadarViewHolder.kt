@@ -209,6 +209,6 @@ private fun RadarCard(
                 Text(stringResource(R.string.message_radar_unavailable), modifier = Modifier.padding(16.dp))
             }
         }
-        RadarTimeline(timeline, location, reserveSpace = true)
+        RadarTimeline(timeline, location)
     }
 }

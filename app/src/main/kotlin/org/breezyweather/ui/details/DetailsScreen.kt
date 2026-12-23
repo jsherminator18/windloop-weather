@@ -175,7 +175,7 @@ internal fun DailyWeatherScreen(
 
         Box(modifier = Modifier.fillMaxSize()) {
             if (overviewDay != null) {
-                DayForecastBackground(overviewDay, scrollOffsets[overviewDay.date.time] ?: 0)
+                DayForecastBackground(overviewDay) { scrollOffsets[overviewDay.date.time] ?: 0 }
             }
             Material3Scaffold(
                 containerColor = if (overviewDay != null) Color.Transparent else MaterialTheme.colorScheme.surface,
