@@ -63,7 +63,8 @@ internal class RadarPlaybackTiles(private val provider: LibreWxrTileProvider) : 
         } else {
             loadQueued(request, Request(frame, tile))
         }
-        if (result is MapResourceLoad.Bytes) {
+        // An empty tile is a valid observation without precipitation.
+        if (result is MapResourceLoad.Bytes || result is MapResourceLoad.NoContent) {
             coverage.record(frame, tile)
         } else if (!cacheOnly) {
             coverage.recordFailure(frame, tile)
@@ -165,13 +166,22 @@ internal class RadarTileCoverage {
         if (added) changes.value++
     }
 
+    // A frame is only unavailable when none of its visible tiles can be shown.
     @Synchronized
     fun hasFailed(frame: String, visible: List<RadarTileCoordinate>): Boolean {
         val missing = failed[frame] ?: return false
-        return if (visible.isEmpty()) missing.isNotEmpty() else visible.any { it in missing }
+        return if (visible.isEmpty()) {
+            missing.isNotEmpty() && delivered[frame].isNullOrEmpty()
+        } else {
+            missing.containsAll(visible)
+        }
     }
 
+    // Failed tiles leave a gap, so they do not hold back the tiles that loaded.
     @Synchronized
-    fun covers(frame: String, visible: List<RadarTileCoordinate>): Boolean =
-        visible.isNotEmpty() && delivered[frame]?.containsAll(visible) == true
+    fun covers(frame: String, visible: List<RadarTileCoordinate>): Boolean {
+        val loaded = delivered[frame].orEmpty()
+        val missing = failed[frame].orEmpty()
+        return visible.any { it in loaded } && visible.all { it in loaded || it in missing }
+    }
 }

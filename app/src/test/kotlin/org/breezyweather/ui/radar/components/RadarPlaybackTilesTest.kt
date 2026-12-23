@@ -49,7 +49,7 @@ class RadarPlaybackTilesTest {
     }
 
     @Test
-    fun `a failed tile only blocks viewports that need it and a success restores coverage`() {
+    fun `a viewport with only failed tiles is unavailable and a success restores coverage`() {
         val coverage = RadarTileCoverage()
         coverage.retain(setOf(frame))
         val tile = RadarTileCoordinate(8, 75, 96)
@@ -62,6 +62,20 @@ class RadarPlaybackTilesTest {
         coverage.record(frame, tile)
         coverage.hasFailed(frame, listOf(tile)) shouldBe false
         coverage.covers(frame, listOf(tile)) shouldBe true
+    }
+
+    @Test
+    fun `a partly failed frame is shown once its remaining tiles settle`() {
+        val coverage = RadarTileCoverage()
+        coverage.retain(setOf(frame))
+        val tiles = List(3) { RadarTileCoordinate(8, 75 + it, 96) }
+        coverage.recordFailure(frame, tiles[0])
+        coverage.record(frame, tiles[1])
+        coverage.covers(frame, tiles) shouldBe false
+        coverage.hasFailed(frame, tiles) shouldBe false
+        coverage.record(frame, tiles[2])
+        coverage.covers(frame, tiles) shouldBe true
+        coverage.hasFailed(frame, tiles) shouldBe false
     }
 
     @Test

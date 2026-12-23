@@ -137,6 +137,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
 
     private var availableLocations: List<Location> = emptyList()
     private var selectedLocations: List<String> = emptyList()
+    private var alreadyPlaced = false
     private var locationPreviewJob: Job? = null
     protected var previewLocations: List<Location> = emptyList()
         private set
@@ -339,7 +340,13 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
             alignEnd = config.getBoolean(getString(R.string.key_align_end), alignEnd)
         }
         widgetProvider?.let { provider ->
-            val appearance = WidgetAppearance.read(this, provider, appWidgetId) ?: WidgetAppearance()
+            // Widgets placed before per-widget appearance existed are still drawn with the shared style read above.
+            val sharedAppearance = configStoreName
+                ?.takeIf { alreadyPlaced && ConfigStore(this, it).contains(getString(R.string.key_card_style)) }
+                ?.let { currentAppearance }
+            val appearance = WidgetAppearance.read(this, provider, appWidgetId)
+                ?: sharedAppearance
+                ?: WidgetAppearance()
             cardStyleValueNow = appearance.background
             cardAlpha = appearance.opacity
             textColorValueNow = appearance.textColor
@@ -594,6 +601,7 @@ abstract class AbstractWidgetConfigActivity : BreezyActivity() {
         val provider = widgetProvider
         val multiCity = provider?.let(WidgetLocations::isMultiCity) ?: (this is MultiCityWidgetConfigActivity)
         val saved = provider?.let { WidgetLocations.read(this, it, appWidgetId) }
+        alreadyPlaced = saved != null
         val initial = saved ?: WidgetLocations.defaultSelection(
             availableLocations,
             multiCity,

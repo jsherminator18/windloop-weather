@@ -96,7 +96,7 @@ class WidgetUpdater @Inject constructor(
 
     private fun widgetProviders(): List<Pair<AppWidgetProviderInfo, IntArray>> {
         val manager = AppWidgetManager.getInstance(context)
-        return manager.getInstalledProvidersForPackage(context.packageName, null)
+        return manager.ownProviders(context)
             .map { it to manager.getAppWidgetIds(it.provider) }
             .filter { (_, ids) -> ids.isNotEmpty() }
     }

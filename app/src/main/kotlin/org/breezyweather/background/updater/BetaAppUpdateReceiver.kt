@@ -23,6 +23,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import androidx.core.content.IntentCompat
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import org.breezyweather.R
 import org.breezyweather.background.receiver.NotificationReceiver
 import org.breezyweather.common.extensions.notify
@@ -65,7 +66,10 @@ class BetaAppUpdateReceiver : BroadcastReceiver() {
                 BetaAppUpdate.confirmation(context, code)?.cancel()
                 NotificationReceiver.dismissNotification(context, Notifications.ID_APP_UPDATE_PROMPT)
                 savePendingStatus(context, code, null)
-                latestStatus.value = code to BetaAppUpdateStatus.Available
+                // Replacing a waiting version aborts it. Keep the status of its replacement.
+                latestStatus.update { live ->
+                    if (live == null || live.first == code) code to BetaAppUpdateStatus.Available else live
+                }
             }
 
             else -> {

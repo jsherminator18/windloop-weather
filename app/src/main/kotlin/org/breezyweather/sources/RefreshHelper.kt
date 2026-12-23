@@ -195,7 +195,10 @@ class RefreshHelper @Inject constructor(
         val locationId = location.formattedId
         val addressOverride = settings.getWeatherSourceOverride(locationId, SourceFeature.REVERSE_GEOCODING)
         val addressRefreshRequested = location.isUsable && settings.needsLocationAddressRefresh(locationId)
+        val addressRetryRequested = location.isUsable && settings.needsLocationAddressRetry(locationId)
 
+        // Null when no address was found, so an earlier retry stays pending.
+        var usedOfflineFallback: Boolean? = null
         var needsCountryCodeRefresh = false
         var needsSavingToDb = false
 
@@ -238,7 +241,10 @@ class RefreshHelper @Inject constructor(
         }
 
         // STEP 2 - Add address info if needed
-        val locationGeocoded = if (locationWithUpdatedCoordinates.needsGeocodeRefresh || addressRefreshRequested) {
+        val locationGeocoded = if (locationWithUpdatedCoordinates.needsGeocodeRefresh ||
+            addressRefreshRequested ||
+            addressRetryRequested
+        ) {
             val defaultGeocoder = sourceManager.getReverseGeocodingSourceOrDefault(BuildConfig.DEFAULT_GEOCODING_SOURCE)
             val addressPreference = settings.getWeatherSource(SourceFeature.REVERSE_GEOCODING)
             val regionalLocation = if ((addressOverride ?: addressPreference).isNotEmpty() &&
@@ -301,6 +307,7 @@ class RefreshHelper @Inject constructor(
                         } != false ||
                             it.countryCode.equals("AN", ignoreCase = true)
                         needsSavingToDb = true
+                        usedOfflineFallback = false
                         it.copy(reverseGeocodingSource = reverseGeocodingService.id)
                     }
                 }
@@ -330,8 +337,10 @@ class RefreshHelper @Inject constructor(
                             context
                         ).let { offlineLocation ->
                             needsSavingToDb = true
+                            usedOfflineFallback = true
                             offlineLocation.copy(
                                 // Continue with the offline result if it identifies the region.
+                                // The address provider is tried again on the next refresh.
                                 needsGeocodeRefresh = !offlineLocation.hasValidCountryCode,
                                 reverseGeocodingSource = defaultReverseGeocodingSource.id
                             )
@@ -380,14 +389,16 @@ class RefreshHelper @Inject constructor(
         }
 
         // STEP 5 - If there was any change, update in database
+        var saved = !persist
         if (persist && needsSavingToDb) {
-            val saved = locationRepository.update(locationWithTimeZone, preserveWeatherSources = true)
+            saved = locationRepository.update(locationWithTimeZone, preserveWeatherSources = true)
             if (saved && addressRefreshRequested &&
                 locationGeocoded !== location && !locationGeocoded.needsGeocodeRefresh
             ) {
                 settings.completeLocationAddressRefresh(locationId, addressOverride)
             }
         }
+        usedOfflineFallback?.takeIf { it || saved }?.let { settings.setLocationAddressRetry(locationId, it) }
 
         return LocationResult(resolveWeatherSources(locationWithTimeZone, settings), currentErrors)
     }
@@ -1014,7 +1025,7 @@ class RefreshHelper @Inject constructor(
 
             val now = Date()
             val currentSampleWindow = (now.time - 1.hours.inWholeMilliseconds)..now.time
-            val currentHour = hourlyForecast.lastOrNull { it.date.time in currentSampleWindow }
+            val currentHour = getCurrentHourly(hourlyForecast, now)
             val currentDay = dailyForecast.firstOrNull {
                 it.date.getIsoFormattedDate(location) == now.getIsoFormattedDate(location)
             }
