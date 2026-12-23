@@ -97,7 +97,9 @@ fun SwitchPreferenceView(
     onValueChanged: (Boolean) -> Unit,
 ) {
     val state = remember { mutableStateOf(checked) }
-    val currentSummary = summary(LocalContext.current, if (withState) state.value else checked)
+    // A greyed-out switch shows as off, whatever the saved choice is.
+    val displayedChecked = enabled && if (withState) state.value else checked
+    val currentSummary = summary(LocalContext.current, displayedChecked)
 
     // TODO: Redundancy
     if (card) {
@@ -143,7 +145,7 @@ fun SwitchPreferenceView(
                 Spacer(modifier = Modifier.width(dimensionResource(R.dimen.small_margin)))
                 Switch(
                     enabled = enabled,
-                    checked = if (withState) state.value else checked,
+                    checked = displayedChecked,
                     onCheckedChange = {
                         state.value = it
                         onValueChanged(it)
@@ -212,7 +214,7 @@ fun SwitchPreferenceView(
             trailingContent = {
                 Switch(
                     enabled = enabled,
-                    checked = if (withState) state.value else checked,
+                    checked = displayedChecked,
                     onCheckedChange = {
                         state.value = it
                         onValueChanged(it)

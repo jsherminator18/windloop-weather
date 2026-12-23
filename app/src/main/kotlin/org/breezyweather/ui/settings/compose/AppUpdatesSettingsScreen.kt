@@ -87,13 +87,10 @@ internal fun AppUpdatesSettingsScreen(
     var updateChecksEnabled by remember(settings) { mutableStateOf(settings.isAppUpdateCheckEnabled) }
     var notificationsEnabled by remember(settings) { mutableStateOf(settings.isAppUpdateNotificationEnabled) }
     var autoInstallEnabled by remember(settings) { mutableStateOf(settings.isBetaAutoInstallEnabled) }
-    // Options that can't work right now show as off. The saved choice comes back once they can.
-    val notificationsAvailable = updateChecksEnabled && hasNotificationPermission
     // Android throws if a build without the in-app updater asks about this permission.
     var hasInstallPermission by remember(context) {
         mutableStateOf(!betaUpdaterEnabled || BetaAppUpdate.canInstall(context))
     }
-    val autoInstallAvailable = updateChecksEnabled && hasInstallPermission
     var showInstallPermissionDialog by rememberSaveable { mutableStateOf(false) }
     var availableRelease by remember(settings) { mutableStateOf(settings.availableAppUpdate) }
     var savedInstall by remember(context) { mutableStateOf(BetaAppUpdateReceiver.pendingStatus(context)) }
@@ -232,9 +229,9 @@ internal fun AppUpdatesSettingsScreen(
                         titleId = R.string.settings_notifications_app_updates_check,
                         summaryOnId = R.string.settings_enabled,
                         summaryOffId = R.string.settings_disabled,
-                        checked = notificationsAvailable && notificationsEnabled,
+                        checked = notificationsEnabled,
                         withState = false,
-                        enabled = notificationsAvailable,
+                        enabled = updateChecksEnabled && hasNotificationPermission,
                         isLast = !betaUpdaterEnabled && hasNotificationPermission,
                         onValueChanged = {
                             settings.isAppUpdateNotificationEnabled = it
@@ -253,9 +250,9 @@ internal fun AppUpdatesSettingsScreen(
                             titleId = R.string.beta_update_auto_install,
                             summaryOnId = R.string.beta_update_auto_install_summary,
                             summaryOffId = R.string.beta_update_auto_install_summary,
-                            checked = autoInstallAvailable && autoInstallEnabled,
+                            checked = autoInstallEnabled,
                             withState = false,
-                            enabled = autoInstallAvailable,
+                            enabled = updateChecksEnabled && hasInstallPermission,
                             isLast = hasNotificationPermission && hasInstallPermission,
                             onValueChanged = {
                                 settings.isBetaAutoInstallEnabled = it
