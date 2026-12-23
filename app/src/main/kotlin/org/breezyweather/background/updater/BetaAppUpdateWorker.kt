@@ -24,6 +24,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.hilt.work.HiltWorker
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
@@ -52,16 +54,24 @@ class BetaAppUpdateWorker @AssistedInject constructor(
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val code = inputData.getInt(BetaAppUpdate.EXTRA_VERSION, 0)
         val automatic = inputData.getBoolean(BetaAppUpdate.EXTRA_AUTOMATIC, false)
-        if (!BetaAppUpdate.enabled || !BetaAppUpdate.isNewVersion(code)) return@withContext Result.failure()
+        if (!BetaAppUpdate.enabled) return@withContext Result.failure()
 
         installLock.withLock {
-            if (automatic && !automaticEnabled()) return@withLock Result.success()
+            val apk = File(context.cacheDir, "windloop-beta-update.apk")
+            if (!BetaAppUpdate.isNewVersion(code)) {
+                apk.delete()
+                return@withLock Result.failure()
+            }
+            if (automatic && !automaticEnabled()) {
+                apk.delete()
+                return@withLock Result.success()
+            }
             if (!BetaAppUpdate.canInstall(context)) {
                 BetaAppUpdateReceiver.publish(context, code, BetaAppUpdateStatus.PermissionRequired)
                 return@withLock Result.failure()
             }
             val installer = context.packageManager.packageInstaller
-            val apk = File(context.cacheDir, "windloop-beta-update.apk")
+            var keepApk = false
             try {
                 val sessions = installer.mySessions.filter { it.appPackageName == context.packageName }
                 if (sessions.isNotEmpty()) {
@@ -81,10 +91,13 @@ class BetaAppUpdateWorker @AssistedInject constructor(
                     // The rest are for another version, or unfinished because the app process died.
                     sessions.forEach { installer.abandonSession(it.sessionId) }
                 }
-                BetaAppUpdateReceiver.publish(context, code, BetaAppUpdateStatus.Downloading)
-                download(code, apk)
-                ensureActive()
-                verifyApk(code, apk)
+                // An automatic update may have been downloaded earlier and be waiting for the app to close.
+                if (!isDownloaded(code, apk)) {
+                    BetaAppUpdateReceiver.publish(context, code, BetaAppUpdateStatus.Downloading)
+                    download(code, apk)
+                    ensureActive()
+                    verifyApk(code, apk)
+                }
                 if (automatic && !automaticEnabled()) {
                     BetaAppUpdateReceiver.publish(context, code, BetaAppUpdateStatus.Available)
                     return@withLock Result.success()
@@ -93,8 +106,16 @@ class BetaAppUpdateWorker @AssistedInject constructor(
                     BetaAppUpdateReceiver.publish(context, code, BetaAppUpdateStatus.PermissionRequired)
                     return@withLock Result.failure()
                 }
-                submit(installer, code, apk)
-                Result.success()
+                if (submit(installer, code, apk, automatic)) {
+                    Result.success()
+                } else {
+                    keepApk = true
+                    BetaAppUpdateReceiver.latestStatus.compareAndSet(
+                        code to BetaAppUpdateStatus.Downloading,
+                        code to BetaAppUpdateStatus.Available
+                    )
+                    Result.retry()
+                }
             } catch (e: CancellationException) {
                 BetaAppUpdateReceiver.latestStatus.compareAndSet(
                     code to BetaAppUpdateStatus.Downloading,
@@ -111,10 +132,21 @@ class BetaAppUpdateWorker @AssistedInject constructor(
                 BetaAppUpdateReceiver.publish(context, code, BetaAppUpdateStatus.Failed)
                 Result.failure()
             } finally {
-                apk.delete()
+                if (!keepApk) apk.delete()
             }
         }
     }
+
+    private fun isAppOnScreen(): Boolean =
+        ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+    private fun isDownloaded(code: Int, apk: File): Boolean = apk.exists() &&
+        try {
+            verifyApk(code, apk)
+            true
+        } catch (_: IOException) {
+            false
+        }
 
     private fun automaticEnabled(): Boolean {
         val settings = SettingsManager.getInstance(context)
@@ -181,7 +213,13 @@ class BetaAppUpdateWorker @AssistedInject constructor(
         }
     }
 
-    private fun submit(installer: PackageInstaller, code: Int, apk: File) {
+    /**
+     * Installing closes the app, so an automatic update is not installed while the app is on screen.
+     *
+     * @return false if the update has to wait
+     */
+    private fun submit(installer: PackageInstaller, code: Int, apk: File, automatic: Boolean): Boolean {
+        if (automatic && isAppOnScreen()) return false
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
         params.setSize(apk.length())
@@ -205,6 +243,8 @@ class BetaAppUpdateWorker @AssistedInject constructor(
                     PendingIntent.FLAG_UPDATE_CURRENT or
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
                 )
+                // The app may have been opened while the APK was being copied.
+                if (automatic && isAppOnScreen()) return false
                 BetaAppUpdateReceiver.publish(context, code, BetaAppUpdateStatus.Installing)
                 session.commit(callback.intentSender)
                 committed = true
@@ -212,6 +252,7 @@ class BetaAppUpdateWorker @AssistedInject constructor(
         } finally {
             if (!committed) installer.abandonSession(id)
         }
+        return true
     }
 
     private companion object {

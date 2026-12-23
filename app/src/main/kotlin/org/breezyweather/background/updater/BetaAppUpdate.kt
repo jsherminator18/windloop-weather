@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
@@ -31,6 +32,7 @@ import org.breezyweather.BuildConfig
 import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.extensions.workManager
 import org.breezyweather.domain.settings.SettingsManager
+import java.util.concurrent.TimeUnit
 
 internal object BetaAppUpdate {
     const val EXTRA_VERSION = "version"
@@ -92,6 +94,8 @@ internal object BetaAppUpdate {
                     .setRequiredNetworkType(if (automatic) NetworkType.UNMETERED else NetworkType.CONNECTED)
                     .build()
             )
+            // An automatic update retries until the app is no longer on screen.
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.MINUTES)
             .build()
         context.workManager.enqueueUniqueWork(
             "windloop-beta-update-$code-${if (automatic) "automatic" else "manual"}",
