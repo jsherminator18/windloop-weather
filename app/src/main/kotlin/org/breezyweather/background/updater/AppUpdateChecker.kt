@@ -64,16 +64,23 @@ class AppUpdateChecker @Inject constructor(
                 is GetApplicationRelease.Result.NewUpdate -> {
                     val betaVersion = BetaAppUpdate.versionCode(result.release)
                     val settings = SettingsManager.getInstance(context)
-                    if (betaVersion != null &&
-                        !forceCheck &&
-                        settings.isAppUpdateCheckEnabled &&
-                        settings.isBetaAutoInstallEnabled &&
-                        BetaAppUpdate.canInstall(context)
-                    ) {
-                        BetaAppUpdate.enqueue(context, betaVersion, automatic = true)
-                    }
-                    if (!forceCheck && settings.isAppUpdateNotificationEnabled) {
-                        AppUpdateNotifier(context).promptUpdate(result.release)
+                    if (!forceCheck) {
+                        val silent = betaVersion != null &&
+                            settings.isAppUpdateCheckEnabled &&
+                            settings.isBetaAutoInstallEnabled &&
+                            BetaAppUpdate.canInstall(context)
+                        val notify = shouldNotifyOfUpdate(
+                            silent = silent,
+                            silentTriedFromVersion = settings.silentUpdateTriedFromVersion,
+                            installedVersion = BuildConfig.VERSION_CODE
+                        )
+                        if (silent) {
+                            settings.silentUpdateTriedFromVersion = BuildConfig.VERSION_CODE
+                            BetaAppUpdate.enqueue(context, betaVersion, automatic = true)
+                        }
+                        if (notify && settings.isAppUpdateNotificationEnabled) {
+                            AppUpdateNotifier(context).promptUpdate(result.release)
+                        }
                     }
                 }
                 else -> {}
@@ -83,3 +90,13 @@ class AppUpdateChecker @Inject constructor(
         }
     }
 }
+
+/**
+ * A silent update gets a chance to install before the user is told about it. Automatic checks are at least a day
+ * apart, so if the same version is still installed at the next one, the silent update has not worked so far.
+ */
+internal fun shouldNotifyOfUpdate(
+    silent: Boolean,
+    silentTriedFromVersion: Int,
+    installedVersion: Int,
+): Boolean = !silent || silentTriedFromVersion == installedVersion
