@@ -96,11 +96,9 @@ import org.breezyweather.R
 import org.breezyweather.common.extensions.isMotionReduced
 import org.breezyweather.common.extensions.pxToDp
 import org.breezyweather.common.extensions.spToPx
-import org.breezyweather.common.extensions.toCalendarWithTimeZone
-import org.breezyweather.common.extensions.toTimezoneSpecificHour
 import org.breezyweather.common.options.appearance.DetailScreen
+import org.breezyweather.domain.weather.model.forDay
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
-import java.util.Calendar
 import kotlin.math.roundToInt
 
 @Composable
@@ -409,13 +407,8 @@ internal fun DetailsChart(sampleCount: Int, chart: @Composable () -> Unit) {
     }
 }
 
-internal fun forecastDaySamples(location: Location, daily: Daily, samples: List<Hourly>): List<Hourly> {
-    val start = daily.date.toTimezoneSpecificHour(location.timeZone, 0)
-    val end = start.toCalendarWithTimeZone(location.timeZone).apply {
-        add(Calendar.DAY_OF_MONTH, 1)
-    }.time.toTimezoneSpecificHour(location.timeZone, 0)
-    return samples.filter { it.date >= start && it.date < end }
-}
+internal fun forecastDaySamples(location: Location, daily: Daily, samples: List<Hourly>): List<Hourly> =
+    samples.forDay(daily.date, location.timeZone)
 
 @Composable
 internal fun DetailsReading(label: String, value: String, supportingText: String? = null) {
