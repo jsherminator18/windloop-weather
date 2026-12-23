@@ -7,7 +7,7 @@ on:
     tags:
       - windloop-beta-*
       - windloop-v*
-  # Publish beta starts this workflow on a release tag, which publishes just like pushing the tag.
+  # Publish beta and Publish stable start this workflow on a release tag, which publishes just like pushing the tag.
   workflow_dispatch:
     inputs:
       warm_gradle_cache:

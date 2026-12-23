@@ -64,7 +64,7 @@ Guides: [build and release](docs/BUILD_AND_RELEASE.md), [adding a weather source
 - To publish a stable release:
   1. Add the version to the top of `CHANGELOG.md` on `beta`, push, and wait for the checks if any run.
   2. Merge `beta` into `main`, push, and wait for the checks on `main` to pass.
-  3. Tag that commit `windloop-v<code>` and push the tag. The code must be higher than every existing Stable and Beta code.
+  3. Run `bash scripts/release-stable.sh <version>` from `main`. In a Claude cloud session, ask the owner to use **Actions → Publish stable** on GitHub instead. Don't create stable tags by hand.
 - After starting a release or manual build, share the run link and stop. Don't poll or wait for it, because that wastes tokens. GitHub reports failures by email.
 
 ## Upstream sync
