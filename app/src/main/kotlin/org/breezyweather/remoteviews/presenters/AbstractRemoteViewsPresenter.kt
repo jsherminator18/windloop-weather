@@ -52,7 +52,7 @@ import org.breezyweather.common.utils.ColorUtils
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.ConfigStore
-import org.breezyweather.domain.weather.model.getFormattedDateTime
+import org.breezyweather.domain.weather.model.getFormattedDates
 import org.breezyweather.domain.weather.model.getIndex
 import org.breezyweather.domain.weather.model.getMoonPhaseDescription
 import org.breezyweather.domain.weather.model.getName
@@ -446,7 +446,7 @@ abstract class AbstractRemoteViewsPresenter {
                         context.getString(R.string.alert)
                     } ?: context.getString(R.string.alert)
                 )
-                currentAlert.getFormattedDateTime(location, context)?.let { dateTime ->
+                currentAlert.getFormattedDates(location, context)?.let { dateTime ->
                     defaultBuilder.append(context.getString(org.breezyweather.unit.R.string.locale_separator))
                         .append(dateTime)
                 }

@@ -135,12 +135,15 @@ internal fun RadarMap(
     val playbackUrls = remember(playbackFrames, palette) {
         playbackFrames.map { it.withRadarPalette(palette) }.distinct()
     }
+    val playing = timeline.playing
     key(style, center) {
         var displayedFrame by remember(timeline, palette) { mutableStateOf<RadarUrl?>(null) }
         val displayed = displayedFrame?.withRadarPalette(palette)
         var loaded by remember(timeline, palette) { mutableStateOf(emptySet<String>()) }
+        var sharpReady by remember(timeline, palette, playbackUrls, playing) { mutableStateOf(false) }
+        var sharpPlayback by remember(timeline, palette, playbackUrls, playing) { mutableStateOf(false) }
         val buffered = buildList {
-            if (timeline.playing) addAll(playbackUrls)
+            if (playing) addAll(playbackUrls)
             add(displayed)
             add(requested)
         }.filterNotNull().distinct()
@@ -148,7 +151,7 @@ internal fun RadarMap(
         DisposableEffect(tiles) {
             onDispose { tiles.runtime.close() }
         }
-        val priority = if (timeline.playing) {
+        val priority = if (playing) {
             playbackOrder(playbackUrls, requested).take(PRIORITY_FRAME_COUNT)
         } else {
             listOfNotNull(requested)
@@ -168,54 +171,75 @@ internal fun RadarMap(
                         id = radarLayerId(url),
                         source = rememberRasterTileSource(tiles = listOf(url), tileSize = 256),
                         // A nonzero opacity lets the engine fetch tiles before the frame is shown.
-                        opacity = const(if (url == displayed) opacity else 0.001f),
+                        opacity = const(if (url == displayed && (!playing || sharpPlayback)) opacity else 0.001f),
                         opacityTransition = TransitionOptions(duration = Duration.ZERO),
-                        // Fade from each frame's own parent tiles, never between timestamps.
-                        fadeDuration = const(160.milliseconds)
+                        fadeDuration = const(if (playing) Duration.ZERO else 160.milliseconds)
                     )
+                    if (playing) {
+                        RasterLayer(
+                            id = radarLayerId(url, coarse = true),
+                            // A 512px source requests the parent zoom. The provider still returns 256px images.
+                            source = rememberRasterTileSource(tiles = listOf(url), tileSize = 512),
+                            opacity = const(if (url == displayed && !sharpPlayback) opacity else 0.001f),
+                            opacityTransition = TransitionOptions(duration = Duration.ZERO),
+                            fadeDuration = const(Duration.ZERO)
+                        )
+                    }
                 }
             }
             if (location?.isUsable == true) RadarLocationDot(center, isLightTheme)
         }
+        var viewportRendered by remember(mapState) { mutableStateOf(false) }
         LaunchedEffect(mapCamera, mapState) { mapCamera.track(mapState) }
         LaunchedEffect(mapState) {
             snapshotFlow { mapState.isCameraMoving }.collect { tiles.moving = it }
         }
-        LaunchedEffect(mapState, buffered, timeline, palette) {
+        LaunchedEffect(mapState, buffered, timeline, palette, playbackUrls, playing) {
             val frames = buffered.toSet()
             loaded = loaded.intersect(frames)
+            viewportRendered = false
             mapState.events.collect { event ->
                 when {
-                    event is MapEvent.CameraMoveStarted -> {
-                        tiles.coverage.reset()
-                        // Keep buffered layers cycling while MapLibre fills the new viewport.
-                        if (!timeline.playing) loaded = emptySet()
+                    event is MapEvent.CameraMoveStarted || event == MapEvent.CameraMoved -> {
+                        viewportRendered = false
+                        sharpReady = false
+                        sharpPlayback = false
+                        if (!playing) loaded = emptySet()
                     }
-                    event == MapEvent.CameraMoved && !timeline.playing -> loaded = emptySet()
                     mapState.isCameraMoving -> Unit
                     event == MapEvent.Idle || event is MapEvent.FrameRendered -> {
-                        if (loaded == frames && !tiles.coverage.hasFailures) return@collect
                         val full = event == MapEvent.Idle ||
                             (event is MapEvent.FrameRendered && event.stats?.mode == RenderStats.Mode.Full)
+                        if (full) viewportRendered = true
                         val camera = mapState.cameraPosition
-                        val visible = mapState.getVisibleBounds()?.let {
-                            visibleRadarTiles(it, camera.center, camera.zoom)
+                        val bounds = mapState.getVisibleBounds()
+                        if (playing && bounds != null &&
+                            ((!sharpReady && full) || (sharpReady && tiles.coverage.hasFailures))
+                        ) {
+                            val sharpTiles = visibleRadarTiles(bounds, camera.center, camera.zoom)
+                            sharpReady = playbackUrls.all { mapState.style.layers[radarLayerId(it)] != null } &&
+                                tiles.coverage.coversLoop(playbackUrls, sharpTiles)
+                            if (!sharpReady) sharpPlayback = false
+                        }
+                        if (loaded == frames && !tiles.coverage.hasFailures) return@collect
+                        val visible = bounds?.let {
+                            visibleRadarTiles(it, camera.center, camera.zoom, tileSize = if (playing) 512 else 256)
                         }.orEmpty()
                         loaded = buffered.filterTo(mutableSetOf()) { url ->
                             // A complete render can reuse resident tiles. For early playback
                             // while the basemap loads, require exact coverage for each layer.
                             tiles.coverage.covers(url, visible, full || url in loaded) &&
-                                mapState.style.layers[radarLayerId(url)] != null
+                                mapState.style.layers[radarLayerId(url, coarse = playing)] != null
                         }
                     }
                 }
             }
         }
-        val prefetchUrls = if (timeline.playing) playbackUrls else listOfNotNull(requested)
+        val prefetchUrls = if (playing) playbackUrls else listOfNotNull(requested)
         LaunchedEffect(mapState, prefetchUrls, timeline, palette, lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 snapshotFlow {
-                    if (mapState.isCameraMoving || loaded.isEmpty()) {
+                    if (mapState.isCameraMoving || !viewportRendered || loaded.isEmpty()) {
                         emptyList()
                     } else {
                         val camera = mapState.cameraPosition
@@ -238,8 +262,8 @@ internal fun RadarMap(
         LaunchedEffect(requestedFrame, canShowRequested) {
             if (canShowRequested) displayedFrame = requestedFrame
         }
-        LaunchedEffect(timeline, timeline.playing, playbackUrls, palette, lifecycle) {
-            if (timeline.playing) {
+        LaunchedEffect(mapState, timeline, playing, playbackUrls, palette, lifecycle) {
+            if (playing) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     fun ready(frame: RadarUrl) = frame.withRadarPalette(palette) in loaded
 
@@ -253,7 +277,17 @@ internal fun RadarMap(
                         }
                         delay(PLAYBACK_FRAME_MILLIS)
                         // A tile failure can invalidate a frame during the delay.
-                        if (timeline.hasReadyPair(::ready)) timeline.advance(::ready)
+                        if (timeline.hasReadyPair(::ready)) {
+                            val previousIndex = timeline.index
+                            timeline.advance(::ready)
+                            if (timeline.index < previousIndex && sharpReady &&
+                                !sharpPlayback && !mapState.isCameraMoving
+                            ) {
+                                // The new loop's first displayed frame must switch tiers with the rest.
+                                displayedFrame = timeline.frame
+                                sharpPlayback = true
+                            }
+                        }
                     }
                 }
             }
@@ -312,7 +346,10 @@ internal fun WeatherMapSurface(
     )
 }
 
-private fun radarLayerId(url: String): String = "radar-frame-${url.hashCode().toUInt()}"
+private fun radarLayerId(url: String, coarse: Boolean = false): String {
+    val id = "radar-frame-${url.hashCode().toUInt()}"
+    return if (coarse) "$id-coarse" else id
+}
 
 internal fun radarBaseStyle(isLightTheme: Boolean): BaseStyle {
     val style = if (isLightTheme) "liberty" else "dark"

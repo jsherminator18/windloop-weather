@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
@@ -37,14 +36,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -53,7 +50,7 @@ import breezyweather.domain.weather.model.Alert
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.utils.helpers.IntentHelper
-import org.breezyweather.domain.weather.model.getFormattedDateTime
+import org.breezyweather.domain.weather.model.getFormattedDates
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.compose.themeRipple
@@ -102,7 +99,7 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     ) {
         val activity = LocalActivity.current
         val context = LocalContext.current
-        val timing = alert.getFormattedDateTime(location, context, labelSingleEndpoint = true)
+        val timing = alert.getFormattedDates(location, context, labelSingleEndpoint = true)
         ListItem(
             modifier = modifier
                 .clickable(
@@ -131,11 +128,7 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                 }
             },
             leadingContent = {
-                Icon(
-                    painterResource(R.drawable.ic_warning),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
+                AlertSeverityIcon(alert)
             }
         )
     }
@@ -174,14 +167,14 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                             style = MaterialTheme.typography.titleMedium
                         )
                     },
-                    supportingContent = currentAlert.getFormattedDateTime(location, context)?.let { dateTime ->
+                    supportingContent = currentAlert.getFormattedDates(location, context)?.let { dateTime ->
                         {
                             Text(
                                 dateTime,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .clearAndSetSemantics {
-                                        contentDescription = currentAlert.getFormattedDateTime(
+                                        contentDescription = currentAlert.getFormattedDates(
                                             location,
                                             context,
                                             full = true
@@ -191,14 +184,7 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                         }
                     },
                     leadingContent = {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(dimensionResource(R.dimen.material_icon_size))
-                                .aspectRatio(ratio = 1F)
-                                .clip(shape = MaterialShapes.Triangle.toShape())
-                                .background(Color(currentAlert.color))
-                        ) {}
+                        AlertSeverityIcon(currentAlert)
                     }
                 )
             }
@@ -206,5 +192,16 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                 UpcomingAlert(location, upcomingAlert, modifier)
             }
         }
+    }
+
+    @Composable
+    private fun AlertSeverityIcon(alert: Alert) {
+        Box(
+            modifier = Modifier
+                .size(dimensionResource(R.dimen.material_icon_size))
+                .aspectRatio(ratio = 1F)
+                .clip(shape = MaterialShapes.Triangle.toShape())
+                .background(Color(alert.color))
+        )
     }
 }

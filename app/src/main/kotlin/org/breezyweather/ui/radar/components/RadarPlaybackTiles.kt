@@ -29,7 +29,9 @@ import org.maplibre.compose.resource.MapResourceProvider
 internal class RadarPlaybackTiles(private val provider: LibreWxrTileProvider) : MapResourceProvider by provider {
     val runtime = createMapRuntime { resourceProvider = this@RadarPlaybackTiles }
     val coverage = RadarTileCoverage()
-    private val background = Semaphore(2)
+
+    // Use up to three of OkHttp's five per-host slots to fill later frames.
+    private val background = Semaphore(3)
 
     @Volatile
     var priorityFrames: List<String> = emptyList()
@@ -89,7 +91,7 @@ internal fun playbackOrder(frames: List<String>, current: String?): List<String>
 internal class RadarTileCoverage {
     private val delivered = mutableMapOf<String, LinkedHashSet<RadarTileCoordinate>>()
 
-    private val failed = mutableMapOf<String, MutableSet<RadarTileCoordinate>>()
+    private val failed = mutableMapOf<String, LinkedHashSet<RadarTileCoordinate>>()
 
     @Volatile
     var hasFailures = false
@@ -100,14 +102,6 @@ internal class RadarTileCoverage {
     @Volatile
     var generation = 0L
         private set
-
-    @Synchronized
-    fun reset() {
-        generation++
-        delivered.clear()
-        failed.clear()
-        hasFailures = false
-    }
 
     @Synchronized
     fun retain(frames: Set<String>) {
@@ -136,9 +130,16 @@ internal class RadarTileCoverage {
     fun recordFailure(frame: String, tile: RadarTileCoordinate, started: Long) {
         if (started != generation || frame !in activeFrames) return
         delivered[frame]?.remove(tile)
-        failed.getOrPut(frame) { mutableSetOf() }.add(tile)
+        val tiles = failed.getOrPut(frame) { linkedSetOf() }
+        tiles.remove(tile)
+        tiles.add(tile)
+        if (tiles.size > MAX_TRACKED_TILES_PER_FRAME) tiles.remove(tiles.first())
         hasFailures = true
     }
+
+    @Synchronized
+    fun coversLoop(frames: List<String>, visible: List<RadarTileCoordinate>): Boolean =
+        frames.isNotEmpty() && frames.all { covers(it, visible, rendered = visible.isEmpty()) }
 
     @Synchronized
     fun covers(frame: String, visible: List<RadarTileCoordinate>, rendered: Boolean = false): Boolean {

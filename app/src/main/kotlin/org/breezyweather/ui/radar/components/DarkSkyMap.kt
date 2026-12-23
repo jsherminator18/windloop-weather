@@ -95,7 +95,7 @@ internal fun DarkSkyMap(
                     val paint = layer.asMutable ?: continue
                     when {
                         layer.type == "symbol" && layer.sourceLayer == "place" -> {
-                            val text = if (isLightTheme) "#16191E" else "#FFFFFF"
+                            val text = if (isLightTheme) "#16191E" else "#BFBFBF"
                             val halo = if (isLightTheme) "#FFFFFF" else "#101318"
                             paint.setPaintProperty("text-color", JsonPrimitive(text))
                             paint.setPaintProperty("text-halo-color", JsonPrimitive(halo))
@@ -103,13 +103,13 @@ internal fun DarkSkyMap(
                             paint.setPaintProperty("text-halo-blur", JsonPrimitive(0.5f))
                         }
                         layer.type == "line" && layer.sourceLayer == "boundary" -> {
-                            val color = if (isLightTheme) "#45485A" else "#E0E4F0"
+                            val color = if (isLightTheme) "#45485A" else "#777777"
                             paint.setPaintProperty("line-color", JsonPrimitive(color))
                             paint.setPaintProperty("line-opacity", JsonPrimitive(0.65f))
                         }
                         layer.type == "line" && isMajorRoad(layer.id) -> {
                             if (!isLightTheme && !layer.id.endsWith("_casing")) {
-                                paint.setPaintProperty("line-color", JsonPrimitive("#D3D8DE"))
+                                paint.setPaintProperty("line-color", JsonPrimitive("#999999"))
                             }
                             paint.setPaintProperty("line-opacity", JsonPrimitive(0.55f))
                         }

@@ -40,11 +40,6 @@ class RadarPlaybackTilesTest {
         coverage.covers(frame, children) shouldBe true
         coverage.covers(frame, emptyList()) shouldBe false
         coverage.covers("other", children) shouldBe false
-        coverage.reset()
-        children.forEach { coverage.record(frame, it, generation) }
-        coverage.covers(frame, children) shouldBe false
-        children.forEach { coverage.record(frame, it, coverage.generation) }
-        coverage.covers(frame, children) shouldBe true
         val beforeRemoval = coverage.generation
         coverage.retain(emptySet())
         coverage.retain(setOf(frame))
@@ -67,9 +62,29 @@ class RadarPlaybackTilesTest {
         coverage.record(frame, tile, generation)
         coverage.covers(frame, listOf(tile)) shouldBe true
         coverage.hasFailures shouldBe false
-        coverage.reset()
+        coverage.retain(emptySet())
         coverage.recordFailure(frame, tile, generation)
         coverage.hasFailures shouldBe false
+    }
+
+    @Test
+    fun `the sharp loop requires exact tiles for every frame in the current viewport`() {
+        val coverage = RadarTileCoverage()
+        val next = frame.replace("/123/", "/456/")
+        val frames = listOf(frame, next)
+        val visible = listOf(RadarTileCoordinate(9, 10, 10), RadarTileCoordinate(9, 11, 10))
+        coverage.retain(frames.toSet())
+        val generation = coverage.generation
+        frames.forEach { coverage.record(it, RadarTileCoordinate(8, 5, 5), generation) }
+        coverage.coversLoop(frames, visible) shouldBe false
+        visible.forEach { coverage.record(frame, it, generation) }
+        coverage.record(next, visible.first(), generation)
+        coverage.coversLoop(frames, visible) shouldBe false
+        coverage.record(next, visible.last(), generation)
+        coverage.coversLoop(frames, visible) shouldBe true
+        coverage.coversLoop(frames, listOf(RadarTileCoordinate(9, 12, 10))) shouldBe false
+        coverage.recordFailure(next, visible.last(), generation)
+        coverage.coversLoop(frames, visible) shouldBe false
     }
 
     @Test
@@ -127,6 +142,10 @@ class RadarPlaybackTilesTest {
         every { bounds.north } returns 2.0
         val center = Position(longitude = 179.9, latitude = 1.5)
         visibleRadarTiles(bounds, center, 3.0).map { it.x } shouldBe listOf(15, 0)
+        visibleRadarTiles(bounds, center, 3.0, tileSize = 512).let { coarse ->
+            coarse.map { it.x } shouldBe listOf(7, 0)
+            coarse.map { it.zoom }.distinct() shouldBe listOf(3)
+        }
         nearbyRadarTiles(bounds, center, 3.0).take(4).all { it.zoom == 5 } shouldBe true
     }
 }

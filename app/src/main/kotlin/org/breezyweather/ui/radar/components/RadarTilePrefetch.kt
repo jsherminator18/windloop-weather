@@ -176,11 +176,16 @@ internal fun radarPrefetchUrls(
         .take(MAX_PREFETCH_REQUESTS)
 }
 
-internal fun visibleRadarTiles(bounds: VisibleBounds, center: Position, mapZoom: Double): List<RadarTileCoordinate> {
+internal fun visibleRadarTiles(
+    bounds: VisibleBounds,
+    center: Position,
+    mapZoom: Double,
+    tileSize: Int = 256,
+): List<RadarTileCoordinate> {
     // Unwrapping both ends of a world-wide view can collapse them into one column.
     if (!mapZoom.isFinite() || abs(bounds.east - bounds.west) >= 360.0) return emptyList()
-    val zoom = mapZoom.roundToInt() + 1
-    if (zoom !in 0..22) return emptyList()
+    // A 512px source covers the viewport with tiles one zoom level below the 256px source.
+    val zoom = (mapZoom.roundToInt() + if (tileSize == 256) 1 else 0).coerceIn(0, 22)
     val worldSize = 1 shl zoom
     val west = tileX(unwrapLongitude(bounds.west, center.longitude), zoom)
     val east = tileX(unwrapLongitude(bounds.east, center.longitude), zoom)
