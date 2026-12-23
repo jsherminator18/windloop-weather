@@ -26,6 +26,7 @@ import breezyweather.domain.weather.model.Normals
 import breezyweather.domain.weather.model.PrecipitationProbability
 import breezyweather.domain.weather.model.UV
 import breezyweather.domain.weather.model.Wind
+import breezyweather.domain.weather.reference.AlertCategory
 import breezyweather.domain.weather.reference.AlertSeverity
 import breezyweather.domain.weather.reference.WeatherCode
 import breezyweather.domain.weather.wrappers.CurrentWrapper
@@ -309,7 +310,8 @@ class EcccService @Inject constructor(
                 source = alert.specialText?.firstOrNull { it.type == "email" }?.link,
                 severity = severity,
                 color = (if (alert.bannerColour?.startsWith("#") == true) alert.bannerColour.toColorInt() else null)
-                    ?: Alert.colorFromSeverity(severity)
+                    ?: Alert.colorFromSeverity(severity),
+                category = AlertCategory.fromOfficialType(alert.type)
             )
         }
     }

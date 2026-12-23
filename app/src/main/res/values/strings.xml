@@ -47,6 +47,9 @@
     <string name="action_view_alert_details">View details</string>
     <string name="alert_starts_at">Starts %s</string>
     <string name="alert_ends_at">Ends %s</string>
+    <string name="alert_category_warning">Warning</string>
+    <string name="alert_category_watch">Watch</string>
+    <string name="alert_category_advisory">Advisory</string>
     <string name="alert_source">Source: %s</string>
     <!-- Daily/hourly forecast columns, must be as short as possible. -->
     <string name="daily_yesterday">Yesterday</string>

@@ -39,6 +39,7 @@ import breezyweather.domain.weather.model.PrecipitationProbability
 import breezyweather.domain.weather.model.UV
 import breezyweather.domain.weather.model.Weather
 import breezyweather.domain.weather.model.Wind
+import breezyweather.domain.weather.reference.AlertCategory
 import breezyweather.domain.weather.reference.AlertSeverity
 import breezyweather.domain.weather.reference.Month
 import breezyweather.domain.weather.reference.WeatherCode
@@ -483,6 +484,7 @@ object WeatherMapper {
         source: String?,
         severity: AlertSeverity,
         color: Long,
+        category: String?,
     ): Alert = Alert(
         alertId = alertId,
         startDate = startDate?.let { Date(it) },
@@ -492,7 +494,8 @@ object WeatherMapper {
         instruction = instruction,
         source = source,
         severity = severity,
-        color = color.toInt()
+        color = color.toInt(),
+        category = AlertCategory.fromOfficialType(category)
     )
 
     fun mapMinutely(

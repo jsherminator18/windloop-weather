@@ -25,6 +25,7 @@ import breezyweather.domain.weather.model.Alert
 import breezyweather.domain.weather.model.Normals
 import breezyweather.domain.weather.model.PrecipitationProbability
 import breezyweather.domain.weather.model.Wind
+import breezyweather.domain.weather.reference.AlertCategory
 import breezyweather.domain.weather.reference.AlertSeverity
 import breezyweather.domain.weather.reference.WeatherCode
 import breezyweather.domain.weather.wrappers.CurrentWrapper
@@ -521,7 +522,8 @@ class JmaService @Inject constructor(
                                 description = alertResult.headlineText?.trim(),
                                 source = alertResult.publishingOffice?.trim(),
                                 severity = severity,
-                                color = getAlertColor(severity)
+                                color = getAlertColor(severity),
+                                category = getAlertCategory(warning.code)
                             )
                         )
                     }
@@ -701,6 +703,13 @@ class JmaService @Inject constructor(
             "26" -> context.getString(R.string.jma_warning_text_snow_accretion_advisory) // 着雪注意報
             else -> null
         }
+    }
+
+    private fun getAlertCategory(code: String?): AlertCategory? = when (code) {
+        "02", "03", "04", "05", "06", "07", "08", "32", "33", "35", "36", "37", "38" -> AlertCategory.WARNING
+        "10", "12", "13", "14", "15", "16", "17", "18", "19", "19+", "20", "21", "22", "23", "24", "25", "26",
+        -> AlertCategory.ADVISORY
+        else -> null
     }
 
     private fun getAlertSeverity(

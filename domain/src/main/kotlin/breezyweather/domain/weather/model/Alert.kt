@@ -18,6 +18,7 @@ package breezyweather.domain.weather.model
 
 import android.graphics.Color
 import androidx.annotation.ColorInt
+import breezyweather.domain.weather.reference.AlertCategory
 import breezyweather.domain.weather.reference.AlertSeverity
 import java.io.Serializable
 import java.util.Date
@@ -44,6 +45,7 @@ data class Alert(
     val source: String? = null,
     val severity: AlertSeverity = AlertSeverity.UNKNOWN,
     @ColorInt val color: Int,
+    val category: AlertCategory? = null,
 ) : Serializable {
 
     companion object {

@@ -51,6 +51,8 @@ import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.domain.weather.model.getFormattedDates
+import org.breezyweather.ui.alert.AlertCategoryLabel
+import org.breezyweather.ui.alert.alertBackgroundColor
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.compose.themeRipple
@@ -71,11 +73,12 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
         val weather = location.weather
-        val alerts = weather?.toAlertsWrapper().orEmpty()
+        val alerts = weather?.toAlertsWrapper()
+            ?.sortedWith(compareByDescending<Alert> { it.severity.id }.thenBy { it.startDate?.time ?: Long.MAX_VALUE })
+            .orEmpty()
         if (weather != null && alerts.isNotEmpty()) {
             val activeAlerts = weather.currentAlertList.toSet()
             val (currentAlerts, upcomingAlerts) = alerts.partition { it in activeAlerts }
-            val sortedUpcomingAlerts = upcomingAlerts.sortedBy { it.startDate?.time ?: Long.MAX_VALUE }
             val singleUpcomingAlert = upcomingAlerts.singleOrNull()?.takeIf { currentAlerts.isEmpty() }
             itemView.visibility = View.VISIBLE
             itemView.setOnClickListener {
@@ -83,7 +86,7 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
             }
             itemView.findViewById<ComposeView>(R.id.container_main_first_card_alert_list).setContent {
                 BreezyWeatherTheme(!ThemeManager.isLightTheme(activity, location)) {
-                    AlertList(location, currentAlerts, sortedUpcomingAlerts)
+                    AlertList(location, currentAlerts, upcomingAlerts)
                 }
             }
         } else {
@@ -113,7 +116,7 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                     }
                 ),
             colors = ListItemDefaults.colors(
-                containerColor = Color.Transparent
+                containerColor = alert.category.alertBackgroundColor()
             ),
             headlineContent = {
                 Text(
@@ -122,10 +125,15 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                     style = MaterialTheme.typography.titleMedium
                 )
             },
-            supportingContent = timing?.let {
+            supportingContent = if (alert.category != null || timing != null) {
                 {
-                    Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column {
+                        alert.category?.let { AlertCategoryLabel(it) }
+                        timing?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
                 }
+            } else {
+                null
             },
             leadingContent = {
                 AlertSeverityIcon(alert)
@@ -144,6 +152,7 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         val context = LocalContext.current
         Column {
             currentAlerts.forEach { currentAlert ->
+                val timing = currentAlert.getFormattedDates(location, context)
                 ListItem(
                     modifier = modifier
                         .clickable(
@@ -156,7 +165,7 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                             }
                         ),
                     colors = ListItemDefaults.colors(
-                        containerColor = Color.Transparent
+                        containerColor = currentAlert.category.alertBackgroundColor()
                     ),
                     headlineContent = {
                         Text(
@@ -167,21 +176,28 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                             style = MaterialTheme.typography.titleMedium
                         )
                     },
-                    supportingContent = currentAlert.getFormattedDates(location, context)?.let { dateTime ->
+                    supportingContent = if (currentAlert.category != null || timing != null) {
                         {
-                            Text(
-                                dateTime,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .clearAndSetSemantics {
-                                        contentDescription = currentAlert.getFormattedDates(
-                                            location,
-                                            context,
-                                            full = true
-                                        ) ?: dateTime
-                                    }
-                            )
+                            Column {
+                                currentAlert.category?.let { AlertCategoryLabel(it) }
+                                timing?.let { dateTime ->
+                                    Text(
+                                        dateTime,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .clearAndSetSemantics {
+                                                contentDescription = currentAlert.getFormattedDates(
+                                                    location,
+                                                    context,
+                                                    full = true
+                                                ) ?: dateTime
+                                            }
+                                    )
+                                }
+                            }
                         }
+                    } else {
+                        null
                     },
                     leadingContent = {
                         AlertSeverityIcon(currentAlert)

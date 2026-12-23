@@ -126,7 +126,11 @@ internal fun AlertScreen(
                 state = listState
             ) {
                 itemsIndexed(alertUiState.location?.weather?.alertList ?: emptyList()) { index, alert ->
-                    Material3ExpressiveCardListItem(isFirst = true, isLast = true) {
+                    Material3ExpressiveCardListItem(
+                        surface = alert.category.alertBackgroundColor(MaterialTheme.colorScheme.surface),
+                        isFirst = true,
+                        isLast = true
+                    ) {
                         Column(
                             modifier = Modifier
                                 .padding(dimensionResource(R.dimen.normal_margin))
@@ -155,6 +159,7 @@ internal fun AlertScreen(
                                             style = MaterialTheme.typography.titleMedium
                                         )
                                     }
+                                    alert.category?.let { AlertCategoryLabel(it) }
                                     alert.getFormattedDates(alertUiState.location!!, context)
                                         ?.let { dateTime ->
                                             Text(

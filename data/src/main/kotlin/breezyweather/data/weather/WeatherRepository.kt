@@ -408,7 +408,8 @@ class WeatherRepository(
                     instruction = alert.instruction,
                     source = alert.source,
                     severity = alert.severity,
-                    color = alert.color.toLong()
+                    color = alert.color.toLong(),
+                    category = alert.category?.name
                 )
             }
 
