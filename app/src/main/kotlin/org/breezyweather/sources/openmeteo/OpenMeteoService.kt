@@ -100,6 +100,7 @@ class OpenMeteoService @Inject constructor(
     override val privacyPolicyUrl = "https://open-meteo.com/en/terms#privacy"
 
     override val locationSearchAttribution = "Open-Meteo (CC BY 4.0) • GeoNames"
+    override val supportsSearchAsYouType = true
 
     private val mForecastApi: OpenMeteoForecastApi
         get() {
