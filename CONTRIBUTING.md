@@ -6,8 +6,8 @@ For changes that belong in the original app, see the [Breezy Weather contributio
 
 ## Prepare a pull request
 
-1. Fork Windloop Weather and create a branch from `beta` for development changes. Stable releases are built from `main`. [Build and release guide](docs/radar-preview.md)
-2. Verify the affected feature. Before tagging a beta or stable release, run `bash scripts/check-formatting-and-compile-kotlin.sh` to check formatting and shell syntax and compile the Standard release variant.
+1. Fork Windloop Weather and create a branch from `beta` for development changes. Stable releases are built from `main`. [Build and release guide](docs/BUILD_AND_RELEASE.md)
+2. Test the affected feature. GitHub checks formatting, compiles the app, and runs unit tests on every pull request that changes code. On x86_64 Linux, you can optionally run `bash scripts/check-formatting-and-compile-kotlin.sh` first.
 3. Describe what changed and how you verified it in your pull request. Include screenshots for visible changes and link any related issue.
 
 ## Add a weather source

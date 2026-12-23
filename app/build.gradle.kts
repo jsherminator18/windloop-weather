@@ -212,7 +212,14 @@ configure<ApplicationExtension> {
                         "\"\""
                     }
             } else {
-                JsonOutput.toJson(appLink("install_instructions_link", appDocsUrl?.let { "$it/docs/radar-preview.md" }))
+                JsonOutput.toJson(
+                    appLink(
+                        "install_instructions_link",
+                        appDocsUrl?.let {
+                            "$it/docs/BUILD_AND_RELEASE.md"
+                        }
+                    )
+                )
             }
         )
         it.buildConfigField(

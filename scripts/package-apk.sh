@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Builds, signs, and verifies the Standard APK. release.yml uses this for every release.
+
 if [[ -n "${WINDLOOP_VERSION_CODE:-}" ]]; then
     : "${WINDLOOP_KEYSTORE_BASE64:?Set the permanent Windloop signing keystore secret}"
     : "${WINDLOOP_KEYSTORE_PASSWORD:?Set the permanent Windloop signing password secret}"
 fi
 
-bash scripts/codex-android.sh "$@" :app:assembleBasicRelease
+bash scripts/android.sh "$@" :app:assembleBasicRelease
 
 toolchain=${BREEZY_ANDROID_DIR:-/workspace/.breezy-android}
 export JAVA_HOME="$toolchain/jdk-21"

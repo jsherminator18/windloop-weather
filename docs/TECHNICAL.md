@@ -6,7 +6,7 @@ Windloop’s public releases leave API keys for restricted providers to the user
 
 ## Build and release
 
-Use the [Windloop build and release guide](radar-preview.md) for toolchain setup, Gradle checks, branding, signing, and Stable and Beta tags.
+Use the [Windloop build and release guide](BUILD_AND_RELEASE.md) for toolchain setup, Gradle checks, branding, signing, and Stable and Beta tags.
 
 ## Dependencies
 

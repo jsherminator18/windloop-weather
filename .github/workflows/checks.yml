@@ -1,0 +1,55 @@
+name: Checks
+
+# Checks formatting, compiles the app, and runs unit tests. This workflow never publishes anything.
+on:
+  push:
+    branches: [beta, main]
+    # Keep these paths in sync with scripts/release-beta.sh.
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+  pull_request:
+    branches: [beta, main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check shell script syntax
+        run: for script in scripts/*.sh; do bash -n "$script"; done
+
+      - name: Set toolchain and cache paths
+        run: |
+          echo "BREEZY_ANDROID_DIR=$RUNNER_TEMP/breezy-android" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/breezy-android/gradle" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          # Reuse the cache that release.yml maintains without saving another copy.
+          cache-read-only: true
+
+      # The other weather-unit tests need Android's number formatter, which plain unit tests lack.
+      - name: Check formatting, compile, and run unit tests
+        run: >-
+          bash scripts/android.sh --continue
+          spotlessCheck
+          :app:testBasicDebugUnitTest
+          :maps-utils:testDebugUnitTest
+          :weather-unit:testDebugUnitTest --tests '*Computing*' --tests '*.convert*'

@@ -95,14 +95,29 @@ else
     version_name="$version-beta.$((code - first_code + 1))"
     printf 'Preparing %s from %s\n' "$version_name" "$commit"
 
+    step='read the results of the GitHub checks'
+    checked=
+    passed_commits=$(gh run list --repo "$repo" --workflow checks.yml --branch beta --event push \
+        --status success --limit 50 --json headSha --jq '.[].headSha')
+    while read -r passed; do
+        # checks.yml skips documentation, so accept passing checks from before documentation-only changes.
+        if [[ -n $passed ]] && git merge-base --is-ancestor "$passed" "$commit" &&
+            git diff --quiet "$passed" "$commit" -- . ':(exclude,glob)**/*.md' ':(exclude)docs'; then
+            checked=$passed
+            break
+        fi
+    done <<<"$passed_commits"
+    [[ -n $checked ]] || fail 'push beta and wait for its GitHub checks to pass first'
+    printf 'Checks passed for %s\n' "$checked"
+
     step='push beta and its release tag'
     [[ $(git branch --show-current) == beta && $(git rev-parse HEAD) == "$commit" &&
         -z $(git status --porcelain) ]] || fail 'the beta checkout changed while preparing the release'
     git push --atomic origin "$commit:refs/heads/beta" "$commit:refs/tags/$tag"
-    summary="Pushed $version_name ($tag, ${commit:0:9}). GitHub Actions runs formatting, Standard compilation, and Standard unit tests before publishing."
+    summary="Pushed $version_name ($tag, ${commit:0:9}). GitHub Actions checks formatting, runs unit tests, and builds the Standard APK before publishing."
 fi
 
-actions_url=$(gh run list --repo "$repo" --workflow radar-preview.yml --branch "$tag" \
+actions_url=$(gh run list --repo "$repo" --workflow release.yml --branch "$tag" \
     --event push --commit "$commit" --limit 1 --json url --jq '.[0].url // empty') || actions_url=
-actions_url=${actions_url:-https://github.com/$repo/actions/workflows/radar-preview.yml?query=branch%3A$tag}
+actions_url=${actions_url:-https://github.com/$repo/actions/workflows/release.yml?query=branch%3A$tag}
 printf '%s\nActions: %s\nFull log: %s\n' "$summary" "$actions_url" "$log_file" >&3

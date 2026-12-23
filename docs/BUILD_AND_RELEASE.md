@@ -10,11 +10,15 @@ Windloop Weather is a personal Android fork of [Breezy Weather](https://github.c
 
 Use a checkout of the [`beta` branch](https://github.com/jsherminator18/windloop-weather/tree/beta) for development and run these commands from the repository root.
 
-- `bash scripts/codex-android.sh --setup-only` provisions the pinned Java and Android SDK toolchain and checks Gradle availability. Dependencies and toolchain downloads require network access on a fresh environment.
-- `bash scripts/check-formatting-and-compile-kotlin.sh` checks formatting and shell script syntax, parses the workflow YAML when PyYAML is available, and compiles Kotlin only for Standard (`basicRelease`). We keep the Freenet source for upstream merges.
-- `bash scripts/package-radar-preview.sh` builds and verifies a Standard APK at `app/build/outputs/apk/basic/release/weather-fork-beta.apk`. The local test signing key stays in the Android tool directory for subsequent builds.
+- `bash scripts/android.sh --setup-only` provisions the pinned Java and Android SDK toolchain and checks Gradle availability. Dependencies and toolchain downloads require network access on a fresh environment.
+- `bash scripts/check-formatting-and-compile-kotlin.sh` is an optional local check. It checks formatting and shell script syntax, parses the workflow files when PyYAML is available, and compiles Kotlin only for Standard (`basicRelease`). We keep the Freenet source for upstream merges.
+- `bash scripts/package-apk.sh` builds and verifies a Standard APK at `app/build/outputs/apk/basic/release/weather-fork-beta.apk`. The local test signing key stays in the Android tool directory for subsequent builds.
 
-Enable the tracked pre-push hook in each clone with `git config --local core.hooksPath .githooks`. It checks a clean checkout of the beta commit being pushed. GitHub Actions packages and signs the beta and verifies that the APK includes the Radar tile labels and both toolbar layouts. The workflow checks live tile delivery separately because it depends on external services. [Beta workflow](https://github.com/jsherminator18/windloop-weather/actions/workflows/radar-preview.yml)
+These scripts require x86_64 Linux. Outside GitHub Actions, they download libraries from Google's Maven Central mirror first because Maven Central often rate-limits cloud machines.
+
+GitHub checks formatting, compiles the app, and runs unit tests on every push to `beta` or `main` and on pull requests to them. Changes that only touch Markdown files or `docs/` are skipped. [Checks](https://github.com/jsherminator18/windloop-weather/actions/workflows/checks.yml)
+
+For releases, GitHub Actions packages and signs the app and verifies that the APK includes the Radar tile labels and both toolbar layouts. The workflow checks live tile delivery separately because it depends on external services. [Release workflow](https://github.com/jsherminator18/windloop-weather/actions/workflows/release.yml)
 
 To build a development APK on GitHub, open **Actions → Windloop Weather APK → Run workflow**. The manual run uses generic branding and uploads the APK as an Actions artifact. It builds the selected branch in a fork and the latest `beta` commit in Windloop. A push to `beta` without a release tag does not start an APK build.
 
@@ -25,16 +29,18 @@ To build a development APK on GitHub, open **Actions → Windloop Weather APK �
 - Set `app.source_code_link`, `app.releases_link`, `app.install_instructions_link`, or `app.privacy_policy_link` in `gradle.properties` to override the links shown in the app. By default, the workflow links to the source branch, GitHub Releases, this guide, and `PRIVACY.md` in your fork. For local builds, add the links you need in `gradle.properties`.
 - Add your own signing secrets to your fork before publishing a tagged APK. The workflow uses the app's configured name in the release title.
 
-Only tagged builds from the Windloop repository select Windloop branding in Actions, and they must be signed with the official Windloop certificate. To preview that branding in a local debug build, run `APP_BRANDING=windloop bash scripts/codex-android.sh :app:assembleBasicDebug`. Set `WINDLOOP_CHANNEL=stable` to preview the stable icon and name.
+Only tagged builds from the Windloop repository select Windloop branding in Actions, and they must be signed with the official Windloop certificate. To preview that branding in a local debug build, run `APP_BRANDING=windloop bash scripts/android.sh :app:assembleBasicDebug`. Set `WINDLOOP_CHANNEL=stable` to preview the stable icon and name.
 
 ## Publish a release
 
 Use a permanent PKCS#12 signing key with the alias `windloop`. Store its base64-encoded keystore in the repository Actions secret `WINDLOOP_KEYSTORE_BASE64` and its password in `WINDLOOP_KEYSTORE_PASSWORD`. Keep a separate secure backup of the keystore and password. [Repository Actions secrets](https://github.com/jsherminator18/windloop-weather/settings/secrets/actions)
 
-From a terminal you control, you can create the keystore and upload it with GitHub CLI. Both password prompts should use the same password.
+From a terminal you control, you can create the keystore and upload it with GitHub CLI. Create it in a private folder outside the project so that it can never be committed. Both password prompts should use the same password.
 
 ```sh
 umask 077
+mkdir -p ~/windloop-signing
+cd ~/windloop-signing
 keytool -genkeypair -storetype PKCS12 -keystore windloop-release.p12 -alias windloop \
   -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Windloop Weather'
 base64 < windloop-release.p12 | tr -d '\n' | gh secret set WINDLOOP_KEYSTORE_BASE64 --repo jsherminator18/windloop-weather
@@ -46,9 +52,9 @@ gh secret set WINDLOOP_KEYSTORE_PASSWORD --repo jsherminator18/windloop-weather
 | Stable | `main` | `windloop-v60208` | `windloop-weather.apk` |
 | Beta | `beta` | `windloop-beta-60207` | `windloop-weather-beta.apk` |
 
-Tag a tested commit on the appropriate branch and push the tag. Use an Android version code higher than the last release in that channel. The release title uses the version shown in the app. GitHub Actions publishes the signed APK and a SHA-256 checksum. A new beta replaces the previous beta on Releases. [Public releases](https://github.com/jsherminator18/windloop-weather/releases)
+For a stable release, merge `beta` into `main`, push, and wait for the checks to pass. Then tag that commit and push the tag. Use an Android version code higher than the last release in that channel. The release title uses the version shown in the app. GitHub Actions publishes the signed APK and a SHA-256 checksum. A new beta replaces the previous beta on Releases. [Public releases](https://github.com/jsherminator18/windloop-weather/releases)
 
-To publish a beta, run `bash scripts/release-beta.sh` from a clean, committed `beta` checkout with GitHub CLI and Git access to `origin`. The script checks the stable version and pushes the branch and next beta tag together. GitHub Actions checks formatting, runs Standard unit tests, and builds the signed Standard APK before publishing. The script prints an Actions link and saves its output under `build/release-logs/`.
+To publish a beta, run `bash scripts/release-beta.sh` from a clean, committed `beta` checkout with GitHub CLI and Git access to `origin`. The script stops unless the GitHub checks have passed for the code being released. It checks the stable version and pushes the branch and next beta tag together. For Beta and Stable tags, GitHub Actions checks formatting, runs unit tests, and builds the signed Standard APK before publishing. The script prints an Actions link and saves its output under `build/release-logs/`.
 
 The release workflow supplies the repository’s Issues URL as the NWS user-agent contact for tagged Windloop builds. Forks and local builds use their own `app.report_issue` value if configured. NWS also works with the app name and version alone.
 
@@ -58,7 +64,7 @@ When beta development starts for a new app version, update `windloopVersion` in 
 
 1. Add the upstream remote once with `git remote add upstream https://github.com/breezy-weather/breezy-weather.git`.
 2. Fetch new releases with `git fetch upstream --tags`. Start an update branch from the latest `beta`, then merge the chosen upstream release tag there.
-3. Resolve conflicts and review the integrated Radar card, source settings, package ID, and attribution. Run the beta checks and try the signed Standard APK on a phone.
+3. Resolve conflicts and review the integrated Radar card, source settings, package ID, and attribution. Wait for the GitHub checks to pass and try the signed Standard APK on a phone.
 4. Merge the tested update into `beta`. Tag it for a beta release. When the beta is ready for stable, merge it into `main` and tag the merge commit for a stable release.
 
 ## Data and attribution
