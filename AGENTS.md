@@ -80,4 +80,13 @@ Guides: [build and release](docs/BUILD_AND_RELEASE.md), [adding a weather source
 
 This repository is public, including its commit messages and history. Keep personal information, credentials, API secrets, and signing keys out of all of it.
 
-Before pushing, run `git log --format='%h %an <%ae> | %cn <%ce>' @{upstream}..HEAD` (on a new branch, use `origin/beta..HEAD`). Every new commit must use a `noreply` author and committer address. If one shows a real email address, don't push. Set the owner's address with `git config user.email 42545889+jsherminator18@users.noreply.github.com`, then fix the unpushed commits. Commits merged from Breezy Weather keep their original authors.
+Use `jsherminator18 <42545889+jsherminator18@users.noreply.github.com>` as both the author and committer for every new Windloop Weather commit. Set the identity in each checkout with these repository-local settings.
+
+```sh
+git config --local user.name jsherminator18
+git config --local user.email 42545889+jsherminator18@users.noreply.github.com
+```
+
+Before creating any commit, including a merge commit or an amend, run `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`. Check that both report the exact name and email above. If either differs, correct the settings or overrides and verify both again before committing.
+
+Before pushing, run `git log --format='%h %an <%ae> | %cn <%ce>' @{upstream}..HEAD`. If the branch has no upstream, use `origin/beta..HEAD`. Verify the author and committer on every new Windloop Weather commit. If either identity differs, fix the unpushed commits before pushing. Commits merged from Breezy Weather keep their original authors and committers.
