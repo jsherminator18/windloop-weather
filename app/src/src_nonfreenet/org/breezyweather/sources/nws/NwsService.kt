@@ -25,7 +25,6 @@ import breezyweather.domain.weather.model.Alert
 import breezyweather.domain.weather.model.Precipitation
 import breezyweather.domain.weather.model.PrecipitationProbability
 import breezyweather.domain.weather.model.Wind
-import breezyweather.domain.weather.reference.AlertCategory
 import breezyweather.domain.weather.reference.AlertSeverity
 import breezyweather.domain.weather.reference.WeatherCode
 import breezyweather.domain.weather.wrappers.CurrentWrapper
@@ -432,21 +431,16 @@ class NwsService @Inject constructor(
                     "minor" -> AlertSeverity.MINOR
                     else -> AlertSeverity.UNKNOWN
                 }
-                val event = it.properties.event
-                val eventColor = getAlertColor(event)
-                // Use the category in recognized NWS product names from weather.gov/help-map.
-                val officialType = event?.takeIf { eventColor != null }?.substringAfterLast(' ')
                 Alert(
                     alertId = it.properties.id,
                     startDate = it.properties.onset,
                     endDate = it.properties.ends ?: it.properties.expires,
-                    headline = event ?: it.properties.headline,
+                    headline = it.properties.event ?: it.properties.headline,
                     description = it.properties.description?.let { d -> regex.replace(d, "$1 $2") },
                     instruction = it.properties.instruction?.let { d -> regex.replace(d, "$1 $2") },
                     source = it.properties.senderName?.ifEmpty { null } ?: it.properties.sender ?: "NWS",
                     severity = severity,
-                    color = eventColor ?: Alert.colorFromSeverity(severity),
-                    category = AlertCategory.fromOfficialType(officialType)
+                    color = getAlertColor(it.properties.event) ?: Alert.colorFromSeverity(severity)
                 )
             }
     }
