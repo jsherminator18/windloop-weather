@@ -184,6 +184,7 @@ fun NotificationsSettingsScreen(
                     titleId = id,
                     currentTime = SettingsManager.getInstance(context).todayForecastTime,
                     enabled = todayForecastEnabled && hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission.takeIf { !hasNotificationPermission },
                     onValueChanged = {
                         SettingsManager.getInstance(context).todayForecastTime = it
                         TodayForecastNotificationJob.setupTask(context, false)
@@ -212,6 +213,7 @@ fun NotificationsSettingsScreen(
                     titleId = id,
                     currentTime = SettingsManager.getInstance(context).tomorrowForecastTime,
                     enabled = tomorrowForecastEnabled && hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission.takeIf { !hasNotificationPermission },
                     isLast = true,
                     onValueChanged = {
                         SettingsManager.getInstance(context).tomorrowForecastTime = it

@@ -315,6 +315,7 @@ fun ModulesSettingsScreen(
                     valueArrayId = R.array.notification_style_values,
                     nameArrayId = R.array.notification_styles,
                     enabled = notificationEnabled && hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission.takeIf { notificationEnabled },
                     card = true,
                     onValueChanged = {
                         SettingsManager
