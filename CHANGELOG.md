@@ -1,5 +1,6 @@
 # Windloop Weather release history
 
+- **6.2.8** turns on update notifications and silent installs with automatic update checks, installs silent updates only while Windloop is off screen, and asks for a missing permission when you tap a greyed-out setting. [Windloop Weather 6.2.8](https://github.com/jsherminator18/windloop-weather/releases/tag/windloop-v60272)
 - **6.2.7** adds a dark sky map beside Radar and Satellite, searches for locations as you type, keeps the radar loop playing while you zoom and pan, improves alert times and compact widgets, and fixes widget, address, current weather and hourly forecast issues. [Windloop Weather 6.2.7](https://github.com/jsherminator18/windloop-weather/releases/tag/windloop-v60268)
 - **6.2.6** enables in-app update installation for signed Stable builds. [Windloop Weather 6.2.6](https://github.com/jsherminator18/windloop-weather/releases/tag/windloop-v60248)
 - **6.2.5** redesigns the five Android widgets, adds per-widget location selection, and refreshes cached weather quietly when you open the app. [Windloop Weather 6.2.5](https://github.com/jsherminator18/windloop-weather/releases/tag/windloop-v60247)
