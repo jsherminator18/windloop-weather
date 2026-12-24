@@ -81,6 +81,7 @@ fun TimePickerPreferenceView(
     enabled: Boolean = true,
     isFirst: Boolean = false,
     isLast: Boolean = false,
+    onDisabledClick: (() -> Unit)? = null,
     onValueChanged: (String) -> Unit,
 ) = TimePickerPreferenceView(
     title = stringResource(titleId),
@@ -88,6 +89,7 @@ fun TimePickerPreferenceView(
     enabled = enabled,
     isFirst = isFirst,
     isLast = isLast,
+    onDisabledClick = onDisabledClick,
     onValueChanged = onValueChanged
 )
 
@@ -98,6 +100,7 @@ private fun TimePickerPreferenceView(
     enabled: Boolean = true,
     isFirst: Boolean = false,
     isLast: Boolean = false,
+    onDisabledClick: (() -> Unit)? = null,
     onValueChanged: (String) -> Unit,
 ) {
     var showTimePicker by remember { mutableStateOf(false) }
@@ -119,8 +122,14 @@ private fun TimePickerPreferenceView(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = themeRipple(),
-                    onClick = { showTimePicker = true },
-                    enabled = enabled
+                    onClick = {
+                        if (enabled) {
+                            showTimePicker = true
+                        } else {
+                            onDisabledClick?.invoke()
+                        }
+                    },
+                    enabled = enabled || onDisabledClick != null
                 )
                 .padding(dimensionResource(R.dimen.normal_margin)),
             verticalArrangement = Arrangement.Center

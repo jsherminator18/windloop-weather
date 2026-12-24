@@ -17,6 +17,7 @@
 package org.breezyweather.common.utils.helpers
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -225,6 +226,19 @@ object IntentHelper {
                 data = Uri.fromParts("package", pkgName, null)
             }
         )
+    }
+
+    fun startInstallPermissionActivity(context: Context) {
+        try {
+            context.startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.fromParts("package", context.packageName, null)
+                )
+            )
+        } catch (_: ActivityNotFoundException) {
+            startApplicationDetailsActivity(context)
+        }
     }
 
     fun startLocationSettingsActivity(context: Context) {

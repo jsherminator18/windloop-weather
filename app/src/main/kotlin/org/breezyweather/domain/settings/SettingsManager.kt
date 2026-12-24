@@ -127,7 +127,15 @@ class SettingsManager private constructor(
         set(value) {
             config.edit().putBoolean("beta_auto_install", value).apply()
         }
-        get() = config.getBoolean("beta_auto_install", false)
+        // Follows automatic checks until the user makes a choice, including on existing installs.
+        get() = config.getBoolean("beta_auto_install", isAppUpdateCheckEnabled)
+
+    /** Version that was installed when a silent update was last tried, or 0 if none was. */
+    var silentUpdateTriedFromVersion: Int
+        set(value) {
+            config.edit().putInt("silent_update_tried_from_version", value).apply()
+        }
+        get() = config.getInt("silent_update_tried_from_version", 0)
 
     var isAppUpdateCheckPromptAlreadyAsked: Boolean
         set(value) {

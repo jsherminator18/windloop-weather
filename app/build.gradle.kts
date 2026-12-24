@@ -51,12 +51,13 @@ val windloopUpdateChannel = windloopChannel.takeIf {
     !Config.isBreezy && windloopVersionCode != null && appRepositoryUrl != null &&
         appUpdateTagPrefix.isNotEmpty() && appReleaseAsset.endsWith(".apk")
 }.orEmpty()
-val windloopVersion = "6.2.7"
+val windloopVersion = "6.2.8"
 val firstBetaCodeByVersion = mapOf(
     "6.2.4" to 60207,
     "6.2.5" to 60217,
     "6.2.6" to 60249,
-    "6.2.7" to 60250
+    "6.2.7" to 60250,
+    "6.2.8" to 60269
 )
 val windloopVersionName = if (!windloopStable && windloopVersionCode != null) {
     val firstBetaCode = requireNotNull(firstBetaCodeByVersion[windloopVersion]) {

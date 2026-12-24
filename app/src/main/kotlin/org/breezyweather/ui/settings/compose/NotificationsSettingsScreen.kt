@@ -62,6 +62,7 @@ fun NotificationsSettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = generateCollapsedScrollBehavior()
+    val requestNotificationPermission = { postNotificationPermissionEnsurer { /* no callback */ } }
 
     Material3Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -122,6 +123,9 @@ fun NotificationsSettingsScreen(
                         SettingsManager.getInstance(context).updateInterval != UpdateInterval.INTERVAL_NEVER,
                     enabled = SettingsManager.getInstance(context).updateInterval != UpdateInterval.INTERVAL_NEVER &&
                         hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission.takeIf {
+                        SettingsManager.getInstance(context).updateInterval != UpdateInterval.INTERVAL_NEVER
+                    },
                     isFirst = true,
                     onValueChanged = {
                         SettingsManager.getInstance(context).isAlertPushEnabled = it
@@ -144,6 +148,9 @@ fun NotificationsSettingsScreen(
                         SettingsManager.getInstance(context).updateInterval != UpdateInterval.INTERVAL_NEVER,
                     enabled = SettingsManager.getInstance(context).updateInterval != UpdateInterval.INTERVAL_NEVER &&
                         hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission.takeIf {
+                        SettingsManager.getInstance(context).updateInterval != UpdateInterval.INTERVAL_NEVER
+                    },
                     isLast = true,
                     onValueChanged = {
                         SettingsManager.getInstance(context).isPrecipitationPushEnabled = it
@@ -163,6 +170,7 @@ fun NotificationsSettingsScreen(
                     checked = todayForecastEnabled,
                     withState = false,
                     enabled = hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission,
                     isFirst = true,
                     onValueChanged = {
                         SettingsManager.getInstance(context).isTodayForecastEnabled = it
@@ -176,6 +184,7 @@ fun NotificationsSettingsScreen(
                     titleId = id,
                     currentTime = SettingsManager.getInstance(context).todayForecastTime,
                     enabled = todayForecastEnabled && hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission.takeIf { !hasNotificationPermission },
                     onValueChanged = {
                         SettingsManager.getInstance(context).todayForecastTime = it
                         TodayForecastNotificationJob.setupTask(context, false)
@@ -191,6 +200,7 @@ fun NotificationsSettingsScreen(
                     checked = tomorrowForecastEnabled,
                     withState = false,
                     enabled = hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission,
                     onValueChanged = {
                         SettingsManager.getInstance(context).isTomorrowForecastEnabled = it
                         TomorrowForecastNotificationJob.setupTask(context, false)
@@ -203,6 +213,7 @@ fun NotificationsSettingsScreen(
                     titleId = id,
                     currentTime = SettingsManager.getInstance(context).tomorrowForecastTime,
                     enabled = tomorrowForecastEnabled && hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission.takeIf { !hasNotificationPermission },
                     isLast = true,
                     onValueChanged = {
                         SettingsManager.getInstance(context).tomorrowForecastTime = it

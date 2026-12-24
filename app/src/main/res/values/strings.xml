@@ -1020,6 +1020,7 @@
     <string name="beta_update_ready">Update ready to install</string>
     <string name="beta_update_failed">Couldn’t install the update</string>
     <string name="beta_update_permission">To install updates, allow installs from this app in Android settings.</string>
+    <string name="beta_update_permission_settings">Allow app installs in Android settings</string>
     <string name="beta_update_open_settings">Open Android settings</string>
     <string name="beta_update_open_release">Open GitHub release</string>
     <string name="about_no_new_updates">No new updates available</string>

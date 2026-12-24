@@ -29,13 +29,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import breezyweather.data.location.LocationRepository
 import breezyweather.domain.location.model.Location
-import com.google.accompanist.permissions.PermissionStatus
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -43,6 +44,7 @@ import kotlinx.coroutines.launch
 import org.breezyweather.background.updater.AppUpdateChecker
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.bus.EventBus
+import org.breezyweather.common.extensions.hasNotificationPermission
 import org.breezyweather.common.extensions.hasPermission
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.PermissionHelper
@@ -188,22 +190,19 @@ class SettingsActivity : BreezyActivity() {
         val startDestination = intent.getStringExtra(KEY_SETTINGS_ACTIVITY_START_DESTINATION)
             ?: SettingsScreenRouter.Root.route
 
-        val notificationPermissionState = rememberMultiplePermissionsState(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                listOf(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                // permission not needed
-                emptyList()
-            }
-        )
-        val hasNotificationPermission = notificationPermissionState.permissions.isEmpty() ||
-            notificationPermissionState.permissions[0].status == PermissionStatus.Granted
+        // Checked on every return to the app, since Android can remove this permission without restarting the app.
+        var hasNotificationPermission by remember {
+            mutableStateOf(this@SettingsActivity.hasNotificationPermission)
+        }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            hasNotificationPermission = this@SettingsActivity.hasNotificationPermission
+        }
 
         // Disable notification settings when notification permission is not granted. This prevents jobs from trying to
         // still post a notification.
         LaunchedEffect(hasNotificationPermission) {
-            if (notificationPermissionState.permissions.isNotEmpty()) {
-                if (notificationPermissionState.permissions[0].status != PermissionStatus.Granted) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (!hasNotificationPermission) {
                     SettingsManager.getInstance(this@SettingsActivity).apply {
                         if (isTodayForecastEnabled) isTodayForecastEnabled = false
                         if (isTomorrowForecastEnabled) isTomorrowForecastEnabled = false
@@ -236,6 +235,7 @@ class SettingsActivity : BreezyActivity() {
                 AppUpdatesSettingsScreen(
                     checkForUpdate = { appUpdateChecker.checkForUpdate(this@SettingsActivity, forceCheck = true) },
                     hasNotificationPermission = hasNotificationPermission,
+                    requestNotificationPermission = { postNotificationPermission { /* no callback */ } },
                     onNavigateBack = { onBack() }
                 )
             }

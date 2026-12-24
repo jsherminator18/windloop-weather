@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +51,7 @@ import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.window.DialogProperties
 import org.breezyweather.R
+import org.breezyweather.common.utils.helpers.IntentHelper
 import kotlin.math.max
 
 @Composable
@@ -149,6 +151,38 @@ fun AlertDialogLink(
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge
                 )
+            }
+        }
+    )
+}
+
+@Composable
+fun AlertDialogInstallPermission(
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+
+    AlertDialog(
+        title = {
+            Text(stringResource(R.string.notification_channel_app_updates))
+        },
+        text = {
+            Text(stringResource(R.string.beta_update_permission))
+        },
+        onDismissRequest = onClose,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onClose()
+                    IntentHelper.startInstallPermissionActivity(context)
+                }
+            ) {
+                Text(stringResource(R.string.beta_update_open_settings))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onClose) {
+                Text(stringResource(android.R.string.cancel))
             }
         }
     )

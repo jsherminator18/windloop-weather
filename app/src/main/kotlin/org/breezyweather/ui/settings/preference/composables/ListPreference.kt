@@ -86,6 +86,7 @@ fun ListPreferenceView(
     isLast: Boolean = false,
     colors: ListItemColors = ListItemDefaults.colors(),
     withState: Boolean = true,
+    onDisabledClick: (() -> Unit)? = null,
     onValueChanged: (String) -> Unit,
 ) {
     val values = stringArrayResource(valueArrayId)
@@ -104,6 +105,7 @@ fun ListPreferenceView(
             isLast = isLast,
             colors = colors,
             withState = withState,
+            onDisabledClick = onDisabledClick,
             onValueChanged = onValueChanged
         )
     } else {
@@ -117,6 +119,7 @@ fun ListPreferenceView(
             enabled = enabled,
             colors = colors,
             withState = withState,
+            onDisabledClick = onDisabledClick,
             onValueChanged = onValueChanged
         )
     }
@@ -136,6 +139,7 @@ fun ListPreferenceViewWithCard(
     isLast: Boolean = false,
     colors: ListItemColors = ListItemDefaults.colors(),
     withState: Boolean = true,
+    onDisabledClick: (() -> Unit)? = null,
     dismissButton: @Composable (() -> Unit)? = null,
     onValueChanged: (String) -> Unit,
 ) {
@@ -156,6 +160,7 @@ fun ListPreferenceViewWithCard(
             card = true,
             colors = colors,
             withState = withState,
+            onDisabledClick = onDisabledClick,
             dismissButton = dismissButton,
             onValueChanged = onValueChanged
         )
@@ -176,6 +181,7 @@ fun ListPreferenceView(
     card: Boolean = false,
     colors: ListItemColors = ListItemDefaults.colors(),
     withState: Boolean = true,
+    onDisabledClick: (() -> Unit)? = null,
     dismissButton: @Composable (() -> Unit)? = null,
     trailingContent: @Composable ((String) -> Unit)? = null, // value -> trailing content
     onValueChanged: (String) -> Unit,
@@ -193,8 +199,14 @@ fun ListPreferenceView(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = themeRipple(),
-                onClick = { dialogOpenState.value = true },
-                enabled = enabled
+                onClick = {
+                    if (enabled) {
+                        dialogOpenState.value = true
+                    } else {
+                        onDisabledClick?.invoke()
+                    }
+                },
+                enabled = enabled || onDisabledClick != null
             )
             .padding(PaddingValues(vertical = 8.dp)),
         leadingContent = if (iconId != null) {

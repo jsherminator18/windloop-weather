@@ -106,6 +106,7 @@ import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import kotlinx.coroutines.launch
 import org.breezyweather.BreezyWeather
 import org.breezyweather.R
+import org.breezyweather.background.updater.BetaAppUpdate
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.isDarkMode
 import org.breezyweather.common.extensions.plus
@@ -117,6 +118,7 @@ import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.common.composables.AddLocationConfirmation
+import org.breezyweather.ui.common.composables.AlertDialogInstallPermission
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
 import org.breezyweather.ui.common.composables.AnimatedVisibilitySlideVertically
 import org.breezyweather.ui.common.composables.NotificationCard
@@ -252,6 +254,8 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
         var notificationAppUpdateCheckDismissed by remember {
             mutableStateOf(viewModel.statementManager.isAppUpdateCheckDialogAlreadyShown)
         }
+
+        var showInstallPermissionDialog by remember { mutableStateOf(false) }
 
         val dialogAddLocationOpenState = viewModel.dialogAddLocationOpen.collectAsState()
         val selectedLocationState = viewModel.selectedLocation.collectAsState()
@@ -430,6 +434,8 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                                             isAppUpdateCheckEnabled = true
                                             isAppUpdateNotificationEnabled = true
                                         }
+                                        showInstallPermissionDialog =
+                                            BetaAppUpdate.needsInstallPermission(requireContext())
                                     },
                                     onClose = {
                                         viewModel.statementManager.setAppUpdateCheckDialogAlreadyShown()
@@ -554,6 +560,10 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                     if (confirmed) viewModel.addNewLocation(location)
                 }
             }
+        }
+
+        if (showInstallPermissionDialog) {
+            AlertDialogInstallPermission(onClose = { showInstallPermissionDialog = false })
         }
 
         if (BreezyWeather.instance.debugMode && dialogChooseDebugLocationOpenState.value) {
