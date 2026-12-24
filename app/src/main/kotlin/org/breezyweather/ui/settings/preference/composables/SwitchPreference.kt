@@ -65,6 +65,7 @@ fun SwitchPreferenceView(
     isFirst: Boolean = false,
     isLast: Boolean = false,
     colors: ListItemColors = ListItemDefaults.colors(),
+    onDisabledClick: (() -> Unit)? = null,
     onValueChanged: (Boolean) -> Unit,
 ) = SwitchPreferenceView(
     title = stringResource(titleId),
@@ -79,9 +80,14 @@ fun SwitchPreferenceView(
     isFirst = isFirst,
     isLast = isLast,
     colors = colors,
+    onDisabledClick = onDisabledClick,
     onValueChanged = onValueChanged
 )
 
+/**
+ * @param onDisabledClick called when the preference is tapped while greyed out, for example to ask for the permission
+ * it is missing. If null, a greyed-out preference can't be tapped.
+ */
 @Composable
 fun SwitchPreferenceView(
     title: String,
@@ -94,6 +100,7 @@ fun SwitchPreferenceView(
     isFirst: Boolean = false,
     isLast: Boolean = false,
     colors: ListItemColors = ListItemDefaults.colors(),
+    onDisabledClick: (() -> Unit)? = null,
     onValueChanged: (Boolean) -> Unit,
 ) {
     val state = remember { mutableStateOf(checked) }
@@ -116,10 +123,14 @@ fun SwitchPreferenceView(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = themeRipple(),
                         onClick = {
-                            state.value = if (withState) !state.value else !checked
-                            onValueChanged(state.value)
+                            if (enabled) {
+                                state.value = if (withState) !state.value else !checked
+                                onValueChanged(state.value)
+                            } else {
+                                onDisabledClick?.invoke()
+                            }
                         },
-                        enabled = enabled
+                        enabled = enabled || onDisabledClick != null
                     )
                     .padding(dimensionResource(R.dimen.normal_margin)),
                 verticalAlignment = Alignment.CenterVertically
@@ -164,10 +175,14 @@ fun SwitchPreferenceView(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = themeRipple(),
                     onClick = {
-                        state.value = !state.value
-                        onValueChanged(state.value)
+                        if (enabled) {
+                            state.value = !state.value
+                            onValueChanged(state.value)
+                        } else {
+                            onDisabledClick?.invoke()
+                        }
                     },
-                    enabled = enabled
+                    enabled = enabled || onDisabledClick != null
                 ),
             leadingContent = if (iconId != null) {
                 {

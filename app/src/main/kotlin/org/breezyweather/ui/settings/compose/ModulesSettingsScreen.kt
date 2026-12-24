@@ -92,6 +92,11 @@ fun ModulesSettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = generateCollapsedScrollBehavior()
+    val requestNotificationPermission = {
+        postNotificationPermissionEnsurer {
+            updateNotificationIfNecessary(context)
+        }
+    }
 
     val scope = rememberCoroutineScope()
     var widgetsInUse by remember { mutableStateOf<List<Pair<AppWidgetProviderInfo, Int>>>(emptyList()) }
@@ -269,6 +274,7 @@ fun ModulesSettingsScreen(
                     checked = notificationEnabled,
                     withState = false,
                     enabled = hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission,
                     isFirst = true,
                     onValueChanged = {
                         SettingsManager.getInstance(context).isWidgetNotificationEnabled = it
@@ -292,6 +298,7 @@ fun ModulesSettingsScreen(
                         .getInstance(context)
                         .isWidgetNotificationPersistent,
                     enabled = notificationEnabled && hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission.takeIf { notificationEnabled },
                     onValueChanged = {
                         SettingsManager
                             .getInstance(context)
@@ -327,6 +334,7 @@ fun ModulesSettingsScreen(
                         .getInstance(context)
                         .isWidgetNotificationTemperatureIconEnabled,
                     enabled = notificationEnabled && hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission.takeIf { notificationEnabled },
                     onValueChanged = {
                         SettingsManager
                             .getInstance(context)
@@ -346,6 +354,7 @@ fun ModulesSettingsScreen(
                         .isWidgetNotificationUsingFeelsLike,
                     enabled = notificationEnabled &&
                         hasNotificationPermission,
+                    onDisabledClick = requestNotificationPermission.takeIf { notificationEnabled },
                     isLast = true,
                     onValueChanged = {
                         SettingsManager

@@ -236,6 +236,7 @@ class SettingsActivity : BreezyActivity() {
                 AppUpdatesSettingsScreen(
                     checkForUpdate = { appUpdateChecker.checkForUpdate(this@SettingsActivity, forceCheck = true) },
                     hasNotificationPermission = hasNotificationPermission,
+                    requestNotificationPermission = { postNotificationPermission { /* no callback */ } },
                     onNavigateBack = { onBack() }
                 )
             }

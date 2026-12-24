@@ -75,6 +75,7 @@ internal val appUpdateSettingsAvailable: Boolean
 internal fun AppUpdatesSettingsScreen(
     checkForUpdate: suspend () -> GetApplicationRelease.Result,
     hasNotificationPermission: Boolean,
+    requestNotificationPermission: () -> Unit,
     onNavigateBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -232,6 +233,7 @@ internal fun AppUpdatesSettingsScreen(
                         checked = notificationsEnabled,
                         withState = false,
                         enabled = updateChecksEnabled && hasNotificationPermission,
+                        onDisabledClick = requestNotificationPermission.takeIf { updateChecksEnabled },
                         isLast = !betaUpdaterEnabled && hasNotificationPermission,
                         onValueChanged = {
                             settings.isAppUpdateNotificationEnabled = it
@@ -253,6 +255,7 @@ internal fun AppUpdatesSettingsScreen(
                             checked = autoInstallEnabled,
                             withState = false,
                             enabled = updateChecksEnabled && hasInstallPermission,
+                            onDisabledClick = { showInstallPermissionDialog = true }.takeIf { updateChecksEnabled },
                             isLast = hasNotificationPermission && hasInstallPermission,
                             onValueChanged = {
                                 settings.isBetaAutoInstallEnabled = it
